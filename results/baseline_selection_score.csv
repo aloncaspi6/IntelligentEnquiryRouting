@@ -1,0 +1,2 @@
+model_id,subset,n,mean_log_loss,n_clipped,clip_min,accuracy,predicted_category
+baseline_freq,selection,230,2.4621094909327628,0,1e-15,0.10869565217391304,card_payment_not_recognised

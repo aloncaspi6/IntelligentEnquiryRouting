@@ -1,6 +1,6 @@
 # HANDOFF — Intelligent Enquiry Routing
 
-_Snapshot: 2026-11-25, end of the first development session. Repository HEAD `cd7a48c` (= `origin/main`)._
+_Snapshot: 2026-11-25, end of the Stage 2 session. Repository HEAD `79f753a` (= `origin/main`). Stage 2 changes are uncommitted and await the student's review._
 
 ## 1. Purpose and architecture
 Academic project: Foundations of Data Science, Final Project Option A, "Customer-Enquiry Routing App". The goal is a Streamlit app for a bank's support manager that:
@@ -22,18 +22,25 @@ Planned modules (PDF p.23):
 | `tools.py` | Five agent tools: schemas, registry, validation |
 | `checks/` | pytest checks |
 
-Only `data.py` and `checks/` exist so far.
+Existing so far: `data.py`, `models.py`, `train_evaluate.py` (Stage 2 only) and `checks/`.
 
 ## 2. Current implementation status
-| Done (reviewed, approved, committed) | Not done |
+| Done | Not done |
 |---|---|
-| Stage 0: environment, docs, checks | **No classifiers trained** |
-| Stage 1A: pinned, checksum-verified download; training-only exploration; category proposal | **No embeddings generated for the project dataset.** Stage 0 encoded one toy sentence only, to smoke-test the library |
-| Stage 1B: frozen categories, `config.json`, grouped stratified split | **No temperature calibration, review threshold, PCA or clustering** |
-| Pre-Stage-2 test cleanup | **No official test preparation or evaluation.** `test.csv` was checked only for structure and total row count |
-| | No `train_evaluate.py`, `models.py`, `app.py`, `tools.py`, `agent.py`, `llm_client.py`, prompts or agent tests |
+| Stage 0: environment, docs, checks (approved, committed) | **No temperature calibration, review threshold or evaluation outputs** (Stage 3) |
+| Stage 1A/1B: pinned download, exploration, frozen categories, grouped stratified split (approved, committed) | **No PCA or clustering** (Stage 4) |
+| Pre-Stage-2 test cleanup (approved, committed) | **No official test preparation or evaluation.** `test.csv` was checked only for structure and total row count |
+| **Stage 2: classifiers and selection (implemented, verified, pending the student's review, uncommitted)** | No `app.py`, `tools.py`, `agent.py`, `llm_client.py`, prompts or agent tests |
 
-Review: the student approved every completed stage. The student reports an independent ChatGPT review through GitHub, including checking all 1,530 development messages against the original `train.csv` (see `ai_log.md`, "Roles and review record").
+Review: the student approved every stage up to the handoff. The student reports an independent ChatGPT review through GitHub, including checking all 1,530 development messages against the original `train.csv` (see `ai_log.md`, "Roles and review record"). Stage 2 has not been reviewed yet.
+
+### Stage 2 outcome (selection subset, n = 230; mean log-loss)
+| Model | C=0.1 | C=1 | C=10 |
+|---|---|---|---|
+| TF-IDF + LR | 1.9972 | 0.8943 | **0.4117** (retained) |
+| MiniLM + LR | 1.3384 | 0.4734 | **0.2308** (retained, **Route classifier**) |
+
+Baseline (`baseline_freq`): 2.4621. Full precision values: `results/selection_scores.csv`. Decisions: `config.json` `determined.classification`. Both selected C values are at the top of the fixed grid (limitation; not extended).
 
 ## 3. Frozen dataset and category decisions
 - **Source:** BANKING77, PolyAI-LDN/task-specific-datasets @ `9d081458ff52e53cf7e848f414e6e9344e4e6696`, CC-BY-4.0. Checksums are in `data/raw_manifest.json`.
@@ -52,7 +59,7 @@ Review: the student approved every completed stage. The student reports an indep
   | **total** | **1,530** |
 
   Per-category table: `data/processed/split_counts.csv`. `assignment_sha256 = d8372da22aa22a7fa54645701eef7049b63f4575106dc2f2511be8007cb568a4`.
-- **`config.json`:** `inputs` holds the fixed settings (paths, dataset pin, category order, split, seeds, C grid, TF-IDF n-grams, encoder name and revision `1110a243…`, threshold grid, bins, bootstrap, clustering grid). `determined` is **empty**; later stages write learned settings there.
+- **`config.json`:** `inputs` holds the fixed settings (paths, dataset pin, category order, split, seeds, C grid, TF-IDF n-grams, encoder name and revision `1110a243…`, threshold grid, bins, bootstrap, clustering grid). `determined.classification` holds the Stage 2 decisions (selected C, retained models with hashes, Route method, effective settings). `train_evaluate.py` rewrites only `determined` and keeps the `inputs` text byte-for-byte.
 
 ## 4. Reproducibility (fresh clone)
 ```bash
@@ -61,7 +68,8 @@ python3.11 -m venv .venv && source .venv/bin/activate      # Windows: py -3.11 -
 python -m pip install -r requirements.txt
 python data.py download                                    # raw files -> data/raw/ (git-ignored), checksums verified
 python data.py prepare --config config.json                # data/processed/ reproduced byte-identically
-python -m pytest checks                                    # 63 checks pass
+python train_evaluate.py --config config.json --stage 2    # Stage 2 models/results (byte-identical on the reference platform)
+python -m pytest checks                                    # 89 checks pass
 ```
 Bit-identical reproduction needs the pinned versions (Python 3.11, numpy 2.4.6, pandas 3.1.1). Verified on macOS arm64; Linux/Windows commands are untested.
 
@@ -74,16 +82,20 @@ Bit-identical reproduction needs the pinned versions (Python 3.11, numpy 2.4.6, 
 | `CLAUDE.md` | Working rules for AI sessions |
 | `ai_log.md` | Course-required AI development log (2/2/2 logged; corrected suggestions #2, #6) |
 | `data.py` | `download`, `verify`, `explore`, `prepare`; `prepare_test` exists but is deferred to G-FREEZE |
+| `models.py` | Baseline, TF-IDF + LR, frozen MiniLM + LR, stable log-loss, DEC-07 selection, model IDs |
+| `train_evaluate.py` | `--stage 2`: fit-only training, selection scoring, saving, `determined` update; `load_model` (hash- and order-checked) |
+| `models/` | `baseline_freq.joblib`, `tfidf_lr.joblib`, `minilm_lr.joblib`, `model_registry.json` |
+| `results/selection_scores.csv`, `results/baseline_selection_score.csv` | Stage 2 scores |
 | `config.json` | `inputs` (fixed) / `determined` (learned, empty) |
 | `data/intents.json` | Frozen categories, names, definitions, order |
 | `data/processed/` | `fit/selection/calibration.csv`, `split_manifest.json`, `split_counts.csv`, `exclusion_impact.csv`, `excluded_conflicts.csv` |
 | `data/raw_manifest.json` | Source, licence, attribution, checksums |
 | `results/stage1a/` | Training-only exploration outputs |
 | `docs/stage1a_category_proposal.md` | Category evidence and the approved choice |
-| `checks/` | `test_environment.py`, `test_data.py`, `test_split.py`, `conftest.py` |
+| `checks/` | `test_environment.py`, `test_data.py`, `test_split.py`, `test_models.py`, `conftest.py` |
 
 ## 6. Testing status
-- 63 checks pass and `pip check` is clean (handoff verification, 2026-11-25).
+- 89 checks pass and `pip check` is clean (Stage 2 verification, 2026-11-25).
 - Coverage:
   - environment: Python 3.11, any venv, pins
   - download integrity and tamper rejection
@@ -92,13 +104,15 @@ Bit-identical reproduction needs the pinned versions (Python 3.11, numpy 2.4.6, 
   - category membership and order, `config.json` structure
   - stratification, coverage, seed reproducibility
   - dev/test separation, including a spy check that `prepare` never opens `test.csv`
+  - Stage 2: probability validity and order, baseline proportions, fit-only TF-IDF, frozen 384-d unit-norm encoder, hand-calculated and stable log-loss, clipping, selection and tie rules, convergence, reload parity, byte-identical rerun, no calibration/test access (isolated-root run with an `open` spy), unchanged Stage 1 artifacts and `config.json` inputs
 
 ## 7. Known limitations
 - Small classes: `lost_or_stolen_card` has 12 messages in each of selection and calibration, `compromised_card` 13, so per-category scores there will be noisy.
 - Some label ambiguity exists in the recorded data.
 - The environment check rejects non-venv interpreters.
 - Python.org macOS builds need certifi for HTTPS (already handled).
-- Open decisions: SPEC §24a (proposed DEC-08..13; AMB-06/07/10/11/19; agent AMBs; LLM provider).
+- Stage 2: selected C at the top of the grid for both methods; encoder loading contacts the Hugging Face Hub even when cached; MiniLM embeddings vary by about 1e-7 with batch composition (DEC-33).
+- Open decisions: SPEC §24a (proposed DEC-09..13; AMB-06/07/10/11/19; agent AMBs; LLM provider).
 
 ## 8. Data-leakage restrictions (non-negotiable)
 - **fit**: the only subset used to fit vectorisers, LR, baseline frequencies, PCA and clustering.
@@ -108,24 +122,13 @@ Bit-identical reproduction needs the pinned versions (Python 3.11, numpy 2.4.6, 
 - **Agent tools** reject test access in the data-access layer, before any file opens (DEC-26).
 - **Undefined statistics** stay undefined, never 0 (DEC-25).
 
-## 9. Exact next steps for Stage 2 (not started; needs the student's explicit approval)
-1. Create `models.py` and the training part of `train_evaluate.py --config config.json`. Read paths and settings from `config.json` `inputs`; use no absolute paths.
-2. Load `data/processed/fit.csv` and `selection.csv` only. Use the category order from `data/intents.json`.
-3. **Baseline:** fit-subset category proportions, returned for every message.
-4. **TF-IDF:** `TfidfVectorizer(ngram_range=(1,2))` fitted on fit text; multinomial L2 `LogisticRegression` for C ∈ {0.1, 1, 10} (DEC-22). Check convergence.
-5. **Encoder:** `SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2", revision=<config>)`, `normalize_embeddings=True`, weights frozen; same LR grid.
-6. Score the 6 versions by **selection mean log-loss**, using stable log-softmax and documented clipping (DEC-08, to be confirmed). Keep the best C per method; choose the Route classifier; break ties with DEC-07 (smaller C; TF-IDF between methods).
-7. Save the baseline and both retained models in `models/`, the six scores in `results/selection_scores.csv`, and write the chosen method, C and model IDs to `config.json` `determined`. Define model IDs and descriptions (MOD-01/02).
-8. Tests:
-   - valid 12-probability vectors in the frozen order
-   - baseline equals fit proportions
-   - vocabulary learned from fit only
-   - 384-dim unit-norm embeddings
-   - hand-computed log-loss (0.80 → 0.223, 0.20 → 1.609)
-   - tie-break rule
-   - saved models reload with identical predictions
-   - no calibration or test data used
-9. **Do not** fit T, choose thresholds, cluster, open test data, or start Stage 3.
+## 9. Next steps: Stage 3 (not started; needs the student's explicit approval)
+1. The student reviews and commits Stage 2.
+2. Confirm the proposed DEC-09 (P/R/F1 zero division), DEC-10 bounds, DEC-11 (inclusive comparisons) and DEC-12 (`row_type`).
+3. Load the Route classifier with `train_evaluate.load_model(models_dir, "minilm", order)`. Compute calibration logits with coefficients fixed, fit T over `u = log T`, and check convergence and boundaries (DEC-10). Save T in `determined`.
+4. Choose the review threshold on calibration (RULE-*), including review-every-enquiry.
+5. Evaluate the four models on fit, selection and calibration only; write `metrics.csv`, `predictions.csv` and `calibration.csv` (DEC-25: undefined ≠ 0).
+6. **Do not** open or score the official test set; G-FREEZE comes after Stage 4.
 
 ## 10. Instructions for a new developer or AI session
 1. Read `CLAUDE.md`, then this file, `PROJECT_STATUS.md`, `SPEC.md` (especially §23–§24a) and `ROADMAP.md`. Get the course PDF from the student or the course site.

@@ -4,17 +4,18 @@ A Python/Streamlit application that classifies banking customer enquiries into 1
 
 Final project for **Foundations of Data Science — Final Project, Option A ("Customer-Enquiry Routing App")**.
 
-> **Status (2026-11-25):** Stages 0 and 1 are complete, reviewed and approved: the dataset is acquired, 12 categories are frozen and the development split is built. **Stage 2 (classification models) has not started.** No classifiers, calibration, clustering, test evaluation, application screens or LLM agent exist yet. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/HANDOFF.md](docs/HANDOFF.md).
+> **Status (2026-11-25):** Stages 0 and 1 are complete, reviewed and approved. **Stage 2 (classification models) is implemented and verified, and awaits the student's review.** The three classifiers are trained on the fit subset, and C and the Route classifier were chosen on the selection subset. No calibration, clustering, test evaluation, application screens or LLM agent exist yet. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## Implemented vs planned
 
 | Implemented and tested | Planned (not implemented) |
 |---|---|
-| Reproducible, checksum-verified BANKING77 download (`data.py download` / `verify`) | Classifiers: baseline, TF-IDF + LR, MiniLM + LR (Stage 2) |
-| Training-only exploration (`data.py explore`, `results/stage1a/`) | Temperature scaling, review threshold, evaluation outputs (Stage 3) |
-| Frozen 12 categories (`data/intents.json`) and `config.json` inputs | PCA + K-means / Gaussian-mixture clustering (Stage 4) |
-| Duplicate/conflict handling and the grouped stratified 70/15/15 split (`data.py prepare`, `data/processed/`) | Frozen official test evaluation (G-FREEZE) |
-| 63 automated checks (`checks/`) | Streamlit app with five screens (Stage 5); LLM analysis agent (Stage 6); agent tests, report, video (Stages 7–8) |
+| Reproducible, checksum-verified BANKING77 download (`data.py download` / `verify`) | Temperature scaling, review threshold, evaluation outputs (Stage 3) |
+| Training-only exploration (`data.py explore`, `results/stage1a/`) | PCA + K-means / Gaussian-mixture clustering (Stage 4) |
+| Frozen 12 categories (`data/intents.json`) and `config.json` inputs | Frozen official test evaluation (G-FREEZE) |
+| Duplicate/conflict handling and the grouped stratified 70/15/15 split (`data.py prepare`, `data/processed/`) | Streamlit app with five screens (Stage 5) |
+| Stage 2 classifiers (`models.py`, `train_evaluate.py --stage 2`): frequency baseline, TF-IDF + LR, frozen MiniLM + LR; six selection scores; saved models in `models/` | LLM analysis agent (Stage 6); agent tests, report, video (Stages 7–8) |
+| 89 automated checks (`checks/`) | |
 
 ## Purpose
 
@@ -63,7 +64,7 @@ Methods (from the specification): category-frequency baseline; TF-IDF (unigrams 
 | OS / hardware | macOS, Apple M2 (arm64), 16 GB RAM |
 | Python | 3.11.5 (project virtual environment `.venv`) |
 | Key packages | numpy 2.4.6 · pandas 3.1.1 · scipy 1.17.1 · scikit-learn 1.9.1 · sentence-transformers 6.3.0 · transformers 5.24.1 · torch 2.15.0 · streamlit 1.67.0 · plotly 7.2.0 · joblib 1.6.0 · python-dotenv 1.2.4 · pytest 9.2.0 |
-| Encoder | `sentence-transformers/all-MiniLM-L6-v2`, revision `1110a243fdf4706b3f48f1d95db1a4f5529b4d41` (recorded in `config.json` `inputs.classifiers`; not yet used on project data) |
+| Encoder | `sentence-transformers/all-MiniLM-L6-v2`, revision `1110a243fdf4706b3f48f1d95db1a4f5529b4d41` (pinned in `config.json` `inputs.classifiers`; run on CPU with frozen weights; weights downloaded on first use, not committed) |
 | LLM provider | Not chosen yet (Stage 6) |
 
 All versions are pinned in [requirements.txt](requirements.txt).
@@ -108,11 +109,21 @@ Notes:
 - **`.env`:** copy `.env.example` to `.env` only when the LLM agent is implemented (Stage 6); never commit `.env`.
 - **VS Code:** "Python: Select Interpreter" → `.venv`. This is recommended, not required by the checks.
 
-### Planned run commands (available from later stages)
+### Training (Stage 2 implemented)
 
 ```bash
-python train_evaluate.py --config config.json   # Stage 2+: train, select, calibrate, cluster, evaluate
+python train_evaluate.py --config config.json --stage 2   # Stage 2 only: classifiers + selection
+python train_evaluate.py --config config.json             # every implemented stage (currently Stage 2 only)
 python -m pytest checks
+```
+
+Stage 2 reads only `data/processed/fit.csv` and `selection.csv`. It writes `models/` (baseline, retained TF-IDF and MiniLM models, `model_registry.json`), `results/selection_scores.csv` and `results/baseline_selection_score.csv`, and fills `config.json` `determined.classification`. The first run downloads the pinned encoder (about 90 MB) into the Hugging Face cache. On the reference machine a run takes about 5 s and reproduces the saved files byte-identically.
+
+**Stage 2 results (selection subset, n = 230; mean log-loss, natural log):** baseline 2.4621. TF-IDF: C=0.1 1.9972, C=1 0.8943, **C=10 0.4117**. MiniLM: C=0.1 1.3384, C=1 0.4734, **C=10 0.2308**. **Route classifier: MiniLM + LR, C = 10.** Full-precision values: [results/selection_scores.csv](results/selection_scores.csv).
+
+### Planned (later stages)
+
+```bash
 streamlit run app.py                            # Stage 5+
 ```
 
@@ -161,17 +172,21 @@ CLAUDE.md          instructions for AI coding sessions
 ai_log.md          AI-assisted development log (course requirement)
 requirements.txt   pinned dependencies
 .env.example       environment variable names (no credentials)
-config.json        fixed input settings (`inputs`) and later-determined settings (`determined`, empty)
+config.json        fixed input settings (`inputs`) and determined settings (`determined`; Stage 2 classification filled)
 data.py            dataset download, integrity checks, duplicate/conflict analysis, exploration, split
+models.py          baseline, TF-IDF + LR, frozen MiniLM + LR, stable log-loss, selection rules
+train_evaluate.py  training pipeline (`--stage 2`: fit-only training, selection, saving)
+models/            saved Stage 2 models + model_registry.json
+results/selection_scores.csv, results/baseline_selection_score.csv   Stage 2 selection scores
 data/intents.json  frozen 12 categories and their order
 data/processed/    fit/selection/calibration subsets, split manifest and count tables
 data/raw_manifest.json  dataset source, licence, checksums (raw files themselves are git-ignored)
 results/stage1a/   training-only exploration outputs
 docs/              HANDOFF.md (start here) and stage notes (category proposal)
-checks/            pytest checks (environment, data acquisition/exploration, split)
+checks/            pytest checks (environment, data acquisition/exploration, split, Stage 2 models)
 ```
 
-Planned directories (created when needed): `models/`, `prompts/`.
+Planned directories (created when needed): `prompts/`.
 
 ## Deliverables (to be linked here as they are produced)
 

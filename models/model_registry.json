@@ -1,0 +1,255 @@
+{
+  "stage": 2,
+  "category_order": [
+    "card_arrival",
+    "card_delivery_estimate",
+    "activate_my_card",
+    "card_linking",
+    "card_not_working",
+    "declined_card_payment",
+    "card_payment_not_recognised",
+    "compromised_card",
+    "lost_or_stolen_card",
+    "pin_blocked",
+    "change_pin",
+    "card_about_to_expire"
+  ],
+  "probability_columns": "column j = category_order[j] for every probability/logit matrix",
+  "models": {
+    "baseline": {
+      "model_id": "baseline_freq",
+      "description": "Category-frequency baseline: the 12 fit-subset category proportions, returned for every message",
+      "method": "category_frequency_baseline",
+      "fit_counts": {
+        "card_arrival": 107,
+        "card_delivery_estimate": 78,
+        "activate_my_card": 111,
+        "card_linking": 97,
+        "card_not_working": 78,
+        "declined_card_payment": 107,
+        "card_payment_not_recognised": 118,
+        "compromised_card": 60,
+        "lost_or_stolen_card": 58,
+        "pin_blocked": 81,
+        "change_pin": 86,
+        "card_about_to_expire": 90
+      },
+      "proportions": {
+        "card_arrival": 0.09990662931839403,
+        "card_delivery_estimate": 0.07282913165266107,
+        "activate_my_card": 0.10364145658263306,
+        "card_linking": 0.09056956115779645,
+        "card_not_working": 0.07282913165266107,
+        "declined_card_payment": 0.09990662931839403,
+        "card_payment_not_recognised": 0.11017740429505135,
+        "compromised_card": 0.056022408963585436,
+        "lost_or_stolen_card": 0.05415499533146592,
+        "pin_blocked": 0.07563025210084033,
+        "change_pin": 0.08029878618113913,
+        "card_about_to_expire": 0.08403361344537816
+      },
+      "predicted_category": "card_payment_not_recognised",
+      "artifact": "models/baseline_freq.joblib",
+      "sha256": "1dcdf81652fad61d7f7d63b2d6d1cdce3aead0ade697213eefb3b13ed0177e30",
+      "bytes": 835,
+      "category_order": [
+        "card_arrival",
+        "card_delivery_estimate",
+        "activate_my_card",
+        "card_linking",
+        "card_not_working",
+        "declined_card_payment",
+        "card_payment_not_recognised",
+        "compromised_card",
+        "lost_or_stolen_card",
+        "pin_blocked",
+        "change_pin",
+        "card_about_to_expire"
+      ]
+    },
+    "tfidf": {
+      "model_id": "tfidf_lr_C10",
+      "description": "TF-IDF classifier: TF-IDF (unigrams+bigrams, fit vocabulary) + multinomial L2 logistic regression, C=10, original probabilities",
+      "method": "tfidf",
+      "C": 10,
+      "selection_mean_log_loss": 0.41172730639056104,
+      "tfidf": {
+        "estimator": "sklearn.feature_extraction.text.TfidfVectorizer",
+        "ngram_range": [
+          1,
+          2
+        ],
+        "lowercase": true,
+        "analyzer": "word",
+        "token_pattern": "(?u)\\b\\w\\w+\\b",
+        "min_df": 1,
+        "max_df": 1.0,
+        "max_features": null,
+        "norm": "l2",
+        "use_idf": true,
+        "smooth_idf": true,
+        "sublinear_tf": false,
+        "stop_words": null,
+        "vocabulary_size": 4270
+      },
+      "logistic_regression": {
+        "estimator": "sklearn.linear_model.LogisticRegression",
+        "penalty": "l2 (l1_ratio=0.0; scikit-learn 1.9 'penalty' argument is deprecated)",
+        "l1_ratio": 0.0,
+        "solver": "lbfgs",
+        "multinomial": true,
+        "max_iter": 5000,
+        "tol": 0.0001,
+        "fit_intercept": true,
+        "class_weight": null,
+        "random_state": null,
+        "random_state_note": "lbfgs is deterministic; no random state is used"
+      },
+      "artifact": "models/tfidf_lr.joblib",
+      "sha256": "4a133e89298a3df2e2bc5cd99026f059c10ebda79a64a99adcfca13f4af799f5",
+      "bytes": 510738,
+      "category_order": [
+        "card_arrival",
+        "card_delivery_estimate",
+        "activate_my_card",
+        "card_linking",
+        "card_not_working",
+        "declined_card_payment",
+        "card_payment_not_recognised",
+        "compromised_card",
+        "lost_or_stolen_card",
+        "pin_blocked",
+        "change_pin",
+        "card_about_to_expire"
+      ]
+    },
+    "minilm": {
+      "model_id": "minilm_lr_C10",
+      "description": "Encoder classifier: fixed all-MiniLM-L6-v2 embeddings (unit length) + multinomial L2 logistic regression, C=10, original probabilities",
+      "method": "minilm",
+      "C": 10,
+      "selection_mean_log_loss": 0.23076758923601823,
+      "encoder": {
+        "model_name": "sentence-transformers/all-MiniLM-L6-v2",
+        "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+        "dim": 384,
+        "normalize_embeddings": true,
+        "device": "cpu",
+        "batch_size": 32,
+        "weights": "frozen (eval mode, requires_grad=False, inference only)",
+        "weights_sha256": "2c705a5e3279febcd4b210fc95a6231ced10be71e400e863ab41b623d5799508"
+      },
+      "logistic_regression": {
+        "estimator": "sklearn.linear_model.LogisticRegression",
+        "penalty": "l2 (l1_ratio=0.0; scikit-learn 1.9 'penalty' argument is deprecated)",
+        "l1_ratio": 0.0,
+        "solver": "lbfgs",
+        "multinomial": true,
+        "max_iter": 5000,
+        "tol": 0.0001,
+        "fit_intercept": true,
+        "class_weight": null,
+        "random_state": null,
+        "random_state_note": "lbfgs is deterministic; no random state is used"
+      },
+      "artifact": "models/minilm_lr.joblib",
+      "sha256": "d3b53162c41f8cc4a2fc3382bed669b36e98a9e0a4f1934121276e0fb88f608a",
+      "bytes": 38437,
+      "category_order": [
+        "card_arrival",
+        "card_delivery_estimate",
+        "activate_my_card",
+        "card_linking",
+        "card_not_working",
+        "declined_card_payment",
+        "card_payment_not_recognised",
+        "compromised_card",
+        "lost_or_stolen_card",
+        "pin_blocked",
+        "change_pin",
+        "card_about_to_expire"
+      ]
+    }
+  },
+  "candidates": [
+    {
+      "model_id": "tfidf_lr_C0.1",
+      "method": "tfidf",
+      "C": 0.1,
+      "mean_log_loss": 1.997193233705953,
+      "n_iter": 11
+    },
+    {
+      "model_id": "tfidf_lr_C1",
+      "method": "tfidf",
+      "C": 1,
+      "mean_log_loss": 0.8943229709337526,
+      "n_iter": 27
+    },
+    {
+      "model_id": "tfidf_lr_C10",
+      "method": "tfidf",
+      "C": 10,
+      "mean_log_loss": 0.41172730639056104,
+      "n_iter": 39
+    },
+    {
+      "model_id": "minilm_lr_C0.1",
+      "method": "minilm",
+      "C": 0.1,
+      "mean_log_loss": 1.338399834168876,
+      "n_iter": 14
+    },
+    {
+      "model_id": "minilm_lr_C1",
+      "method": "minilm",
+      "C": 1,
+      "mean_log_loss": 0.4733562077638687,
+      "n_iter": 29
+    },
+    {
+      "model_id": "minilm_lr_C10",
+      "method": "minilm",
+      "C": 10,
+      "mean_log_loss": 0.23076758923601823,
+      "n_iter": 50
+    }
+  ],
+  "route_classifier": {
+    "method": "minilm",
+    "base_model_id": "minilm_lr_C10",
+    "note": "Temperature T is fitted in Stage 3; the Route model ID will be assigned then."
+  },
+  "selection": {
+    "metric": "mean log-loss on selection, natural log, log-softmax of logits (DEC-08)",
+    "tie_rule": "DEC-07: compare selection mean log-loss at full float64 precision (no rounding); exact tie in C within a method -> smaller C; exact tie between the two retained methods -> TF-IDF"
+  },
+  "training_data": {
+    "subsets_read": [
+      "fit",
+      "selection"
+    ],
+    "sha256": {
+      "data/processed/fit.csv": "458f8e8abf6b507230a63a38562538aaf3afba558bc0b88088914b802d25c538",
+      "data/processed/selection.csv": "47ee3f00189eac19e954a4ad4746049614192ecbf38a9ff385de926f501cd104"
+    },
+    "assignment_sha256": "d8372da22aa22a7fa54645701eef7049b63f4575106dc2f2511be8007cb568a4"
+  },
+  "embeddings_sha256_float32": {
+    "fit": "017c1134a92e36d6542fa8bc2031f75c1eef5ed5b396350293eb258de3051c2f",
+    "selection": "d1b00bac604090f3cca568f4f16ffbe3df42913fdbb7a62d330b55d7a1a9462f"
+  },
+  "randomness": "No stochastic step in Stage 2: TF-IDF and lbfgs are deterministic and the encoder runs in eval mode (no dropout). Project seeds (config inputs.seeds) are unused here.",
+  "library_versions": {
+    "python": "3.11.5",
+    "numpy": "2.4.6",
+    "pandas": "3.1.1",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.9.1",
+    "joblib": "1.6.0",
+    "torch": "2.15.0",
+    "transformers": "5.24.1",
+    "sentence-transformers": "6.3.0"
+  },
+  "platform": "Darwin arm64"
+}

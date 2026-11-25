@@ -14,11 +14,11 @@ Required by the project specification (PDF p.23, SPEC.md SW-08..SW-10).
 | Category | Required | Logged | Entries |
 |---|---|---|---|
 | Design | 2 | 2 | #1, #2 |
-| Implementation | 2 | 2 | #3, #5 |
-| Checking / debugging | 2 | 2 | #4, #6 |
+| Implementation | 2 | 3 | #3, #5, #7 |
+| Checking / debugging | 2 | 3 | #4, #6, #8 |
 | Corrected or rejected suggestion | ≥ 2 | 2 | #2 (student corrections to the AI-written spec), #6 (student corrections to AI-written tests) |
 
-_Tracker verified against the entries on 2026-11-25. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5 and #6 are **not** counted. Only #2 and #6, both student corrections of AI output, are counted._
+_Tracker verified against the entries on 2026-11-25. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6 and #8 are **not** counted. Only #2 and #6, both student corrections of AI output, are counted._
 
 ## Roles and review record
 
@@ -34,6 +34,7 @@ _Tracker verified against the entries on 2026-11-25. Process or tooling preferen
 | Stage 1A approved, categories chosen | Student: "Stage 1A is approved. I approve the recommended 'Card services desk' category set of 12 categories without substitutions." |
 | Stage 1B approved | Student: completed, independently reviewed, approved, committed and pushed. Commit `a1a2c03` |
 | Pre-Stage-2 cleanup approved | Student: same statement. Commit `cd7a48c` |
+| Stage 2 started | Student: "I approve starting Stage 2 — Classification Models." (also approved DEC-08). Stage 2 result: **pending review** |
 
 ---
 
@@ -219,3 +220,59 @@ The student specified all three corrections (the prompt above). The cleanup was 
 
 ### Files
 `checks/test_split.py` (`test_config_structure_and_fixed_inputs`, `test_real_development_contains_no_test_rows`), `checks/test_environment.py` (`test_running_inside_a_virtual_environment`).
+
+---
+
+## Interaction #7 — Implementation: Stage 2 classifiers and model selection (`models.py`, `train_evaluate.py`)
+
+- **Date:** 2026-11-25
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Implementation
+- **Corrected / rejected suggestion:** No (pending student review)
+
+### Prompt (excerpt)
+> I approve starting Stage 2 — Classification Models. … Use fit data for training and selection data for model selection. Do not access official test data or use calibration data for model selection. … Frequency baseline … TF-IDF + Logistic Regression … MiniLM + Logistic Regression … Check convergence and compatibility with the installed library versions. … Approve DEC-08: use stable log-softmax and document probability clipping where required. … Resolve exact C ties by choosing the smaller C. … Resolve exact between-method ties in favor of TF-IDF. … Explicitly align all probability and logit outputs with the frozen category order. … Stop after Stage 2 and wait for my approval.
+
+### What the AI did (response excerpt)
+- Checked the installed scikit-learn 1.9.1 API before coding. `penalty="l2"` emits a deprecation warning (removal in 1.10), so L2 is set as `l1_ratio=0.0`. `multi_class` no longer exists; a quick check confirmed that lbfgs with more than two classes gives `predict_proba == softmax(decision_function)`. Recorded under DEC-22.
+- `models.py`: `FrequencyBaseline`, `TfidfClassifier`, `FrozenEncoder` / `EncoderClassifier` (pinned revision, CPU, eval mode, `requires_grad=False`, state-dict hash), `mean_log_loss_from_logits` (log-softmax) and `mean_log_loss_from_probs` (clip to `[1e-15, 1]`, count clipped), `select_c` / `select_route_method` (DEC-07). Fitting raises on any `ConvergenceWarning` or other warning.
+- `train_evaluate.py --stage 2`: opens only fit/selection after checking their hashes against the split manifest (any other subset raises `AccessError` before opening). It saves the baseline and both retained models plus a registry, writes `results/selection_scores.csv`, runs a reload-parity self-check, and rewrites only `config.json` `determined`.
+  > "[stage2] selected C: {'tfidf': 10, 'minilm': 10}; Route classifier: minilm (minilm_lr_C10)"
+
+### Decision
+Student decisions given in the prompt: DEC-08 approved, tie rules (DEC-07), no extra tuning. The resulting selection (C = 10 for both methods, at the upper end of the grid; Route = MiniLM) is reported for the student's review. The grid was not extended.
+
+### Executed verification (actual output)
+- `python train_evaluate.py --config config.json --stage 2`: six fits converged (11–50 iterations). Selection log-loss: TF-IDF 1.9972 / 0.8943 / 0.4117, MiniLM 1.3384 / 0.4734 / 0.2308; baseline 2.4621.
+- `python -m pytest checks -q`: 89 passed. `pip check`: no broken requirements. Second real run: all outputs byte-identical. Stage 1 artifact SHA-256 unchanged.
+
+### Files
+`models.py`, `train_evaluate.py`, `checks/test_models.py`, `models/*`, `results/selection_scores.csv`, `results/baseline_selection_score.csv`, `config.json` (`determined`) — uncommitted, for review.
+
+---
+
+## Interaction #8 — Checking/debugging: three defects found while verifying Stage 2
+
+- **Date:** 2026-11-25
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Checking / debugging
+- **Corrected / rejected suggestion:** No. These are the AI's own revisions found by its checks, so they are **not** counted as student corrections.
+
+### Prompt (excerpt)
+Same Stage 2 prompt as #7: "Check convergence and compatibility … Serialization and reload parity. Reproducibility within documented numerical tolerances. No official test access."
+
+### What happened and the fix
+| Symptom (actual) | Cause | Fix |
+|---|---|---|
+| First dry run: `models.ModelError: probabilities must sum to 1` for the MiniLM candidates | Encoder output is float32, so scikit-learn fitted float32 coefficients and softmax rows summed to 1 only within ~1e-7 (the check uses 1e-9) | Embeddings are cast to float64 before the regression layer (`models.embedding_features`), in both training and inference. The check was not loosened |
+| Two runs: `tfidf_lr.joblib` SHA-256 differed although coefficients, vocabulary and IDF were identical | scikit-learn stores `_stop_words_id = id(self.stop_words)`, a memory address, in the fitted vectorizer | `TfidfClassifier.__getstate__` drops that cache entry (it only skips a repeated warning check). Two runs are now byte-identical, which keeps the G-FREEZE hash stable (DEC-24) |
+| `test_stage2_never_opens_calibration_or_test` failed | A false positive: under pytest, assertion rewriting opened torch's `torch/_inductor/test_operators.py` during import, and the name contains "test" | The check now requires every file opened under the isolated root to be an allowed input or a Stage 2 output, forbids the real `data/` folder, and forbids any `.csv` named calibration or test |
+
+Also measured: encoding messages one at a time instead of in a batch changes MiniLM embeddings by ≤ 1.5e-7 and probabilities by ≤ 5.3e-7, with no change in predicted category. A reload test comparing different batches therefore uses a 1e-5 tolerance (DEC-33).
+
+### Executed verification (actual output)
+- After the fixes: `pytest checks/test_models.py -q` → 26 passed; full suite → 89 passed.
+- Scratch reruns: `shasum` of all outputs identical (`IDENTICAL`).
+
+### Files
+`models.py` (`embedding_features`, `TfidfClassifier.__getstate__`), `train_evaluate.py`, `checks/test_models.py`.

@@ -76,6 +76,108 @@
     }
   },
   "determined": {
-    "_note": "Written by train_evaluate.py as decisions are made (Stages 2-4, G-FREEZE). Empty until then; nothing here has been determined yet."
+    "_note": "Written by train_evaluate.py as decisions are made (Stages 2-4, G-FREEZE). Stage 2 (classification) is determined; later stages are not.",
+    "classification": {
+      "stage": 2,
+      "category_order": [
+        "card_arrival",
+        "card_delivery_estimate",
+        "activate_my_card",
+        "card_linking",
+        "card_not_working",
+        "declined_card_payment",
+        "card_payment_not_recognised",
+        "compromised_card",
+        "lost_or_stolen_card",
+        "pin_blocked",
+        "change_pin",
+        "card_about_to_expire"
+      ],
+      "selection_metric": "mean log-loss (natural log) on the selection subset; log-softmax of logits; baseline uses probabilities clipped to [1e-15, 1] (DEC-08)",
+      "tie_rule": "DEC-07: compare selection mean log-loss at full float64 precision (no rounding); exact tie in C within a method -> smaller C; exact tie between the two retained methods -> TF-IDF",
+      "selected_C": {
+        "tfidf": 10,
+        "minilm": 10
+      },
+      "retained_models": {
+        "tfidf": {
+          "model_id": "tfidf_lr_C10",
+          "C": 10,
+          "selection_mean_log_loss": 0.41172730639056104,
+          "artifact": "models/tfidf_lr.joblib",
+          "sha256": "4a133e89298a3df2e2bc5cd99026f059c10ebda79a64a99adcfca13f4af799f5"
+        },
+        "minilm": {
+          "model_id": "minilm_lr_C10",
+          "C": 10,
+          "selection_mean_log_loss": 0.23076758923601823,
+          "artifact": "models/minilm_lr.joblib",
+          "sha256": "d3b53162c41f8cc4a2fc3382bed669b36e98a9e0a4f1934121276e0fb88f608a"
+        }
+      },
+      "baseline": {
+        "model_id": "baseline_freq",
+        "artifact": "models/baseline_freq.joblib",
+        "sha256": "1dcdf81652fad61d7f7d63b2d6d1cdce3aead0ade697213eefb3b13ed0177e30",
+        "selection_mean_log_loss": 2.4621094909327628,
+        "selection_accuracy": 0.10869565217391304
+      },
+      "route_classifier": {
+        "method": "minilm",
+        "C": 10,
+        "base_model_id": "minilm_lr_C10",
+        "selection_mean_log_loss": 0.23076758923601823,
+        "temperature": null,
+        "temperature_note": "fitted in Stage 3 (not yet determined)"
+      },
+      "encoder": {
+        "model_name": "sentence-transformers/all-MiniLM-L6-v2",
+        "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+        "dim": 384,
+        "normalize_embeddings": true,
+        "device": "cpu",
+        "batch_size": 32,
+        "weights": "frozen (eval mode, requires_grad=False, inference only)",
+        "weights_sha256": "2c705a5e3279febcd4b210fc95a6231ced10be71e400e863ab41b623d5799508"
+      },
+      "tfidf": {
+        "estimator": "sklearn.feature_extraction.text.TfidfVectorizer",
+        "ngram_range": [
+          1,
+          2
+        ],
+        "lowercase": true,
+        "analyzer": "word",
+        "token_pattern": "(?u)\\b\\w\\w+\\b",
+        "min_df": 1,
+        "max_df": 1.0,
+        "max_features": null,
+        "norm": "l2",
+        "use_idf": true,
+        "smooth_idf": true,
+        "sublinear_tf": false,
+        "stop_words": null,
+        "vocabulary_size": 4270
+      },
+      "logistic_regression": {
+        "estimator": "sklearn.linear_model.LogisticRegression",
+        "penalty": "l2 (l1_ratio=0.0; scikit-learn 1.9 'penalty' argument is deprecated)",
+        "l1_ratio": 0.0,
+        "solver": "lbfgs",
+        "multinomial": true,
+        "max_iter": 5000,
+        "tol": 0.0001,
+        "fit_intercept": true,
+        "class_weight": null,
+        "random_state": null,
+        "random_state_note": "lbfgs is deterministic; no random state is used"
+      },
+      "randomness": "No stochastic step in Stage 2: TF-IDF and lbfgs are deterministic and the encoder runs in eval mode (no dropout). Project seeds (config inputs.seeds) are unused here.",
+      "artifacts": {
+        "model_registry": "models/model_registry.json",
+        "selection_scores": "results/selection_scores.csv",
+        "baseline_score": "results/baseline_selection_score.csv"
+      }
+    }
   }
 }

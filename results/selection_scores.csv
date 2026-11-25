@@ -1,0 +1,7 @@
+method,model_id,C,feature_dim,n_fit,n_selection,mean_log_loss,n_iter,converged,best_C_for_method,route_classifier
+tfidf,tfidf_lr_C0.1,0.1,4270,1071,230,1.997193233705953,11,True,False,False
+tfidf,tfidf_lr_C1,1.0,4270,1071,230,0.8943229709337526,27,True,False,False
+tfidf,tfidf_lr_C10,10.0,4270,1071,230,0.41172730639056104,39,True,True,False
+minilm,minilm_lr_C0.1,0.1,384,1071,230,1.338399834168876,14,True,False,False
+minilm,minilm_lr_C1,1.0,384,1071,230,0.4733562077638687,29,True,False,False
+minilm,minilm_lr_C10,10.0,384,1071,230,0.23076758923601823,50,True,True,True
