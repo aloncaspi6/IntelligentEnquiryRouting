@@ -1,0 +1,13 @@
+category,n_original,n_excluded_cross_category_conflict,n_excluded_within_selection_conflict,n_usable
+card_arrival,153,0,0,153
+card_delivery_estimate,112,0,0,112
+activate_my_card,159,0,0,159
+card_linking,139,0,0,139
+card_not_working,112,0,0,112
+declined_card_payment,153,0,0,153
+card_payment_not_recognised,168,0,0,168
+compromised_card,86,0,0,86
+lost_or_stolen_card,82,0,0,82
+pin_blocked,115,0,0,115
+change_pin,122,0,0,122
+card_about_to_expire,129,0,0,129

@@ -1,0 +1,35 @@
+{
+  "scope": "train.csv only (official test not examined)",
+  "structure": {
+    "rows": 10003,
+    "n_categories": 77,
+    "labels_match_categories_json": true
+  },
+  "length": {
+    "n": 10003,
+    "chars": {
+      "mean": 59.47,
+      "median": 47.0,
+      "min": 13,
+      "p5": 26.0,
+      "p95": 151.89999999999964,
+      "max": 433
+    },
+    "words": {
+      "mean": 11.95,
+      "median": 10.0,
+      "min": 2,
+      "p5": 5.0,
+      "p95": 29.0,
+      "max": 79
+    }
+  },
+  "duplicates": {
+    "rows_in_duplicate_groups": 8,
+    "duplicate_groups": 4,
+    "conflict_groups": 0,
+    "conflict_rows_excluded": 0
+  },
+  "usable_rows": 10003,
+  "normalisation": "lower-case, trim, collapse whitespace; punctuation preserved (DEC-03)"
+}

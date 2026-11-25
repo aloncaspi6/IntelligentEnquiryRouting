@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "status": "frozen",
+  "frozen_on": "2026-11-25",
+  "approval": "Approved by the student on 2026-11-25 (recommended 'Card services desk' set, no substitutions), chosen using training data only (SPEC DATA-03..DATA-09).",
+  "category_order_note": "This order is the single documented category order (DATA-08). Probability vectors, confusion matrices and all saved results use these indices.",
+  "category_order": [
+    "card_arrival",
+    "card_delivery_estimate",
+    "activate_my_card",
+    "card_linking",
+    "card_not_working",
+    "declined_card_payment",
+    "card_payment_not_recognised",
+    "compromised_card",
+    "lost_or_stolen_card",
+    "pin_blocked",
+    "change_pin",
+    "card_about_to_expire"
+  ],
+  "intents": [
+    {"index": 0, "label": "card_arrival", "name": "Card delivery", "definition": "A card the customer has ordered or been sent has not arrived yet; asks where it is or how to track it."},
+    {"index": 1, "label": "card_delivery_estimate", "name": "Card delivery time", "definition": "How long delivery takes, delivery options, or expediting/fast-tracking a card before it is overdue."},
+    {"index": 2, "label": "activate_my_card", "name": "Card activation", "definition": "How to activate a newly received card."},
+    {"index": 3, "label": "card_linking", "name": "Link card to app", "definition": "Adding/linking a card to the app, or re-linking a card that was found after being reported lost."},
+    {"index": 4, "label": "card_not_working", "name": "Card not working", "definition": "The card does not work in general (broken, rejected by machines) without a specific payment being named."},
+    {"index": 5, "label": "declined_card_payment", "name": "Declined card payment", "definition": "A specific card payment or purchase was declined and the customer asks why."},
+    {"index": 6, "label": "card_payment_not_recognised", "name": "Unrecognised card payment", "definition": "A card payment appears that the customer does not recognise or did not make."},
+    {"index": 7, "label": "compromised_card", "name": "Compromised card", "definition": "The customer believes someone else is using the card or card details (fraud)."},
+    {"index": 8, "label": "lost_or_stolen_card", "name": "Lost or stolen card", "definition": "The physical card is lost or stolen; asks to freeze, block or replace it."},
+    {"index": 9, "label": "pin_blocked", "name": "PIN blocked", "definition": "The PIN is blocked after too many wrong attempts; asks how to unblock."},
+    {"index": 10, "label": "change_pin", "name": "Change PIN", "definition": "How or where to change the card PIN."},
+    {"index": 11, "label": "card_about_to_expire", "name": "Card expiring / replacement", "definition": "The card is expiring or has expired; asks about getting a replacement, cost and timing."}
+  ]
+}

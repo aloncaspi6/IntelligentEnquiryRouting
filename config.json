@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "inputs": {
+    "_note": "Fixed, hand-written settings (DEC-21). Values come from the course PDF or approved decisions. train_evaluate.py must never modify this section. Paths are repository-relative POSIX paths (DEC-27).",
+    "project": "Intelligent Enquiry Routing",
+    "paths": {
+      "raw_dir": "data/raw",
+      "raw_manifest": "data/raw_manifest.json",
+      "intents": "data/intents.json",
+      "processed_dir": "data/processed",
+      "models_dir": "models",
+      "results_dir": "results"
+    },
+    "dataset": {
+      "name": "BANKING77",
+      "source_repository": "https://github.com/PolyAI-LDN/task-specific-datasets",
+      "source_commit": "9d081458ff52e53cf7e848f414e6e9344e4e6696",
+      "license": "CC-BY-4.0",
+      "expected_train_rows": 10003,
+      "expected_test_rows": 3080,
+      "expected_n_categories": 77
+    },
+    "category_order": [
+      "card_arrival",
+      "card_delivery_estimate",
+      "activate_my_card",
+      "card_linking",
+      "card_not_working",
+      "declined_card_payment",
+      "card_payment_not_recognised",
+      "compromised_card",
+      "lost_or_stolen_card",
+      "pin_blocked",
+      "change_pin",
+      "card_about_to_expire"
+    ],
+    "duplicates": {
+      "normalisation": "lowercase_trim_collapse_whitespace_keep_punctuation",
+      "conflict_scope": "all_77_training_categories_before_filtering"
+    },
+    "split": {
+      "seed": 42,
+      "ratios": {"fit": 0.70, "selection": 0.15, "calibration": 0.15},
+      "stratify_by": "category",
+      "target_unit": "messages",
+      "group_by": "normalised_duplicate_group"
+    },
+    "seeds": {
+      "split": 42,
+      "bootstrap": 42,
+      "mi_shuffle": 42,
+      "clustering": [0, 1, 2]
+    },
+    "classifiers": {
+      "c_grid": [0.1, 1, 10],
+      "penalty": "l2",
+      "tfidf_ngram_range": [1, 2],
+      "encoder_model": "sentence-transformers/all-MiniLM-L6-v2",
+      "encoder_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "encoder_dim": 384,
+      "normalize_embeddings": true
+    },
+    "review_rule": {
+      "thresholds": [0.5, 0.6, 0.7, 0.8, 0.9],
+      "min_accepted": 20,
+      "max_error": 0.05
+    },
+    "reliability_bins": 10,
+    "bootstrap": {"resamples": 1000, "interval_percentiles": [2.5, 97.5]},
+    "clustering": {
+      "pca_components": 20,
+      "methods": ["kmeans", "gaussian_mixture"],
+      "k_values": [6, 12, 18],
+      "gmm_covariance_type": "diag",
+      "mi_shuffles": 100
+    }
+  },
+  "determined": {
+    "_note": "Written by train_evaluate.py as decisions are made (Stages 2-4, G-FREEZE). Empty until then; nothing here has been determined yet."
+  }
+}

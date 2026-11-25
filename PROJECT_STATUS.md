@@ -1,101 +1,107 @@
 # PROJECT_STATUS.md
 
-_Last updated: 2026-11-25 (Stage 0 decisions finalised; remote connected)_
+_Last updated: 2026-11-25 (Stage 1B complete)_
 
 ## Current stage
-**Stage 0 — Project Setup and Planning: complete.** Remote `origin` connected; the **initial commit and push are to be performed manually by the user** (the user withdrew the earlier authorisation for Claude to commit/push).
-Stage 1 — Dataset Preparation has **not** been started and requires explicit approval.
+**Stage 1 — Dataset Preparation: complete (1A approved; 1B awaiting the student's review).**
+Stage 2 (classification models) has **not** started and requires explicit approval. No models, embeddings, PCA, clustering or test evaluation exist.
+
+Git: the student handles all staging, commits and pushes. Last commit seen: `2732133 first`; Stage 1A and 1B files are uncommitted. Remote `origin` = `https://github.com/aloncaspi6/IntelligentEnquiryRouting.git`.
 
 ## Completed tasks
-- Read all 24 pages of `FoDS_Final_Project_A_Agentic_Programming.pdf` (text extraction + visual check of figure pages 2 and 12).
-- Created `.venv` with Python 3.11.5; installed and pinned dependencies in `requirements.txt`.
-- Initialised git repository (branch `main`, **no commits**).
-- Created `.gitignore`, `.env.example` (no credentials), `.vscode/settings.json` (project interpreter + pytest on `checks/`).
-- Wrote `SPEC.md`, `ROADMAP.md`, `README.md`, `CLAUDE.md`, `ai_log.md`, this file; added `checks/test_environment.py`.
-- Recorded user decisions (2026-11-25): AMB-01 deferred to Stage 1; AMB-03 → DEC-14; AMB-17 → DEC-15; AMB-15 deferred to Stage 6; DEC-16 keep G-FREEZE; DEC-17 keep pinned dependencies while checks pass.
-- `.gitignore` extended: course PDF and all other `*.pdf` (except `report.pdf`, `docs/report.pdf`), model-weight files (`*.safetensors`, `*.bin`, `*.pt`, `*.pth`, `*.onnx`).
-- README: how collaborators obtain their own copy of the course PDF.
-- Remote `origin` → `https://github.com/aloncaspi6/IntelligentEnquiryRouting.git` (private repository created manually by the user).
+- **Stage 0** (approved): environment, git/remote, core docs, environment checks.
+- **Stage 1A** (approved): pinned, checksum-verified BANKING77 download (`data.py download/verify`), training-only exploration (`results/stage1a/`), category proposal (`docs/stage1a_category_proposal.md`).
+- **Stage 1B:**
+  - `data/intents.json`: 12 categories **frozen 2026-11-25** (student approved the recommended set without substitutions), explicit order, display names, definitions.
+  - `config.json`: `inputs` (paths, dataset pin, category order, duplicate rules, split, seeds, PDF-fixed grids/settings, encoder name/revision) and an **empty** `determined` section.
+  - `data.py prepare`: conflict detection on all 77 labels → filter → grouped stratified split (DEC-18) → `data/processed/` (subsets, impact table, counts, manifest).
+  - `prepare_test` implemented separately; **not run on real data** (deferred to G-FREEZE, DEC-30).
+  - `checks/test_split.py`; `raw_manifest.json` now byte-stable on re-download.
+
+## Frozen categories (order = probability index)
+0 `card_arrival` (Card delivery) · 1 `card_delivery_estimate` · 2 `activate_my_card` · 3 `card_linking` · 4 `card_not_working` · 5 `declined_card_payment` · 6 `card_payment_not_recognised` · 7 `compromised_card` · 8 `lost_or_stolen_card` · 9 `pin_blocked` · 10 `change_pin` · 11 `card_about_to_expire`.
+Rationale (student): a coherent support domain with enough examples and meaningful classification, calibration, clustering and error-analysis opportunities. Expected confusions are **hypotheses only**.
+
+## Development split (actual; seed 42; `data/processed/split_counts.csv`)
+| Category | Fit | Selection | Calibration | Total |
+|---|---|---|---|---|
+| card_arrival | 107 | 23 | 23 | 153 |
+| card_delivery_estimate | 78 | 17 | 17 | 112 |
+| activate_my_card | 111 | 24 | 24 | 159 |
+| card_linking | 97 | 21 | 21 | 139 |
+| card_not_working | 78 | 17 | 17 | 112 |
+| declined_card_payment | 107 | 23 | 23 | 153 |
+| card_payment_not_recognised | 118 | 25 | 25 | 168 |
+| compromised_card | 60 | 13 | 13 | 86 |
+| lost_or_stolen_card | 58 | 12 | 12 | 82 |
+| pin_blocked | 81 | 17 | 17 | 115 |
+| change_pin | 86 | 18 | 18 | 122 |
+| card_about_to_expire | 90 | 20 | 19 | 129 |
+| **Total** | **1,071** | **230** | **229** | **1,530** |
+| **Share** | 70.00% | 15.03% | 14.97% | |
+
+Per-category shares: fit 69.64–70.73%, selection 14.63–15.50%, calibration 14.63–15.18%. Every count equals its largest-remainder target (0 messages of boundary deviation). The deviations from exactly 70/15/15 are rounding only: the largest per category is lost_or_stolen_card fit (+0.73 percentage points, 58 vs 57.4).
+
+**Duplicates:** 3 same-label pairs among the selected categories, each kept within one subset: `g-train-01246` (card_not_working) → fit; `g-train-01710` (pin_blocked) → calibration; `g-train-06910` (change_pin) → calibration. **Conflict exclusions: 0** (cross-category 0, within-selection 0); usable = 1,530 = expected.
+**Reproducibility:** `assignment_sha256 = d8372da22aa22a7fa54645701eef7049b63f4575106dc2f2511be8007cb568a4`.
 
 ## Pending tasks
-- **User (manual):** set git identity, stage, make the initial commit, push `main`, and verify on GitHub.
-- User: complete the "My decisions" notes in `ai_log.md` interactions #1–#2 if desired.
-- User approval of the remaining proposed decisions (see "Decisions awaiting approval").
-- Stage 1 (on approval): category selection from training data (AMB-01).
+- **Student:** review Stage 1B; commit (suggested: `config.json`, `data/intents.json`, `data/processed/`, `data.py`, `checks/`, docs, plus the Stage 1A files).
+- **Student (optional):** fill in the "Decision" notes in `ai_log.md` #3 and #5.
+- AI-log requirement: 2 design, 2 implementation, 1 checking/debugging logged; 1 firm corrected suggestion (#2). Still needed: ≥1 checking/debugging and ≥1 genuine corrected/rejected suggestion.
+- **G-FREEZE** (later): `prepare_test` on real data, per-category test counts (DATA-19), test duplicate audits (DEC-19).
 
 ## Technical decisions (details in SPEC.md §23)
 | ID | Decision | Status |
 |---|---|---|
-| DEC-01 | Streamlit UI | Fixed |
-| DEC-02 | Python 3.11.5 `.venv`, exact pins | Fixed |
-| DEC-03 | Duplicate key: lower-case + collapse whitespace | Proposed (Stage 1) |
-| DEC-04 | LLM provider deferred; isolated in `llm_client.py` | Fixed (user: defer to Stage 6) |
-| DEC-05 | Plotly, joblib, CSV/JSON | Fixed |
-| DEC-06 | All seeds in `config.json` | Fixed |
-| DEC-07 | Ties → smaller C; between methods → TF-IDF | Proposed (Stage 2) |
-| DEC-08 | Log-loss via log-softmax; clip 1e-15 for prob-only inputs | Proposed (Stage 2) |
-| DEC-09 | Zero-denominator → 0 | Proposed (Stage 3) |
-| DEC-10 | T optimiser: bounded `minimize_scalar` on log T | Proposed (Stage 3) |
-| DEC-11 | `p ≥ t`, `N_t ≥ 20`, `error ≤ 0.05` inclusive | Proposed (Stage 3) |
-| DEC-12 | `calibration.csv` `row_type` ∈ {bin, threshold} | Proposed (Stage 3) |
-| DEC-13 | Paths `data/raw`, `data/processed`, `models`, `results`, … | Proposed (Stage 1) |
-| DEC-14 | Conflicting-label duplicates detected over all 77 categories; report per-category effect | **Approved 2026-11-25** |
-| DEC-15 | Course PDF never committed; git-ignored; collaborators get own copy | **Approved 2026-11-25** |
-| DEC-16 | Keep G-FREEZE gate | **Approved 2026-11-25** |
-| DEC-17 | Keep pinned dependencies while compatibility checks pass | **Approved 2026-11-25** |
-
-### Decisions awaiting approval (material first)
-1. **AMB-05 split algorithm** — per-category random assignment of duplicate groups (seed 42) targeting 70/15/15 by message count. Affects every downstream number. *Stage 1.*
-2. **DEC-03 / AMB-02 duplicate key** — lower-case + trim + collapse whitespace; punctuation kept ("card lost." ≠ "card lost"). *Stage 1.*
-3. **AMB-04 test-set duplicates** — leave `test.csv` untouched apart from the 12-category filter; only report within-test and train–test duplicate counts. *Stage 1.*
-4. **AMB-16 what gets committed** — processed subsets, small models and results committed; raw CSVs downloaded by script (`data/raw/` is already ignored); encoder weights downloaded from Hugging Face at a pinned revision. *Stage 1/2.*
-5. **AMB-08 `config.json` role** — one file, with input keys and a section written by the training script. *Stage 1.*
-6. **DEC-07 tie-breaks** — prefer smaller C; between methods prefer TF-IDF. Exact ties are unlikely, but the rule must be documented (p.6). *Stage 2.*
-7. **AMB-09 TF-IDF/LR settings** — scikit-learn defaults except `ngram_range=(1,2)`; no extra tuning beyond the C grid. *Stage 2.*
-8. **AMB-12, AMB-13, AMB-14, AMB-18 agent interpretations** — `find_examples` filter combinations, what `get_metrics` returns, how "two corrected requests" is counted, trace location. *Stage 6.*
-9. Lower impact (documented defaults; confirm or change when the stage arrives): DEC-08 clipping, DEC-09 zero-denominator = 0, DEC-10 optimiser bounds, DEC-11 inclusive comparisons, DEC-12 `row_type`, DEC-13 paths, AMB-06 Data overview excludes test, AMB-07 text length in characters and words, AMB-10 clustering `n_init`/`reg_covar`, AMB-19 Route scores on calibration are in-sample for T.
-
-Leakage control: official test set scored once at **G-FREEZE** (after Stage 4), see ROADMAP.md.
+| DEC-01, 05, 06 | Streamlit; Plotly/joblib/CSV/JSON; seeds in `config.json` | Fixed |
+| DEC-02 / 17 | Python 3.11.5, exact pins kept while checks pass | Approved |
+| DEC-03 | Duplicate key: lower-case + trim + collapse whitespace; punctuation kept | Approved, implemented |
+| DEC-04 / 23 | LLM provider and agent decisions deferred to Stage 6 | Approved |
+| DEC-07 | Ties → smaller C; between methods → TF-IDF | Approved (Stage 2) |
+| DEC-08, 09, 11, 12 | Clipping; P/R/F1 zero-division = 0; inclusive thresholds; `row_type` | Proposed (Stages 2–3) |
+| DEC-10 | T optimiser bounded on log T; convergence + boundary checks mandatory | Checks approved; bounds proposed |
+| DEC-13 | Data paths confirmed; `models/`, `results/`, `prompts/` proposed | Partly confirmed |
+| DEC-14 | Conflicts over all 77 categories | Implemented (0 conflicts) |
+| DEC-15 | Course PDF never committed | Approved |
+| DEC-16 / 24 | G-FREEZE; reruns only for reproducibility | Approved |
+| DEC-18 | Grouped + stratified split by message count, seed 42 (permute-and-cut) | Implemented |
+| DEC-19 / 30 | Test unchanged except filter; test prep, test counts and duplicate audits at G-FREEZE | Approved / implemented as deferral |
+| DEC-20 | Commit processed data/small models/results after licence/size checks | Approved |
+| DEC-21 | `config.json` `inputs` / `determined` | Implemented |
+| DEC-22 | TF-IDF (1,2) + multinomial L2 LR; C grid only | Approved (Stage 2) |
+| DEC-25, 26, 27 | Undefined ≠ 0; data-layer test rejection; portability | Approved |
+| DEC-28, 29, 31 | Pinned source + checksums; source IDs; Stage 1B output formats | Implemented |
 
 ## Known issues / risks
-- System `python3` is 3.14.3; always use `.venv/bin/python` (3.11.5). VS Code is configured accordingly.
-- Git `user.name` / `user.email` are **not configured** (neither global nor local). The user will set them before committing.
-- GitHub CLI (`gh`) is **not installed**. It isn't needed now: the remote uses HTTPS with the macOS keychain credential helper (`osxkeychain`).
-- Pinned packages are very recent major versions (pandas 3.x, numpy 2.4, transformers 5.x, sentence-transformers 6.x); API differences from older tutorials are possible.
-- MiniLM weights download from the Hugging Face Hub on first use (cached outside the repo).
-- `.gitignore` ignores **all** `*.pdf` except `report.pdf` / `docs/report.pdf`; any other PDF meant for the repo needs an explicit `!` exception.
-- Open ambiguities remain in SPEC.md §24.
+- System `python3` is 3.14.3; always use `.venv/bin/python` (3.11.5).
+- Small classes: lost_or_stolen_card has 12 selection/12 calibration messages, compromised_card 13/13, so per-category scores on those subsets will be noisy.
+- Bit-identical split reproduction depends on the pinned numpy/pandas versions (recorded in `split_manifest.json`).
+- `checks/test_environment.py::test_running_inside_project_venv` requires the venv at `<repo>/.venv`. Teammates who use a differently named environment will see this one check fail (observed in the fresh-clone simulation, which borrowed the main repository's venv).
+- `data/processed/*.csv` and `results/stage1a/` contain BANKING77 text (CC-BY-4.0; attribution in README). Total size ≈ 230 KB on disk.
+- Remaining ambiguities: AMB-06, AMB-07, AMB-10, AMB-11, AMB-19; AMB-12/13/14/18 (Stage 6); AMB-15 (provider).
 
 ## Verification results
-### Stage 0 environment (executed 2026-11-25)
+### Stage 0 / 1A (2026-11-25)
+Environment checks passed; download integrity verified (git blob SHA-1 + SHA-256); exploration: 4 duplicate groups, 0 conflicts; the first download failed on TLS and was fixed with certifi (ai_log #4).
+
+### Stage 1B (2026-11-25)
 | Check | Command | Result |
 |---|---|---|
-| Interpreter | `.venv/bin/python --version` | Python 3.11.5, arm64 |
-| Dependency consistency | `.venv/bin/python -m pip check` | No broken requirements found |
-| Reinstall from pins | `pip install -r requirements.txt --dry-run` | All requirements already satisfied |
-| Check suite | `.venv/bin/python -m pytest checks -q` | 15 passed |
-| Functional smoke test | TF-IDF(1,2) + LogisticRegression on 4 toy strings | probability rows sum to 1 |
-| Torch | `torch.backends.mps.is_available()` | torch 2.15.0, MPS available |
-| Encoder | load `all-MiniLM-L6-v2`, encode 1 sentence normalised | shape (1, 384), norm 1.0; HF revision `1110a243fdf4706b3f48f1d95db1a4f5529b4d41` |
-| Streamlit CLI | `streamlit version` | 1.67.0 |
-| SPEC coverage | script over SPEC.md tables | all PDF pages 1–24 referenced; no duplicate IDs; every ID prefix present in ROADMAP |
+| Preparation | `python data.py prepare --config config.json` | 1,530 rows; fit 1,071 / selection 230 / calibration 229; 0 conflicts excluded |
+| First split algorithm | inspection of `split_manifest.json` | all 3 duplicate pairs placed in fit (deterministic artefact); algorithm replaced (ai_log #5) |
+| Reproducibility | 3 runs (one from `/tmp`), SHA-256 of all outputs | identical |
+| Fresh clone | copy of git-included files → `download` + `prepare` | `data/processed/` byte-identical; 62/63 checks passed (venv-location check failed only because the copy used the main repo's venv) |
+| Manifest stability | `python data.py download` re-run | `retrieved_utc` kept (`2026-11-25T12:08:18Z`) |
+| Check suite | `python -m pytest checks -q` | **63 passed** |
+| Dependencies | `python -m pip check` | no broken requirements |
+| Test separation | `test_prepare_is_reproducible_and_never_opens_test` | `test.csv` never read by `prepare`; no `data/processed/test.csv` |
 
-### Repository setup (executed 2026-11-25)
-| Check | Command | Result |
-|---|---|---|
-| gh CLI | `which gh` | not installed |
-| Git identity | `git config user.name` / `user.email` | not set |
-| Remote | `git remote -v` | `origin https://github.com/aloncaspi6/IntelligentEnquiryRouting.git` (fetch/push) |
-| Remote reachable | `git ls-remote origin` | exit 0, no refs (empty repository) |
-| Ignore rules | `git check-ignore -v --no-index` on test paths | ignored: `.env`, `.env.local`, `.venv/`, course PDF, `other.pdf`, `__pycache__/`, `.pytest_cache/`, `.cache/`, `huggingface/`, `*.safetensors`, `*.bin`, `*.pt`, `data/raw/`, `.streamlit/secrets.toml`, `*.pem`, `.DS_Store`, `.vscode/launch.json`. Not ignored (intended): `.env.example`, `report.pdf`, `.vscode/settings.json` |
-| Would-be staged set | `git add -A --dry-run` (nothing staged) | 11 files: `.env.example`, `.gitignore`, `.vscode/settings.json`, `CLAUDE.md`, `PROJECT_STATUS.md`, `README.md`, `ROADMAP.md`, `SPEC.md`, `ai_log.md`, `checks/test_environment.py`, `requirements.txt` |
-| Secret scan | grep for key/token/password patterns and email addresses in those 11 files | no matches |
-| Index | `git diff --cached --name-only` | empty (nothing staged, no commits) |
-
-The private visibility of the GitHub repository was **not** verified by Claude (`gh` unavailable); the user reports creating it as private.
+## Stage 1 completion criteria (ROADMAP)
+- Categories approved and frozen before any model saw data: **met** (2026-11-25; no models exist).
+- Development counts recorded: **met** (table above). Test counts: deferred to G-FREEZE (DEC-30, user instruction).
+- Checks pass: **met** (63/63).
 
 ## Next steps
-1. User: `git config user.name "…"` and `git config user.email "…"` (e.g. the GitHub no-reply address), then `git add -A`, review `git status`, `git commit -m "Initialize project structure and academic requirements"`, `git push -u origin main`.
-2. User: confirm the repository shows **Private** on GitHub, then invite teammates (Settings → Collaborators → Add people).
-3. User: review the decisions awaiting approval above.
-4. On approval, start **Stage 1**: download BANKING77, verify counts, analyse **training** counts/examples, propose 12 categories (incl. `card_arrival`) for approval, apply DEC-14 conflict exclusion with a per-category impact report, and build the seed-42 grouped stratified split with checks.
+1. Student reviews and commits Stage 1.
+2. On approval, **Stage 2**: baseline, TF-IDF + LR and MiniLM + LR on `fit`; C grid on `selection`; choose the Route classifier (DEC-07, DEC-08, DEC-22); record in `config.json` `determined`.

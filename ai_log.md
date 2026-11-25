@@ -2,6 +2,7 @@
 
 Required by the project specification (PDF p.23, SPEC.md SW-08..SW-10).
 
+
 ## Requirements for this log
 - At least **six** documented interactions: **2 design**, **2 implementation**, **2 checking/debugging**.
 - Each entry records: the **prompt**, a **response excerpt**, **my decision**, the **executed verification**, and the **generated code or its commit/file reference**.
@@ -13,11 +14,11 @@ Required by the project specification (PDF p.23, SPEC.md SW-08..SW-10).
 | Category | Required | Logged | Entries |
 |---|---|---|---|
 | Design | 2 | 2 | #1, #2 |
-| Implementation | 2 | 0 | — |
-| Checking / debugging | 2 | 0 | — |
-| Corrected or rejected suggestion | ≥ 2 | 1 | #2 |
+| Implementation | 2 | 2 | #3, #5 |
+| Checking / debugging | 2 | 1 | #4 |
+| Corrected or rejected suggestion | ≥ 2 | 1 | #2 (student corrections to the AI-written spec) |
 
-_The student should confirm each entry's category before submission._
+_Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Interaction #4 records an AI implementation corrected after a failed verification run; the student decides whether it counts._
 
 ---
 
@@ -54,42 +55,121 @@ See `PROJECT_STATUS.md` → "Verification results (Stage 0)" for the commands an
 
 ---
 
-## Interaction #2 — Design: finalising Stage 0 decisions and repository setup
+## Interaction #2 — Design: student review and correction of the Stage 0 specification
 
 - **Date:** 2026-11-25
-- **Tool / model:** Claude Code (model: Claude Opus 5.5, `claude-opus-5-5`)
-- **Category:** Design (data-handling and repository decisions)
-- **Corrected / rejected suggestion:** **Yes.** The student rejected the AI's proposed GitHub setup route and withdrew the earlier commit/push authorisation (details below).
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Design
+- **Corrected / rejected suggestion:** **Yes.** The student corrected several AI-proposed specification items.
 
-### Prompts (excerpts)
-First prompt:
-> AMB-03: Check conflicting duplicate labels across all 77 categories in the training dataset. Document how exclusions affect the selected categories. AMB-17: Do not commit or publish the original course PDF. Keep it locally and add it to .gitignore. … Create a private GitHub repository named `IntelligentEnquiryRouting` … Create the initial commit … Push the main branch to GitHub. … I explicitly authorize the initial commit and push for this repository only.
+### Prompt (excerpt)
+> Approve the following proposed decisions: Grouped and stratified 70/15/15 development split with seed 42. Duplicate normalization using lowercase, trimming and whitespace collapsing, while preserving punctuation. … Documentation corrections: Defer within-test and train-test duplicate auditing until G-FREEZE. … Allow frozen evaluation reruns for reproducibility verification … Ensure agent tools reject official test access at the Python data-access layer before opening prohibited artifacts. Undefined review error and empty reliability-bin statistics must remain undefined, not zero. Temperature optimization must check convergence and boundary solutions. Avoid hardcoded absolute paths … Correct inaccurate internal documentation section references.
 
-Second prompt, after rejecting the AI's question:
-> I have manually created a private GitHub repository: https://github.com/aloncaspi6/IntelligentEnquiryRouting. Connect the existing local Git repository to this remote as origin. … Do not stage files, commit or push anything. I will perform these actions manually. This overrides my previous authorization to commit and push.
+### AI suggestions that were corrected
+| AI's Stage 0 text | Problem identified by the student | Correction now in SPEC/ROADMAP |
+|---|---|---|
+| AMB-04: report within-test and train–test duplicate counts in **Stage 1** | Would mean inspecting test content before decisions are frozen | DEC-19: audit deferred to G-FREEZE, report-only |
+| G-FREEZE: "run official test evaluation **ONCE**" | Too strict; blocks reproducibility verification | DEC-24: reruns allowed with an unchanged frozen hash; no test-driven changes |
+| Agent test rejection described only at the schema/controller level | Prohibited artifacts could still be opened by a direct call | DEC-26: rejection enforced in the data-access layer before any file opens |
+| Stage 3 test listed "empty bins → count 0/NaN"; DEC-09 zero-division convention stated without scope | Risk of undefined statistics being reported as 0 | DEC-25: undefined stays NaN/empty/null; DEC-09 limited to precision/recall/F1 |
+| DEC-10 "check the optimum is not at a bound" (proposal only) | Convergence not checked; no rule for what to do on failure | DEC-10: convergence and boundary checks mandatory, with failure handling |
+| No portability rule | Risk of absolute paths / OS-specific code | DEC-27 |
+| SPEC cross-references `§19`, `§10`, `§11, §12`, `§13` | Pointed to the wrong sections | Fixed to `§24`, `§11`, `§12, §13`, `§14` |
 
-### What the AI did (response excerpt)
-- Recorded the decisions in SPEC.md as DEC-14 (conflict check over all 77 categories, with a required per-category impact report), DEC-15 (course PDF never committed), DEC-16 (keep G-FREEZE) and DEC-17 (keep pins while checks pass). Marked AMB-01 and AMB-15 as deferred by the user. Added the PDF and model-weight patterns to `.gitignore`, and README instructions for collaborators to get their own copy of the PDF.
-- Found that `gh` was not installed and that no git identity was configured. **Suggested** installing `gh` with Homebrew (`brew install gh`), having the student authenticate with `gh auth login`, and using either a GitHub no-reply email or a typed name/email as the commit identity.
-- After the second prompt: added `origin`, checked that it is reachable, checked the ignore rules with `git check-ignore`, listed the would-be staged files with `git add -A --dry-run` (nothing staged), and grepped those files for secrets.
-
-### My decisions
-- **Rejected** the suggestion to install `gh` and have the AI create the repository, commit and push. I created the private repository manually and will stage, commit and push myself.
-- Approved DEC-14, DEC-15, DEC-16, DEC-17. Deferred AMB-01 (Stage 1) and AMB-15 (Stage 6).
-<!-- Student: add your reasoning for the rejection here if you want it in the report. -->
+### Decisions (stated by the student)
+Approved DEC-03, DEC-07, DEC-18 (split), DEC-14 (conflicts over 77 categories), DEC-19, DEC-20, DEC-21, DEC-22; agent decisions deferred to Stage 6 (DEC-23).
 
 ### Executed verification
-| Command | Result |
-|---|---|
-| `which gh` | not found |
-| `git config user.name` / `user.email` | not set |
-| `git remote -v` | `origin https://github.com/aloncaspi6/IntelligentEnquiryRouting.git` (fetch/push) |
-| `git ls-remote origin` | exit 0, no refs (empty repository) |
-| `git check-ignore -v --no-index <paths>` | `.env*`, `.venv/`, course PDF, caches, `data/raw/`, `*.safetensors`/`*.bin`/`*.pt` ignored; `.env.example`, `report.pdf`, `.vscode/settings.json` kept |
-| `git add -A --dry-run` | 11 documentation/config files; no secrets, PDF, venv or caches |
-| secret-pattern `grep` over those 11 files | no matches |
+`grep` over SPEC.md for `§` references after the fix: all point to existing headings (§2 screens, §11 scores, §12 reliability, §13 review outcomes, §14 bootstrap, §24 ambiguities).
 
-Repository privacy was not checked programmatically, because `gh` is not installed.
+### Files
+`SPEC.md` (DEC-03, DEC-07, DEC-09, DEC-10, DEC-16 amended; DEC-18..DEC-29 added; AMB-02/04/05/08/09/16 resolved; ART-23/24), `ROADMAP.md`, `CLAUDE.md`.
 
-### Generated / changed files
-`SPEC.md` (DEC-14..DEC-17, AMB-01/03/15/17 status), `ROADMAP.md` (Stage 1 dependencies), `.gitignore`, `README.md`, `PROJECT_STATUS.md`, `ai_log.md`. Not yet committed; the student will make the commit.
+---
+
+## Interaction #3 — Implementation: dataset acquisition and training-only exploration (`data.py`)
+
+- **Date:** 2026-11-25
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Implementation
+- **Corrected / rejected suggestion:** No (see #4 for the debugging step)
+
+### Prompt (excerpt)
+> Download the original BANKING77 dataset specified by the lecturer. Use a reproducible download mechanism. Record the source, attribution, version or commit reference, licensing information and file checksums. … Do not examine official test messages, category distributions or examples during category selection. … Using only the original training dataset: verify all 77 category labels … identify normalized duplicate groups … conflicting-label duplicate groups across all 77 categories … Propose the 12 categories.
+
+### What the AI did (response excerpt)
+- Queried the GitHub API: `banking_data/` was added in a single commit, `9d081458…` (2020-02-18); repository licence CC-BY-4.0. Pinned the download to that commit and to GitHub's git blob SHA-1 for each file. The data is checked before being written to disk.
+- Wrote `data.py` with `download` / `verify` / `explore` commands, stable IDs `train-NNNNN`, `normalize_text = " ".join(text.lower().split())`, and duplicate/conflict annotation over all 77 categories. `verify_test_structure` returns only row count, columns and a label-subset flag.
+- Wrote the category proposal from `train_category_summary.csv` and seed-42 samples (`docs/stage1a_category_proposal.md`).
+- Before saving the proposal, the AI removed some of its own drafted justification text: one confusion entry named `order_physical_card`, which is not in the proposed set, and three volume claims ("most common", "high-volume", "frequent") had no data behind them.
+
+### Decision
+<!-- Student: record your decision on the category proposal here after review. -->
+Pending the student's approval of the 12 categories.
+
+### Executed verification (actual output)
+- `python data.py download`: train 10,003 rows / 77 labels matching `categories.json`; test 3,080 rows, columns `[text, category]`, labels ⊆ the 77 (no test distribution computed).
+- `python data.py verify`: "raw files match manifest".
+- `python data.py explore`: 4 duplicate groups (8 rows), **0 conflicting groups**, 10,003 usable rows; median length 47 characters / 10 words.
+- `python -m pytest checks -q`: 36 passed (also run from `/tmp` as the working directory).
+
+### Files
+`data.py`, `data/raw_manifest.json`, `results/stage1a/*`, `docs/stage1a_category_proposal.md`, `checks/test_data.py`, `checks/conftest.py`.
+
+---
+
+## Interaction #4 — Checking/debugging: TLS certificate failure on the first download
+
+- **Date:** 2026-11-25
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Checking / debugging
+- **Corrected / rejected suggestion:** AI implementation corrected after a failed verification run. The student decides whether this counts.
+
+### What happened
+The AI's first `_fetch` used `urllib.request.urlopen(url)` with default TLS settings. Running `python data.py download` failed:
+```
+ssl.SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate
+```
+Diagnosis: the python.org macOS build of Python 3.11 does not use the system certificate store unless its "Install Certificates" script has been run.
+
+### Correction
+Kept verification on, with an explicit CA bundle: `ssl.create_default_context(cafile=certifi.where())`, and pinned `certifi==2026.11.20` in `requirements.txt`, so behaviour is the same on macOS, Linux and Windows. The insecure alternative (disabling certificate verification) was not used.
+
+### Executed verification
+Re-ran `python data.py download`: success, git blob SHA-1 of all three files matched, `python data.py verify` passed; `pip install -r requirements.txt` + `pip check`: no broken requirements; `pytest checks`: 36 passed.
+
+### Files
+`data.py` (`_fetch`), `requirements.txt`.
+
+---
+
+## Interaction #5 — Implementation: Stage 1B category freeze and grouped stratified split
+
+- **Date:** 2026-11-25
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Implementation
+- **Corrected / rejected suggestion:** No. The AI revised its own first split algorithm after inspecting its output (described below). Nothing the student proposed was corrected or rejected, so this entry is not counted toward the requirement.
+
+### Prompt (excerpt)
+> I approve the recommended "Card services desk" category set of 12 categories without substitutions. … Potential confusion between categories should be treated as a hypothesis, not an established experimental result. … Create a reproducible grouped and stratified split using seed 42 … Target these proportions within each category by message count, not merely by the number of duplicate groups. … Keep official test preparation separate from the development splitting pipeline.
+
+### What the AI did (response excerpt)
+- Wrote `data/intents.json` (frozen, explicit order, "Card delivery" for `card_arrival`) and `config.json` (`inputs` = settings fixed by the PDF or by approved decisions; `determined` = empty).
+- Added `run_prepare`, `exclusion_impact`, `largest_remainder_targets`, `grouped_stratified_split`, `prepare_test` and a `prepare` CLI command to `data.py`.
+- **First split algorithm (AI's own):** visit duplicate groups largest-first and give each to the subset with the largest remaining deficit. The counts were correct, but inspecting `split_manifest.json` showed all three duplicate pairs in `fit`. That placement is a deterministic artefact (size-2 groups are visited first, while `fit` has the largest deficit), so it isn't the random division p.4 asks for.
+- **Revised algorithm:** randomly permute the groups and cut the sequence at the largest-remainder message targets. A group's subset then depends only on its random position. Result: pairs in fit, calibration and calibration, with the same per-category counts.
+- Restricted the development pipeline's checksum step to `train.csv` and `categories.json`, so it never opens `test.csv`.
+- A fresh-clone simulation showed that `download` rewrote the committed `raw_manifest.json` with a new timestamp each time. Changed it to keep the original `retrieved_utc` when the verified files are unchanged.
+
+### Decision
+<!-- Student: record your review decision for Stage 1B here. -->
+Pending the student's review of Stage 1B.
+
+### Executed verification (actual output)
+- `python data.py prepare --config config.json`: 1,530 rows (fit 1,071 / selection 230 / calibration 229), 0 conflict rows excluded, 3 duplicate pairs.
+- Three runs (including one from `/tmp` as the working directory): SHA-256 of all `data/processed/*` files identical; `assignment_sha256 = d8372da2…68a4`.
+- Fresh-clone simulation (only files git would include): `download` + `prepare` gave byte-identical `data/processed/`. In that copy, 62/63 checks passed; the failure was `test_running_inside_project_venv`, because the simulation borrowed the main repository's `.venv`.
+- `python -m pytest checks -q`: 63 passed; `pip check`: no broken requirements.
+
+### Files
+`data/intents.json`, `config.json`, `data.py`, `data/processed/*`, `checks/test_split.py`, `checks/test_data.py`.

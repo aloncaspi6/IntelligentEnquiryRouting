@@ -1,0 +1,16 @@
+source_id,dup_group,dup_group_size,conflict,category,text
+train-01246,g-train-01246,2,False,card_not_working,I can't seem to be able to use my card
+train-01290,g-train-01246,2,False,card_not_working,"
+I can't seem to be able to use my card
+
+
+"
+train-01710,g-train-01710,2,False,pin_blocked,"
+I put the wrong pin too many times and now it is blocked. Can you help me unblock it?"
+train-01724,g-train-01710,2,False,pin_blocked,I put the wrong pin too many times and now it is blocked. Can you help me unblock it?
+train-04594,g-train-04594,2,False,atm_support,Where can I withdraw money from?
+train-04595,g-train-04594,2,False,atm_support,"
+Where can I withdraw money from?"
+train-06910,g-train-06910,2,False,change_pin,Do I need to go to a physical bank to change my PIN?
+train-06965,g-train-06910,2,False,change_pin,"
+Do I need to go to a physical bank to change my PIN?"

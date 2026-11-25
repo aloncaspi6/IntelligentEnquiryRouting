@@ -1,0 +1,34 @@
+{
+  "dataset": "BANKING77",
+  "source_repository": "https://github.com/PolyAI-LDN/task-specific-datasets",
+  "source_commit": "9d081458ff52e53cf7e848f414e6e9344e4e6696",
+  "license": "CC-BY-4.0",
+  "attribution": "BANKING77 dataset by PolyAI (Casanueva, Temčinas, Gerz, Henderson, Vulić, 'Efficient Intent Detection with Dual Sentence Encoders', NLP4ConvAI 2020), https://github.com/PolyAI-LDN/task-specific-datasets, licensed CC BY 4.0.",
+  "retrieved_utc": "2026-11-25T12:08:18Z",
+  "files": [
+    {
+      "name": "train.csv",
+      "path": "data/raw/train.csv",
+      "url": "https://raw.githubusercontent.com/PolyAI-LDN/task-specific-datasets/9d081458ff52e53cf7e848f414e6e9344e4e6696/banking_data/train.csv",
+      "bytes": 839073,
+      "sha256": "b06e26ac675513959a63135f11b94ea7786ed02da65db93a5650d8838cbc664b",
+      "git_blob_sha1": "98e2543cf482d0dca7bfb175ebe35d98efad95be"
+    },
+    {
+      "name": "test.csv",
+      "path": "data/raw/test.csv",
+      "url": "https://raw.githubusercontent.com/PolyAI-LDN/task-specific-datasets/9d081458ff52e53cf7e848f414e6e9344e4e6696/banking_data/test.csv",
+      "bytes": 239961,
+      "sha256": "d12d6e3bc4c3103966ae786dc435913c0c563dfa328f5a3646d0e62cfeeb474d",
+      "git_blob_sha1": "799687a8367359432985b8b13d85a2baf73f92dd"
+    },
+    {
+      "name": "categories.json",
+      "path": "data/raw/categories.json",
+      "url": "https://raw.githubusercontent.com/PolyAI-LDN/task-specific-datasets/9d081458ff52e53cf7e848f414e6e9344e4e6696/banking_data/categories.json",
+      "bytes": 2036,
+      "sha256": "53261da888122daf2d120d925458631d9619e15d82e56052e7a42e535ce32b63",
+      "git_blob_sha1": "cdd2a5c77a4079a455f8fb7e751d1ecee0e2a5a4"
+    }
+  ]
+}

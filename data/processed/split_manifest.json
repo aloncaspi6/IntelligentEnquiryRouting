@@ -1,0 +1,86 @@
+{
+  "stage": "1B",
+  "description": "Grouped, stratified development split of BANKING77 train.csv (12 frozen categories). Official test data not used.",
+  "inputs": {
+    "train_csv_sha256": "b06e26ac675513959a63135f11b94ea7786ed02da65db93a5650d8838cbc664b",
+    "intents_json_sha256": "28b22c7e5b8642c3b583811b2871892a11b7b29d34d863fc8f08625b712381b3",
+    "category_order": [
+      "card_arrival",
+      "card_delivery_estimate",
+      "activate_my_card",
+      "card_linking",
+      "card_not_working",
+      "declined_card_payment",
+      "card_payment_not_recognised",
+      "compromised_card",
+      "lost_or_stolen_card",
+      "pin_blocked",
+      "change_pin",
+      "card_about_to_expire"
+    ],
+    "seed": 42,
+    "ratios": {
+      "fit": 0.7,
+      "selection": 0.15,
+      "calibration": 0.15
+    },
+    "normalisation": "lowercase_trim_collapse_whitespace_keep_punctuation",
+    "conflict_scope": "all_77_training_categories_before_filtering"
+  },
+  "algorithm": "Per category in frozen order with one numpy default_rng(seed): randomly permute duplicate groups (canonical start: sorted group ids), lay them end to end by message count, and assign each group to the subset whose largest-remainder message-target range (70/15/15) contains the group's first message.",
+  "library_versions": {
+    "numpy": "2.4.6",
+    "pandas": "3.1.1"
+  },
+  "counts": {
+    "train_rows_all_77": 10003,
+    "selected_rows_before_exclusion": 1530,
+    "conflict_rows_excluded": 0,
+    "development_rows": 1530,
+    "per_subset": {
+      "fit": 1071,
+      "selection": 230,
+      "calibration": 229
+    },
+    "duplicate_groups_size_gt1": 3,
+    "rows_in_duplicate_groups_size_gt1": 6
+  },
+  "duplicate_groups": [
+    {
+      "dup_group": "g-train-01246",
+      "category": "card_not_working",
+      "subset": "fit",
+      "source_ids": [
+        "train-01246",
+        "train-01290"
+      ]
+    },
+    {
+      "dup_group": "g-train-01710",
+      "category": "pin_blocked",
+      "subset": "calibration",
+      "source_ids": [
+        "train-01710",
+        "train-01724"
+      ]
+    },
+    {
+      "dup_group": "g-train-06910",
+      "category": "change_pin",
+      "subset": "calibration",
+      "source_ids": [
+        "train-06910",
+        "train-06965"
+      ]
+    }
+  ],
+  "assignment_sha256": "d8372da22aa22a7fa54645701eef7049b63f4575106dc2f2511be8007cb568a4",
+  "files": {
+    "data/processed/fit.csv": "458f8e8abf6b507230a63a38562538aaf3afba558bc0b88088914b802d25c538",
+    "data/processed/selection.csv": "47ee3f00189eac19e954a4ad4746049614192ecbf38a9ff385de926f501cd104",
+    "data/processed/calibration.csv": "a95858eb79d297273b167e6b8166a88fe668960dabf4b8f97de251c6b2368345",
+    "data/processed/excluded_conflicts.csv": "16b73fd77e60d45912d30d048bada5a35a93c96cc5872c636c8c812af26a3c6b",
+    "data/processed/exclusion_impact.csv": "443cf785b395f92a837989738970f689f6d7489898d8255e0d73f37294edf9d9",
+    "data/processed/split_counts.csv": "bf867d9fd416298911f1d11da741c6a6f5ce30f9d2cd7d72dd91aa69967d48bb"
+  }
+}

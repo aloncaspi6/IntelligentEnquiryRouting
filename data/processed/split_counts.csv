@@ -1,0 +1,13 @@
+category,fit,selection,calibration,total,fit_share,selection_share,calibration_share
+card_arrival,107,23,23,153,0.6993,0.1503,0.1503
+card_delivery_estimate,78,17,17,112,0.6964,0.1518,0.1518
+activate_my_card,111,24,24,159,0.6981,0.1509,0.1509
+card_linking,97,21,21,139,0.6978,0.1511,0.1511
+card_not_working,78,17,17,112,0.6964,0.1518,0.1518
+declined_card_payment,107,23,23,153,0.6993,0.1503,0.1503
+card_payment_not_recognised,118,25,25,168,0.7024,0.1488,0.1488
+compromised_card,60,13,13,86,0.6977,0.1512,0.1512
+lost_or_stolen_card,58,12,12,82,0.7073,0.1463,0.1463
+pin_blocked,81,17,17,115,0.7043,0.1478,0.1478
+change_pin,86,18,18,122,0.7049,0.1475,0.1475
+card_about_to_expire,90,20,19,129,0.6977,0.155,0.1473

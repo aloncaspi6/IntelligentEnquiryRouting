@@ -1,0 +1,232 @@
+source_id,source_file,source_row,category,text,dup_group,dup_group_size,subset
+train-00006,train.csv,6,card_arrival,Do you have info about the card on delivery?,g-train-00006,1,calibration
+train-00014,train.csv,14,card_arrival,It's been a week since I ordered my card and it's not here. Please help?,g-train-00014,1,calibration
+train-00019,train.csv,19,card_arrival,It's been a week since you issued me a card and I still didn't get it. Should I keep waiting?,g-train-00019,1,calibration
+train-00022,train.csv,22,card_arrival,Have you sent out my card yet?,g-train-00022,1,calibration
+train-00030,train.csv,30,card_arrival,Is there a tracking number for the card you sent me?,g-train-00030,1,calibration
+train-00034,train.csv,34,card_arrival,Where is the card I ordered 2 weeks ago?,g-train-00034,1,calibration
+train-00035,train.csv,35,card_arrival,Can I get an update on my replacement card?,g-train-00035,1,calibration
+train-00036,train.csv,36,card_arrival,How long does it take for a new card to ship?,g-train-00036,1,calibration
+train-00041,train.csv,41,card_arrival,Where is my credit card that was to be mailed?,g-train-00041,1,calibration
+train-00047,train.csv,47,card_arrival,Should I keep waiting for my card to be delivered?,g-train-00047,1,calibration
+train-00049,train.csv,49,card_arrival,How can I check on the status of my new card?,g-train-00049,1,calibration
+train-00058,train.csv,58,card_arrival,I know I'm getting a new card but would like know when I can expect to receive it.,g-train-00058,1,calibration
+train-00064,train.csv,64,card_arrival,I haven't gotten my new card.,g-train-00064,1,calibration
+train-00077,train.csv,77,card_arrival,Does the card you sent have a tracking number?,g-train-00077,1,calibration
+train-00097,train.csv,97,card_arrival,Is there a reason my new card hasn't arrived?,g-train-00097,1,calibration
+train-00102,train.csv,102,card_arrival,Is there a way I can check on the card on route to me?,g-train-00102,1,calibration
+train-00110,train.csv,110,card_arrival,I was issued a card about a week ago. why hasn't it come in yet?,g-train-00110,1,calibration
+train-00113,train.csv,113,card_arrival,I'm still waiting for my card that was issued a week ago. What should I do?,g-train-00113,1,calibration
+train-00136,train.csv,136,card_arrival,Where is the tracking number for the card?,g-train-00136,1,calibration
+train-00140,train.csv,140,card_arrival,Why have I not gotten my new card?,g-train-00140,1,calibration
+train-00141,train.csv,141,card_arrival,I'm still waiting on my new card to be delivered!,g-train-00141,1,calibration
+train-00147,train.csv,147,card_arrival,How much longer is it going to take to get my new card?,g-train-00147,1,calibration
+train-00149,train.csv,149,card_arrival,My card hasn't arrived yet. What do I do?,g-train-00149,1,calibration
+train-00155,train.csv,155,card_linking,how do I get my card to show in the app?,g-train-00155,1,calibration
+train-00158,train.csv,158,card_linking,"I just got a card, how can I add it to the app?",g-train-00158,1,calibration
+train-00163,train.csv,163,card_linking,Can you show me where to link the new card?,g-train-00163,1,calibration
+train-00185,train.csv,185,card_linking,"I received my card, how do I get it to show in the app?",g-train-00185,1,calibration
+train-00186,train.csv,186,card_linking,If I have a credit card with you how I get set up to link to it?,g-train-00186,1,calibration
+train-00190,train.csv,190,card_linking,My card is no longer lost. How do I enter it back into the app?,g-train-00190,1,calibration
+train-00192,train.csv,192,card_linking,"May I reactivate my card? I previously reported it lost, but have now found it safe and sound.",g-train-00192,1,calibration
+train-00196,train.csv,196,card_linking,Will I need a new card or can I put my old card back into the app?,g-train-00196,1,calibration
+train-00200,train.csv,200,card_linking,Can I put my old card back in the app?,g-train-00200,1,calibration
+train-00202,train.csv,202,card_linking,I found the card I thought I lost this morning. Can I reactivate this card?,g-train-00202,1,calibration
+train-00211,train.csv,211,card_linking,What do I need to do to link my new card for my account?,g-train-00211,1,calibration
+train-00214,train.csv,214,card_linking,What is the process to link the new card?,g-train-00214,1,calibration
+train-00216,train.csv,216,card_linking,"I have found my lost or stolen card, would I still have to activate the new card that was sent to me through the mail in order to access my account?",g-train-00216,1,calibration
+train-00219,train.csv,219,card_linking,"I found my card in my jacket this morning, so can I reactivate it?",g-train-00219,1,calibration
+train-00222,train.csv,222,card_linking,How do I get my card on the app?,g-train-00222,1,calibration
+train-00234,train.csv,234,card_linking,Can I reactivate my card? I reported it lost and found it this morning in my jacket.,g-train-00234,1,calibration
+train-00245,train.csv,245,card_linking,If my card was lost or stolen can I re-link it?,g-train-00245,1,calibration
+train-00252,train.csv,252,card_linking,Is it possible to link a new card?,g-train-00252,1,calibration
+train-00278,train.csv,278,card_linking,"I got a card, how do I get it in the app?",g-train-00278,1,calibration
+train-00281,train.csv,281,card_linking,"I just received a new card, where do I go to link it to my account?",g-train-00281,1,calibration
+train-00287,train.csv,287,card_linking,What do I do if I already had a card with you guys?,g-train-00287,1,calibration
+train-01006,train.csv,1006,card_delivery_estimate,Can it specifically be delivered on a certain date?,g-train-01006,1,calibration
+train-01010,train.csv,1010,card_delivery_estimate,Can I get my card fast tracked?,g-train-01010,1,calibration
+train-01015,train.csv,1015,card_delivery_estimate,How long is the delivery time to the US?,g-train-01015,1,calibration
+train-01027,train.csv,1027,card_delivery_estimate,how long does delivery take?,g-train-01027,1,calibration
+train-01029,train.csv,1029,card_delivery_estimate,How quickly can you get me my card?,g-train-01029,1,calibration
+train-01047,train.csv,1047,card_delivery_estimate,How long should I wait for the card to arrive?,g-train-01047,1,calibration
+train-01054,train.csv,1054,card_delivery_estimate,Can cards be dispatched on a specific date?,g-train-01054,1,calibration
+train-01065,train.csv,1065,card_delivery_estimate,What is the estimated date for delivery to US?,g-train-01065,1,calibration
+train-01072,train.csv,1072,card_delivery_estimate,"I haven't received my card yet, how long does it normally take?",g-train-01072,1,calibration
+train-01073,train.csv,1073,card_delivery_estimate,How long is US delivery?,g-train-01073,1,calibration
+train-01082,train.csv,1082,card_delivery_estimate,My card is needed soon,g-train-01082,1,calibration
+train-01087,train.csv,1087,card_delivery_estimate,How long does it take to receive my card?,g-train-01087,1,calibration
+train-01099,train.csv,1099,card_delivery_estimate,Could I chose the date to have it delivered?,g-train-01099,1,calibration
+train-01100,train.csv,1100,card_delivery_estimate,How long does it take for a card to arrive?,g-train-01100,1,calibration
+train-01101,train.csv,1101,card_delivery_estimate,Will my card be here soon?,g-train-01101,1,calibration
+train-01103,train.csv,1103,card_delivery_estimate,how long does it take to get my card i am in a rush,g-train-01103,1,calibration
+train-01116,train.csv,1116,card_delivery_estimate,I need my card immediately.,g-train-01116,1,calibration
+train-01254,train.csv,1254,card_not_working,What do I do if i accidentally broke my card?,g-train-01254,1,calibration
+train-01257,train.csv,1257,card_not_working,My actual card isn't functioning.,g-train-01257,1,calibration
+train-01261,train.csv,1261,card_not_working,My card will not work,g-train-01261,1,calibration
+train-01283,train.csv,1283,card_not_working,My card hasn't been working for even small transactions today.,g-train-01283,1,calibration
+train-01285,train.csv,1285,card_not_working,Something's wrong my card won't work.,g-train-01285,1,calibration
+train-01287,train.csv,1287,card_not_working,"Suddenly, my card won't work.",g-train-01287,1,calibration
+train-01300,train.csv,1300,card_not_working,I can't seem to use my card. Can you help?,g-train-01300,1,calibration
+train-01301,train.csv,1301,card_not_working,How do I re-order a damaged card?,g-train-01301,1,calibration
+train-01305,train.csv,1305,card_not_working,What should I do if I can't use my card?,g-train-01305,1,calibration
+train-01311,train.csv,1311,card_not_working,WHAT IS THE MAIN REASON OF THIS PROBLEM,g-train-01311,1,calibration
+train-01320,train.csv,1320,card_not_working,The card is non-functional.,g-train-01320,1,calibration
+train-01326,train.csv,1326,card_not_working,Why won't my card work anymore?,g-train-01326,1,calibration
+train-01340,train.csv,1340,card_not_working,I am having problems with my physical card.,g-train-01340,1,calibration
+train-01342,train.csv,1342,card_not_working,I need help with understanding why my card is not working.,g-train-01342,1,calibration
+train-01344,train.csv,1344,card_not_working,My card stopped working. How do I check if there is a freeze on it?,g-train-01344,1,calibration
+train-01349,train.csv,1349,card_not_working,My card don't work.,g-train-01349,1,calibration
+train-01356,train.csv,1356,card_not_working,The card that I have isn't working. This is the physical card.,g-train-01356,1,calibration
+train-01475,train.csv,1475,lost_or_stolen_card,Has there been any activity on my card today?,g-train-01475,1,calibration
+train-01480,train.csv,1480,lost_or_stolen_card,Can you provide information for freezing my card immediately?,g-train-01480,1,calibration
+train-01483,train.csv,1483,lost_or_stolen_card,"Hi, I am on vacation in Spain and someone stole my bag with my phone and wallet with cards and everything. Can you block it ASAP and then I want to order a new one also ASAP.",g-train-01483,1,calibration
+train-01490,train.csv,1490,lost_or_stolen_card,Can you tell me the status of my new card?,g-train-01490,1,calibration
+train-01504,train.csv,1504,lost_or_stolen_card,My card is missing!  Help!,g-train-01504,1,calibration
+train-01516,train.csv,1516,lost_or_stolen_card,I have lost my card! What is my next step?,g-train-01516,1,calibration
+train-01517,train.csv,1517,lost_or_stolen_card,My card has been lost! help!,g-train-01517,1,calibration
+train-01522,train.csv,1522,lost_or_stolen_card,My card has gone missing.,g-train-01522,1,calibration
+train-01536,train.csv,1536,lost_or_stolen_card,What are the steps I need to do if I have a stolen card?,g-train-01536,1,calibration
+train-01539,train.csv,1539,lost_or_stolen_card,What should I do if my card is stolen?,g-train-01539,1,calibration
+train-01543,train.csv,1543,lost_or_stolen_card,Need help with a stolen card.,g-train-01543,1,calibration
+train-01550,train.csv,1550,lost_or_stolen_card,I've lost my card. What can I do about that?,g-train-01550,1,calibration
+train-01672,train.csv,1672,pin_blocked,My PIN tries have run out. Now what?,g-train-01672,1,calibration
+train-01678,train.csv,1678,pin_blocked,I forgot my PIN and now it is blocked.,g-train-01678,1,calibration
+train-01684,train.csv,1684,pin_blocked,How can I unblock my PIN?,g-train-01684,1,calibration
+train-01698,train.csv,1698,pin_blocked,I need my PIN unlocked.,g-train-01698,1,calibration
+train-01701,train.csv,1701,pin_blocked,Will you help me unblock my pin after putting in the wrong pin too many times?,g-train-01701,1,calibration
+train-01703,train.csv,1703,pin_blocked,What is the process for unlocking the pin?,g-train-01703,1,calibration
+train-01705,train.csv,1705,pin_blocked,"I enetered the wrong information, I need my account unblocked How do I do that?",g-train-01705,1,calibration
+train-01710,train.csv,1710,pin_blocked,"
+I put the wrong pin too many times and now it is blocked. Can you help me unblock it?",g-train-01710,2,calibration
+train-01711,train.csv,1711,pin_blocked,Where can I go to get my PIN unblocked?,g-train-01711,1,calibration
+train-01716,train.csv,1716,pin_blocked,Can you unblock my blocked pin?,g-train-01716,1,calibration
+train-01718,train.csv,1718,pin_blocked,"My PIN is unlocked, what do I do?",g-train-01718,1,calibration
+train-01724,train.csv,1724,pin_blocked,I put the wrong pin too many times and now it is blocked. Can you help me unblock it?,g-train-01710,2,calibration
+train-01734,train.csv,1734,pin_blocked,"I blocked my card by mistake, how do I unblock it?",g-train-01734,1,calibration
+train-01756,train.csv,1756,pin_blocked,How many incorrect attempts cause card to be blocked?,g-train-01756,1,calibration
+train-01759,train.csv,1759,pin_blocked,I have used all of my PIN tries. What should I do now?,g-train-01759,1,calibration
+train-01761,train.csv,1761,pin_blocked,"My PIN seems to be blocked, help me access it?",g-train-01761,1,calibration
+train-01762,train.csv,1762,pin_blocked,How do I unblock my card?,g-train-01762,1,calibration
+train-03486,train.csv,3486,card_payment_not_recognised,I don't understand where this charge came from.,g-train-03486,1,calibration
+train-03487,train.csv,3487,card_payment_not_recognised,there is a charge i dont recognize,g-train-03487,1,calibration
+train-03491,train.csv,3491,card_payment_not_recognised,I'm using the app and I noticed a payment that I didn't make.,g-train-03491,1,calibration
+train-03493,train.csv,3493,card_payment_not_recognised,They is a payment I don't recognize on my statement.,g-train-03493,1,calibration
+train-03502,train.csv,3502,card_payment_not_recognised,my statement contains an unknown payment,g-train-03502,1,calibration
+train-03511,train.csv,3511,card_payment_not_recognised,I'm not sure where this charge came from.,g-train-03511,1,calibration
+train-03512,train.csv,3512,card_payment_not_recognised,I looked at my statement and found a payment I and found a mistake.,g-train-03512,1,calibration
+train-03522,train.csv,3522,card_payment_not_recognised,I'm noticing a payment/purchase at a company that I don't recognise.,g-train-03522,1,calibration
+train-03526,train.csv,3526,card_payment_not_recognised,Please help.  There is a payment in the app that isn't mine.,g-train-03526,1,calibration
+train-03531,train.csv,3531,card_payment_not_recognised,There is a strange payment on my card and I don't know what to do.,g-train-03531,1,calibration
+train-03532,train.csv,3532,card_payment_not_recognised,Is it possible someone has access to my card? I noticed that there are a couple of payments in the app I'm sure I did not make. Can you find out what's going on here?,g-train-03532,1,calibration
+train-03536,train.csv,3536,card_payment_not_recognised,I've never been to that store.  That's a fraudulent charge.,g-train-03536,1,calibration
+train-03541,train.csv,3541,card_payment_not_recognised,"There are a couple payments with my card shown in the app that i really make myself. What's going on with this, maybe someone has access to my card?!",g-train-03541,1,calibration
+train-03546,train.csv,3546,card_payment_not_recognised,There is a payment on my card that I do not recognize.  I've never seen the name on the transaction before.,g-train-03546,1,calibration
+train-03552,train.csv,3552,card_payment_not_recognised,Why is this payment on my app,g-train-03552,1,calibration
+train-03555,train.csv,3555,card_payment_not_recognised,why do I have an unknown payment?,g-train-03555,1,calibration
+train-03568,train.csv,3568,card_payment_not_recognised,I saw a payment come out of my account for a merchant I don't remember.,g-train-03568,1,calibration
+train-03570,train.csv,3570,card_payment_not_recognised,The App shows a fraudulent payment made on my account.,g-train-03570,1,calibration
+train-03576,train.csv,3576,card_payment_not_recognised,I do not recongize a payment in my account.,g-train-03576,1,calibration
+train-03588,train.csv,3588,card_payment_not_recognised,Have a payment that I haven't done.,g-train-03588,1,calibration
+train-03595,train.csv,3595,card_payment_not_recognised,There is a payment with my card which i definitely did not do.,g-train-03595,1,calibration
+train-03608,train.csv,3608,card_payment_not_recognised,I see a strange payment in my account.,g-train-03608,1,calibration
+train-03613,train.csv,3613,card_payment_not_recognised,I'm worried that my card has been compromised because I see a payment that I didn't make.,g-train-03613,1,calibration
+train-03642,train.csv,3642,card_payment_not_recognised,I have a charge I did not make.,g-train-03642,1,calibration
+train-03649,train.csv,3649,card_payment_not_recognised,There is a card payment that I'm not recognizing.,g-train-03649,1,calibration
+train-04460,train.csv,4460,compromised_card,What do I do if I detect fraudulent use on my car?,g-train-04460,1,calibration
+train-04467,train.csv,4467,compromised_card,Someone might be using my card that is not me.,g-train-04467,1,calibration
+train-04470,train.csv,4470,compromised_card,"It looks like someone besides me ordered something with my card, what should I do?",g-train-04470,1,calibration
+train-04474,train.csv,4474,compromised_card,Please tell me how you can stop unauthorized payments from being made on my card since on this bill I see that this has happened. There are transactions that I never made from a place I've never been to.,g-train-04474,1,calibration
+train-04480,train.csv,4480,compromised_card,"I can't be sure, but I think that someone may be using my card.",g-train-04480,1,calibration
+train-04483,train.csv,4483,compromised_card,There is unusual activity on my account and I believe someone took my card.,g-train-04483,1,calibration
+train-04486,train.csv,4486,compromised_card,"I think that someone may be using my card, but I'm not sure,.",g-train-04486,1,calibration
+train-04490,train.csv,4490,compromised_card,am suspicious of my card's security,g-train-04490,1,calibration
+train-04501,train.csv,4501,compromised_card,What should I do if I think someone stole my details and used my information to make some transactions?,g-train-04501,1,calibration
+train-04510,train.csv,4510,compromised_card,"i didnt make these transactions, i think my card details might be stolen",g-train-04510,1,calibration
+train-04519,train.csv,4519,compromised_card,My card was stolen and used to make several purchases. Please freeze my card so no one can use it.,g-train-04519,1,calibration
+train-04532,train.csv,4532,compromised_card,How do I order a replacement for stolen card?,g-train-04532,1,calibration
+train-04536,train.csv,4536,compromised_card,What should I do if I think that someone might be using me card?,g-train-04536,1,calibration
+train-05836,train.csv,5836,declined_card_payment,I'm not sure why my card didn't work,g-train-05836,1,calibration
+train-05839,train.csv,5839,declined_card_payment,Why isn't my card working? I was pumped to use my new card but it keeps getting declined. Help please.,g-train-05839,1,calibration
+train-05840,train.csv,5840,declined_card_payment,I could not use my card in a store.,g-train-05840,1,calibration
+train-05848,train.csv,5848,declined_card_payment,Why has my card been declined?,g-train-05848,1,calibration
+train-05854,train.csv,5854,declined_card_payment,Can you tell me why my card keeps getting declined every time I try to use it?,g-train-05854,1,calibration
+train-05858,train.csv,5858,declined_card_payment,How do I check to see why my card payment was declined?,g-train-05858,1,calibration
+train-05870,train.csv,5870,declined_card_payment,My card wasn't working in a shop,g-train-05870,1,calibration
+train-05882,train.csv,5882,declined_card_payment,is there a reason that my payment didnt go through,g-train-05882,1,calibration
+train-05884,train.csv,5884,declined_card_payment,Explain the payment that was declined!,g-train-05884,1,calibration
+train-05885,train.csv,5885,declined_card_payment,Explain why my card payment wouldn't go through.,g-train-05885,1,calibration
+train-05895,train.csv,5895,declined_card_payment,My card was declined,g-train-05895,1,calibration
+train-05896,train.csv,5896,declined_card_payment,my payment was rejected,g-train-05896,1,calibration
+train-05898,train.csv,5898,declined_card_payment,"Please help me in this, as i was unable to make any payment by my new card,  it was getting declined repeatedly. I am not very happy with this incident.",g-train-05898,1,calibration
+train-05907,train.csv,5907,declined_card_payment,A shop I go to didn't let me pay.,g-train-05907,1,calibration
+train-05913,train.csv,5913,declined_card_payment,I've tried using my card multiple times and it keeps getting declined.,g-train-05913,1,calibration
+train-05928,train.csv,5928,declined_card_payment,I don't understand why my payment was declined. I thought everything was ok.,g-train-05928,1,calibration
+train-05937,train.csv,5937,declined_card_payment,It seems like my card payment didn't work.,g-train-05937,1,calibration
+train-05940,train.csv,5940,declined_card_payment,For some reason my card payment hasn't worked. what can I do to look into that?,g-train-05940,1,calibration
+train-05959,train.csv,5959,declined_card_payment,My card did not go through in a shop,g-train-05959,1,calibration
+train-05962,train.csv,5962,declined_card_payment,I keep trying to use my card to buy some things and you keep declining it. Why? I've tried multiple times to make it go through but it won't.,g-train-05962,1,calibration
+train-05970,train.csv,5970,declined_card_payment,Why are the payments being declined on my new card?  I tried several times to use my new card to pay for my gas at the Shell station in my neighborhood.  I am very distressed about my new card not working.,g-train-05970,1,calibration
+train-05972,train.csv,5972,declined_card_payment,My card payment wasn't declined,g-train-05972,1,calibration
+train-05984,train.csv,5984,declined_card_payment,"I was out today looking forward to paying with my new card, turns out the payment kept getting declined. This is really sad, what's going on?",g-train-05984,1,calibration
+train-06885,train.csv,6885,change_pin,In what way can I change my PIN and where do I need to be?,g-train-06885,1,calibration
+train-06886,train.csv,6886,change_pin,Can I change my PIN at any cash machines?,g-train-06886,1,calibration
+train-06898,train.csv,6898,change_pin,Where can I update my pin number?,g-train-06898,1,calibration
+train-06900,train.csv,6900,change_pin,I need to change my card PIN.,g-train-06900,1,calibration
+train-06902,train.csv,6902,change_pin,Are there any specific cash machines that I have to go to in order to change my PIN?,g-train-06902,1,calibration
+train-06910,train.csv,6910,change_pin,Do I need to go to a physical bank to change my PIN?,g-train-06910,2,calibration
+train-06911,train.csv,6911,change_pin,What cash machines will let me change my PIN?,g-train-06911,1,calibration
+train-06917,train.csv,6917,change_pin,Can I change my pin through the app?,g-train-06917,1,calibration
+train-06919,train.csv,6919,change_pin,Can I change my PIN at a nearby ATM when in Spain? I think someone saw my PIN and I need to change it but am on vacation.,g-train-06919,1,calibration
+train-06926,train.csv,6926,change_pin,Can I change my in at all ATM's?,g-train-06926,1,calibration
+train-06939,train.csv,6939,change_pin,Can I change my pin at a cash machine?,g-train-06939,1,calibration
+train-06940,train.csv,6940,change_pin,Is it possible to change my PIN?,g-train-06940,1,calibration
+train-06942,train.csv,6942,change_pin,Is going to a bank only way to change my PIN?,g-train-06942,1,calibration
+train-06944,train.csv,6944,change_pin,Is it possible to change my pin if i am out of the country?,g-train-06944,1,calibration
+train-06959,train.csv,6959,change_pin,What steps do I have to take to change my PIN?,g-train-06959,1,calibration
+train-06965,train.csv,6965,change_pin,"
+Do I need to go to a physical bank to change my PIN?",g-train-06910,2,calibration
+train-06974,train.csv,6974,change_pin,Can I get a new pin number at any ATM using my card?,g-train-06974,1,calibration
+train-06998,train.csv,6998,change_pin,Can I change my PIN on holiday?,g-train-06998,1,calibration
+train-09188,train.csv,9188,activate_my_card,Is my card ready for use or does it need activated and if so how?,g-train-09188,1,calibration
+train-09189,train.csv,9189,activate_my_card,Help me activate my new card.,g-train-09189,1,calibration
+train-09195,train.csv,9195,activate_my_card,I tried activation my card and it didn't employment,g-train-09195,1,calibration
+train-09201,train.csv,9201,activate_my_card,Can I call to get my card activated?,g-train-09201,1,calibration
+train-09206,train.csv,9206,activate_my_card,I want to activate my new card.,g-train-09206,1,calibration
+train-09211,train.csv,9211,activate_my_card,I need assistance with activating my new card.,g-train-09211,1,calibration
+train-09215,train.csv,9215,activate_my_card,How can my new card be activated?,g-train-09215,1,calibration
+train-09217,train.csv,9217,activate_my_card,How do I turn on my new card?,g-train-09217,1,calibration
+train-09226,train.csv,9226,activate_my_card,"How do I activate my card, so that I can start using it?",g-train-09226,1,calibration
+train-09241,train.csv,9241,activate_my_card,I am having trouble activating my card.,g-train-09241,1,calibration
+train-09244,train.csv,9244,activate_my_card,I cannot activate my card.,g-train-09244,1,calibration
+train-09245,train.csv,9245,activate_my_card,How can I activate the new card i got?,g-train-09245,1,calibration
+train-09246,train.csv,9246,activate_my_card,how long should i wait ti activate my card,g-train-09246,1,calibration
+train-09253,train.csv,9253,activate_my_card,"You can activate your card in a few seconds by going to account, hitting activate, and just following the directions.",g-train-09253,1,calibration
+train-09267,train.csv,9267,activate_my_card,My new card came in.  How do I activate?,g-train-09267,1,calibration
+train-09295,train.csv,9295,activate_my_card,I just got a new card how do I get it to start working?,g-train-09295,1,calibration
+train-09297,train.csv,9297,activate_my_card,I can't activate my card?,g-train-09297,1,calibration
+train-09302,train.csv,9302,activate_my_card,Help me activate my card.,g-train-09302,1,calibration
+train-09305,train.csv,9305,activate_my_card,Card activation is not working. What do i do?,g-train-09305,1,calibration
+train-09306,train.csv,9306,activate_my_card,What identification is required to activate my card?,g-train-09306,1,calibration
+train-09322,train.csv,9322,activate_my_card,"Just received my replacement card, what steps do i need to take to activate it?",g-train-09322,1,calibration
+train-09325,train.csv,9325,activate_my_card,"What are the steps to activate the card, as it does not seem to work?",g-train-09325,1,calibration
+train-09327,train.csv,9327,activate_my_card,Please assist me with activation.,g-train-09327,1,calibration
+train-09333,train.csv,9333,activate_my_card,What do I need to do in order to use my card I just got?,g-train-09333,1,calibration
+train-09515,train.csv,9515,card_about_to_expire,Are there any express fees if i want my new card faster?,g-train-09515,1,calibration
+train-09523,train.csv,9523,card_about_to_expire,What is the cost and time frame of getting a new card?,g-train-09523,1,calibration
+train-09532,train.csv,9532,card_about_to_expire,"In a month, my card will reach its expiration date, am I required to request the next card?",g-train-09532,1,calibration
+train-09536,train.csv,9536,card_about_to_expire,The date my card expires is coming up,g-train-09536,1,calibration
+train-09545,train.csv,9545,card_about_to_expire,How do I know when my card will expire?,g-train-09545,1,calibration
+train-09549,train.csv,9549,card_about_to_expire,What happens after my card expires?,g-train-09549,1,calibration
+train-09559,train.csv,9559,card_about_to_expire,Can I order a new card to China?,g-train-09559,1,calibration
+train-09567,train.csv,9567,card_about_to_expire,"My card is expiring soon, How do I order a new card?",g-train-09567,1,calibration
+train-09579,train.csv,9579,card_about_to_expire,My card is about to expired what will happen?,g-train-09579,1,calibration
+train-09580,train.csv,9580,card_about_to_expire,What should I do when my card reaches its expiry date?,g-train-09580,1,calibration
+train-09603,train.csv,9603,card_about_to_expire,how to get a new card in china,g-train-09603,1,calibration
+train-09604,train.csv,9604,card_about_to_expire,How do I go about ordering a new bank card?,g-train-09604,1,calibration
+train-09609,train.csv,9609,card_about_to_expire,Do I need to re-apply to order a new card when my old one's about to expire?,g-train-09609,1,calibration
+train-09612,train.csv,9612,card_about_to_expire,"Soon my card will expire, how do I get a new one?",g-train-09612,1,calibration
+train-09617,train.csv,9617,card_about_to_expire,Are new cards available from China?,g-train-09617,1,calibration
+train-09628,train.csv,9628,card_about_to_expire,How do I get a new card when my old one expires?,g-train-09628,1,calibration
+train-09634,train.csv,9634,card_about_to_expire,Help me order a new card that's going to be expired soon.,g-train-09634,1,calibration
+train-09637,train.csv,9637,card_about_to_expire,want to get a new card in china,g-train-09637,1,calibration
+train-09642,train.csv,9642,card_about_to_expire,"I think my card is expiring, what happens then?",g-train-09642,1,calibration

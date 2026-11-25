@@ -4,7 +4,7 @@ A Python/Streamlit application that classifies banking customer enquiries into 1
 
 Final project for **Foundations of Data Science — Final Project, Option A ("Customer-Enquiry Routing App")**.
 
-> **Status: Stage 0 (setup and planning) complete. No application features are implemented yet.** Nothing below marked *planned* works yet. See [PROJECT_STATUS.md](PROJECT_STATUS.md).
+> **Status: Stage 1 (dataset preparation) complete: 12 categories frozen and the development split built. No models, application screens or agent are implemented yet.** Nothing below marked *planned* works yet. See [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ## Purpose
 
@@ -68,7 +68,8 @@ source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 cp .env.example .env                # fill in LLM settings later (Stage 6); never commit .env
-python -m pytest checks             # currently: environment checks only
+python data.py download             # BANKING77 raw files (see Data)
+python -m pytest checks             # environment + data checks
 ```
 
 On first use of the encoder, Sentence Transformers downloads the MiniLM model (~90 MB) from the Hugging Face Hub into the user cache.
@@ -83,7 +84,33 @@ streamlit run app.py                            # Stage 5+
 
 ## Data
 
-The project will use the **BANKING77** dataset (PolyAI): `train.csv` and `test.csv` from the `banking_data` folder of the PolyAI `task-specific-datasets` repository. The data is **not downloaded yet** (Stage 1). Exact download instructions, paths and attribution will be added in Stage 1.
+**BANKING77** (PolyAI): `train.csv` (10,003 enquiries), `test.csv` (3,080) and `categories.json` (77 labels) from the `banking_data` folder of [PolyAI-LDN/task-specific-datasets](https://github.com/PolyAI-LDN/task-specific-datasets), pinned to commit `9d081458ff52e53cf7e848f414e6e9344e4e6696`.
+
+```bash
+python data.py download   # fetch into data/raw/ (git-ignored), verify git blob SHA-1, write data/raw_manifest.json
+python data.py verify     # re-check raw files against the recorded SHA-256 checksums
+python data.py explore    # training-only summaries into results/stage1a/
+python data.py prepare --config config.json   # frozen 12 categories -> grouped stratified split in data/processed/
+```
+
+### Reproducing the prepared data on a fresh clone
+
+```bash
+python -m pip install -r requirements.txt
+python data.py download                      # raw files + checksum verification
+python data.py prepare --config config.json  # rewrites data/processed/ byte-identically
+python -m pytest checks
+```
+
+`data/processed/split_manifest.json` records input checksums, the seed, ratios, algorithm, library versions, counts and output checksums. A rerun must reproduce its `assignment_sha256`.
+
+The raw files are kept byte-for-byte unchanged. Source, licence, attribution, sizes and checksums are recorded in [`data/raw_manifest.json`](data/raw_manifest.json).
+
+**Attribution and licence:** BANKING77 by PolyAI — I. Casanueva, T. Temčinas, D. Gerz, M. Henderson, I. Vulić, "Efficient Intent Detection with Dual Sentence Encoders", *Proceedings of the 2nd Workshop on NLP for ConvAI*, 2020. Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+**Frozen categories** ([data/intents.json](data/intents.json), approved 2026-11-25; selection rationale in [docs/stage1a_category_proposal.md](docs/stage1a_category_proposal.md)): Card delivery (`card_arrival`), Card delivery time, Card activation, Link card to app, Card not working, Declined card payment, Unrecognised card payment, Compromised card, Lost or stolen card, PIN blocked, Change PIN, Card expiring / replacement.
+
+**Development split** (seed 42, grouped by normalised duplicates, stratified by category): fit 1,071 · selection 230 · calibration 229 (total 1,530). Per-category counts: [data/processed/split_counts.csv](data/processed/split_counts.csv). The official test file is not prepared until the G-FREEZE gate.
 
 ## Course specification (not included in this repository)
 
@@ -100,14 +127,21 @@ CLAUDE.md          instructions for AI coding sessions
 ai_log.md          AI-assisted development log (course requirement)
 requirements.txt   pinned dependencies
 .env.example       environment variable names (no credentials)
-checks/            pytest checks (Stage 0: environment)
+config.json        fixed input settings (`inputs`) and later-determined settings (`determined`, empty)
+data.py            dataset download, integrity checks, duplicate/conflict analysis, exploration, split
+data/intents.json  frozen 12 categories and their order
+data/processed/    fit/selection/calibration subsets, split manifest and count tables
+data/raw_manifest.json  dataset source, licence, checksums (raw files themselves are git-ignored)
+results/stage1a/   training-only exploration outputs
+docs/              stage notes (category proposal)
+checks/            pytest checks (environment, data acquisition/exploration, split)
 ```
 
-Planned directories (created when needed): `data/`, `models/`, `results/`, `prompts/`, `docs/`.
+Planned directories (created when needed): `models/`, `prompts/`.
 
 ## Deliverables (to be linked here as they are produced)
 
-`report.pdf` · 3-minute demonstration video · `intents.json` · `config.json` · `metrics.csv` · `predictions.csv` · `calibration.csv` · `clusters.csv` · `clustering_results.csv` · `prompts/analysis_agent.txt` · `agent_tests.json` · `agent_traces.jsonl` · `agent_results.csv` · [`ai_log.md`](ai_log.md)
+`report.pdf` · 3-minute demonstration video · [`intents.json`](data/intents.json) · [`config.json`](config.json) · `metrics.csv` · `predictions.csv` · `calibration.csv` · `clusters.csv` · `clustering_results.csv` · `prompts/analysis_agent.txt` · `agent_tests.json` · `agent_traces.jsonl` · `agent_results.csv` · [`ai_log.md`](ai_log.md)
 
 ## References
 

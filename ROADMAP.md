@@ -12,13 +12,18 @@ Stage 2 ─ C per method + Route classifier frozen (selection) SEL-05
 Stage 3 ─ T + review rule frozen (calibration)               CAL-03, RULE-06
 Stage 4 ─ clustering default frozen (fit only)               CLU-11
    ▼
-G-FREEZE ─ record frozen config hash → run official test evaluation ONCE   EVAL-02, REV-05
+G-FREEZE ─ record frozen config hash → first official test evaluation      EVAL-02, REV-05
+           (+ test duplicate audit, report-only; reruns only to verify reproducibility)
    ▼
 Stage 5 … 8 (consume saved results; no decision may change after this point)
 ```
 
 - Test-evaluation code is written and unit-tested on **synthetic / development data** in Stage 3; it is executed on official test rows **only at G-FREEZE**.
-- Before G-FREEZE, test rows may be loaded only to apply the 12-category filter and count rows (DATA-06, DATA-19) — no predictions, scores or label inspection beyond counts.
+- Before G-FREEZE, `test.csv` may be opened only for structural/total-count verification (Stage 1A), to apply the 12-category filter, and to count rows (DATA-06, DATA-19). No predictions, scores, message reading or label/distribution inspection beyond those counts.
+- **Reruns (DEC-24):** frozen evaluation may be rerun to verify reproducibility, provided the frozen hash is unchanged. Reruns must reproduce the saved results, and no decision changes because of test results.
+- **Test duplicate audit (DEC-19):** within-test and train–test duplicate counts are computed at G-FREEZE and reported only. The test set is never modified and models are never tuned in response.
+- **Undefined statistics (DEC-25):** review error with `N_t = 0` and empty-bin means stay undefined (NaN / empty / null), never 0.
+- **Portability (DEC-27):** no absolute paths; `pathlib` relative to the repository root; runs on macOS, Linux and Windows.
 - If a frozen decision must change after G-FREEZE (e.g. a bug), the change, its reason, and the re-run are documented in `PROJECT_STATUS.md` and the report; the threshold is never re-chosen from test results (REV-05).
 
 ---
@@ -33,12 +38,24 @@ Stage 5 … 8 (consume saved results; no decision may change after this point)
 
 ## Stage 1 — Dataset Preparation
 
+Stage 1 is split into two approval steps.
+
+### Stage 1A — Acquisition and category exploration (training data only) — **done and approved 2026-11-25**
+- **Delivered:** `data.py` (`download`, `verify`, `explore` commands; pinned commit + checksums, DEC-28; stable source IDs, DEC-29; DEC-03 normalisation; DEC-14 conflict detection); `data/raw_manifest.json`; `results/stage1a/` training-only summaries; `docs/stage1a_category_proposal.md`; `checks/test_data.py`, `checks/conftest.py`.
+- **Constraint honoured:** `test.csv` checked only for structure and total row count.
+
+### Stage 1B — Freeze categories and build the split — **done 2026-11-25, awaiting review**
+- **Delivered:** `data/intents.json` (frozen, approved order); `config.json` (`inputs` filled, `determined` empty); `python data.py prepare --config config.json` creates `data/processed/{fit,selection,calibration}.csv`, `exclusion_impact.csv`, `excluded_conflicts.csv`, `split_counts.csv`, `split_manifest.json`; `checks/test_split.py`.
+- **Result:** 1,530 development messages split into fit 1,071 / selection 230 / calibration 229. Every category is in every subset, and each per-category count equals its largest-remainder target. 0 conflict exclusions; the 3 duplicate pairs each stay within one subset. Byte-identical across reruns and a simulated fresh clone.
+- **Deferred to G-FREEZE (DEC-19, DEC-30):** real test filtering (`prepare_test`), per-category test counts (DATA-19), and the test duplicate audits.
+
+### Stage 1 overall
 - **Objectives:** download BANKING77; choose and freeze the 12 categories using training data only; build traceable IDs; detect duplicates/conflicts; create the stratified, grouped 70/15/15 split (seed 42).
 - **Dependencies:** Stage 0; user approval of the category list (AMB-01). Conflict scope already decided: all 77 categories (DEC-14); report the per-category effect of exclusions.
 - **Deliverables:** `data.py` (download/load, normalisation key, duplicate grouping, conflict exclusion, split); `data/raw/` download script or function with source URL + attribution; `data/intents.json` (labels, readable names incl. "Card delivery", definitions, order); `data/processed/` subsets with stable `source_id` (e.g. `train-000123`, `test-000045`) and original text/labels; `config.json` (input section: seeds, split ratios, paths); split-count table (category × subset); category-selection rationale notes for the report.
 - **Requirements:** DATA-01..DATA-20, ART-01, ART-02 (partial), ART-22, DEC-03, DEC-13, AMB-01..05, AMB-07, AMB-08, AMB-16.
 - **Tests (checks/):** downloaded row counts (10,003 / 3,080; 77 categories) or explicit discrepancy; exactly 12 categories incl. `card_arrival`; no duplicate group spans two subsets; conflicting groups excluded; every category in every subset; per-category proportions ≈ 70/15/15; split reproducible with seed 42 (run twice → identical); no test rows in development subsets; IDs unique and traceable to original rows; category order identical everywhere.
-- **Completion criteria:** category list approved and frozen (recorded with date in STATUS) **before any model sees data**; counts recorded in STATUS; checks pass.
+- **Completion criteria:** category list approved and frozen (recorded with date in STATUS) **before any model sees data**; development counts recorded in STATUS; checks pass. (Test-side counts move to G-FREEZE per DEC-30.)
 
 ## Stage 2 — Classification Models
 
@@ -55,7 +72,7 @@ Stage 5 … 8 (consume saved results; no decision may change after this point)
 - **Dependencies:** Stage 2 frozen Route classifier.
 - **Deliverables:** temperature fitting (`models.py`), threshold selection, evaluation functions; `metrics.csv`, `predictions.csv`, `calibration.csv` (`row_type` = bin/threshold) for development subsets; `config.json` updated with T and rule (or review-every-enquiry); bootstrap and test-mistake functions implemented and tested on synthetic data.
 - **Requirements:** CAL-01..07, RULE-01..06, EVAL-01, EVAL-03, EVAL-04, EVAL-08, REL-01..06, REV-01, REV-07, BOOT-02, BOOT-03 (implementation only), DEC-09..12, AMB-19.
-- **Tests:** T > 0; argmax unchanged after scaling; softmax example (score 4 vs 0 → 0.832 at T=1, 0.402 at T=2); log-loss at optimum ≤ log-loss at T=1 on calibration; threshold selection on the PDF's illustrative table returns 0.7 and on an all-failing table returns review-every-enquiry; N_t=0 → undefined error; bin edges ([0.9,1.0] includes 1.0; 0.1 goes to second bin); empty bins → count 0/NaN; hand-calculated accuracy/precision/recall/F1/macro-F1 incl. zero-denominator case; bootstrap reproducible with seed 42 and paired indices.
+- **Tests:** T > 0; optimiser convergence and boundary-solution checks raise or report (DEC-10); argmax unchanged after scaling; softmax example (score 4 vs 0 → 0.832 at T=1, 0.402 at T=2); log-loss at optimum ≤ log-loss at T=1 on calibration; threshold selection on the PDF's illustrative table returns 0.7 and on an all-failing table returns review-every-enquiry; N_t=0 → error is undefined (NaN / empty CSV cell), **not 0** (DEC-25); bin edges ([0.9,1.0] includes 1.0; 0.1 goes to second bin); empty bins → count 0 and undefined mean/fraction, **not 0**; hand-calculated accuracy/precision/recall/F1/macro-F1 incl. zero-denominator case; bootstrap reproducible with seed 42 and paired indices.
 - **Completion criteria:** T and rule frozen and recorded; development results saved; no test scoring yet.
 
 ## Stage 4 — Clustering
@@ -70,7 +87,7 @@ Stage 5 … 8 (consume saved results; no decision may change after this point)
 ## G-FREEZE — Frozen official test evaluation (gate, requires user approval)
 
 - **Preconditions:** Stages 1–4 complete; `config.json` contains categories order, chosen method/C, T, rule, clustering default; STATUS lists all frozen decisions.
-- **Actions:** record a hash of `config.json` + model files; run `python train_evaluate.py --config config.json` test-evaluation step once; produce test rows in `metrics.csv`, `predictions.csv`, `calibration.csv`, the bootstrap result (BOOT-01..05 data), and ten test mistakes (EVAL-07).
+- **Actions:** record a hash of `config.json` + model files; run the `python train_evaluate.py --config config.json` test-evaluation step (later reruns only for reproducibility verification, DEC-24); audit within-test and train–test duplicates and report counts only (DEC-19); produce test rows in `metrics.csv`, `predictions.csv`, `calibration.csv`, the bootstrap result (BOOT-01..05 data), and ten test mistakes (EVAL-07).
 - **Tests:** "changing test labels does not change models, T, threshold or development results" check (SW-02) passes; frozen hash unchanged after the test run.
 - **Completion criteria:** test results saved; hash recorded in STATUS; no decision changed afterwards.
 
@@ -89,7 +106,7 @@ Stage 5 … 8 (consume saved results; no decision may change after this point)
 - **Dependencies:** Stage 5 (screen integration) and saved results; user approval of provider and API-key handling via `.env`.
 - **Deliverables:** `tools.py`, `agent.py`, `llm_client.py`, `prompts/analysis_agent.txt`, settings record builder, screen 5, saved traces, worked-request trace; provider SDK added to `requirements.txt`; `.env.example` updated with provider variable names (no values).
 - **Requirements:** TOOL-01..13, AGT-01..14, ERR-01..10, SW-05, SW-07, AMB-12..15, AMB-18.
-- **Tests (no LLM needed — use a scripted fake LLM client):** each tool against real saved data (reference values); schema/validation rejects `split="test"` with `INVALID_SPLIT` without opening test files; unknown tool name; unknown model ID; `cluster_id ≥ k`; limit outside 1..5; category filter without `model_id`; group filter missing fields; injected instructions in source text do not alter allowed functions; 16-reply, 12-request and 2-correction limits; malformed reply and service exception produce visible failures with retained trace. Then one live run of the worked request.
+- **Tests (no LLM needed — use a scripted fake LLM client):** each tool against real saved data (reference values); schema/validation rejects `split="test"` with `INVALID_SPLIT` without opening test files — enforced at the **data-access layer** (DEC-26), verified by spying on file opens for a direct tool call that bypasses the controller; unknown tool name; unknown model ID; `cluster_id ≥ k`; limit outside 1..5; category filter without `model_id`; group filter missing fields; injected instructions in source text do not alter allowed functions; 16-reply, 12-request and 2-correction limits; malformed reply and service exception produce visible failures with retained trace. Then one live run of the worked request.
 - **Completion criteria:** all agent checks pass with the fake client; live worked request succeeds and its trace is saved.
 
 ## Stage 7 — Testing and Integration
@@ -98,7 +115,7 @@ Stage 5 … 8 (consume saved results; no decision may change after this point)
 - **Dependencies:** Stage 6.
 - **Deliverables:** `agent_tests.json` (12 questions with reference values and pass conditions computed **before** running), 20 executions (4×3 + 8×1) with `agent_traces.jsonl` and `agent_results.csv` (ID, pass/fail, time, usage, trace ref); clean-clone run of the four README commands; final `checks/` suite.
 - **Requirements:** AT-01..06, SW-02..06, AC-01, AC-13.
-- **Tests:** full `python -m pytest checks`; end-to-end `train_evaluate.py` re-run reproduces saved results (same seeds); app smoke test.
+- **Tests:** full `python -m pytest checks`; end-to-end `train_evaluate.py` rerun (frozen hash unchanged, DEC-24) reproduces saved results (same seeds); portability check (no absolute paths, DEC-27); app smoke test.
 - **Completion criteria:** all checks pass; 20 executions recorded honestly, including failures.
 
 ## Stage 8 — Final Report and Submission

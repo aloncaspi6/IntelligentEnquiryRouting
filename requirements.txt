@@ -25,5 +25,8 @@ plotly==7.2.0
 # Configuration
 python-dotenv==1.2.4
 
+# TLS CA bundle for the reproducible dataset download (data.py)
+certifi==2026.11.20
+
 # Testing
 pytest==9.2.0
