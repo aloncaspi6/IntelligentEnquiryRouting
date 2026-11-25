@@ -438,6 +438,37 @@ Each must be resolved (and recorded as a `DEC-*`) by the stage indicated, before
 | AMB-18 | Trace storage location/format for the app's per-question traces vs `agent_traces.jsonl`. | p.19, p.22 | App traces appended to a JSONL under `results/traces/`; test-run traces in `agent_traces.jsonl`. | Stage 6 |
 | AMB-19 | Whether the "Route classifier" entry on fit/selection subsets is meaningful (T fitted on calibration). | p.11 | Score it on all four subsets as required; note in report that calibration-subset scores are in-sample for T. | Stage 3 |
 
+## 24a. Decision status summary (as of 2026-11-25, end of Stage 1)
+
+**Approved or implemented decisions:** DEC-01..DEC-07, DEC-14..DEC-31, plus the mandatory checks in DEC-10 (convergence and boundary handling).
+
+**Proposed decisions still needing the student's confirmation (at the stage shown):**
+
+| ID | Topic | Confirm by |
+|---|---|---|
+| `DEC-08` | Log-loss via log-softmax; clipping `[1e-15, 1]` for probability-only inputs | Stage 2 |
+| `DEC-09` | Zero-denominator → 0 for precision/recall/F1 only (not review error or bins, DEC-25) | Stage 3 |
+| `DEC-10` | Optimiser bounds `u ∈ [log 0.05, log 20]` (the checks themselves are approved) | Stage 3 |
+| `DEC-11` | Inclusive comparisons `p ≥ t`, `N_t ≥ 20`, `error ≤ 0.05` | Stage 3 |
+| `DEC-12` | `calibration.csv` `row_type` ∈ {bin, threshold} | Stage 3 |
+| `DEC-13` | `models/`, `results/`, `prompts/` layout (data paths already confirmed) | Stages 2–6 |
+
+**Resolved ambiguities:** AMB-01 (categories), AMB-02 → DEC-03, AMB-03 → DEC-14, AMB-04 → DEC-19, AMB-05 → DEC-18, AMB-08 → DEC-21, AMB-09 → DEC-22, AMB-16 → DEC-20, AMB-17 → DEC-15.
+
+**Open ambiguities:**
+
+| ID | Topic | Resolve by |
+|---|---|---|
+| `AMB-06` | Test selectable in Data overview? | Stage 5 |
+| `AMB-07` | Text length in characters vs words for display (both computed in 1A) | Stage 5 |
+| `AMB-10` | Clustering `n_init` / `max_iter` / `reg_covar` values | Stage 4 |
+| `AMB-11` | Default clustering setting | Stage 4 |
+| `AMB-12`, `AMB-13`, `AMB-14`, `AMB-18` | Agent tool filters, `get_metrics` content, correction counting, trace storage (DEC-23) | Stage 6 |
+| `AMB-15` | LLM provider and how usage is measured | Stage 6 (student) |
+| `AMB-19` | Interpreting Route-classifier scores on non-test subsets | Stage 3 |
+
+Frozen requirements and dataset settings (categories, split, seeds, `config.json` `inputs`) must not change without the student's explicit approval and a documented reason.
+
 ## 25. Acceptance criteria — `AC-*`
 
 The project is complete when all of the following hold (each traceable to requirement IDs above):

@@ -1,5 +1,7 @@
 # ROADMAP.md — Intelligent Enquiry Routing
 
+**Progress (2026-11-25):** Stage 0 ✅ · Stage 1 (1A + 1B) ✅ · pre-Stage-2 test cleanup ✅. All were reviewed and approved by the student and committed (`cd7a48c`). **Next: Stage 2, not started; needs explicit approval.**
+
 Requirement IDs refer to [SPEC.md](SPEC.md). Each stage starts only after the previous stage's completion criteria are met **and the user has approved the next stage**. Every stage ends by updating `PROJECT_STATUS.md`, `SPEC.md` (new `DEC-*` / resolved `AMB-*`), `README.md` and `ai_log.md` where relevant.
 
 ## Leakage-control principle and the Freeze Gate
@@ -28,7 +30,7 @@ Stage 5 … 8 (consume saved results; no decision may change after this point)
 
 ---
 
-## Stage 0 — Project Setup and Planning
+## Stage 0 — Project Setup and Planning — ✅ completed, reviewed and approved
 
 - **Objectives:** understand the full PDF; set up a reproducible environment; write SPEC/ROADMAP/STATUS/README/CLAUDE/ai_log.
 - **Dependencies:** none.
@@ -36,7 +38,7 @@ Stage 5 … 8 (consume saved results; no decision may change after this point)
 - **Tests:** `python -m pytest checks` (environment: interpreter version, all preferred libraries import, pinned versions match).
 - **Completion criteria:** all imports succeed; SPEC reviewed page-by-page against the PDF; every requirement ID mapped to a stage (traceability table below); ambiguities listed (`AMB-*`).
 
-## Stage 1 — Dataset Preparation
+## Stage 1 — Dataset Preparation — ✅ completed, reviewed and approved
 
 Stage 1 is split into two approval steps.
 
@@ -44,10 +46,13 @@ Stage 1 is split into two approval steps.
 - **Delivered:** `data.py` (`download`, `verify`, `explore` commands; pinned commit + checksums, DEC-28; stable source IDs, DEC-29; DEC-03 normalisation; DEC-14 conflict detection); `data/raw_manifest.json`; `results/stage1a/` training-only summaries; `docs/stage1a_category_proposal.md`; `checks/test_data.py`, `checks/conftest.py`.
 - **Constraint honoured:** `test.csv` checked only for structure and total row count.
 
-### Stage 1B — Freeze categories and build the split — **done 2026-11-25, awaiting review**
+### Stage 1B — Freeze categories and build the split — **done and approved 2026-11-25**
 - **Delivered:** `data/intents.json` (frozen, approved order); `config.json` (`inputs` filled, `determined` empty); `python data.py prepare --config config.json` creates `data/processed/{fit,selection,calibration}.csv`, `exclusion_impact.csv`, `excluded_conflicts.csv`, `split_counts.csv`, `split_manifest.json`; `checks/test_split.py`.
 - **Result:** 1,530 development messages split into fit 1,071 / selection 230 / calibration 229. Every category is in every subset, and each per-category count equals its largest-remainder target. 0 conflict exclusions; the 3 duplicate pairs each stay within one subset. Byte-identical across reruns and a simulated fresh clone.
 - **Deferred to G-FREEZE (DEC-19, DEC-30):** real test filtering (`prepare_test`), per-category test counts (DATA-19), and the test duplicate audits.
+
+### Pre-Stage-2 test cleanup — **done and approved 2026-11-25**
+- Generalised three over-strict checks: the config check now allows a populated `determined`; any virtual environment is accepted; legitimate G-FREEZE test artifacts are allowed while dev/test separation is still enforced. No Stage 1 artifact changed.
 
 ### Stage 1 overall
 - **Objectives:** download BANKING77; choose and freeze the 12 categories using training data only; build traceable IDs; detect duplicates/conflicts; create the stratified, grouped 70/15/15 split (seed 42).
@@ -57,7 +62,7 @@ Stage 1 is split into two approval steps.
 - **Tests (checks/):** downloaded row counts (10,003 / 3,080; 77 categories) or explicit discrepancy; exactly 12 categories incl. `card_arrival`; no duplicate group spans two subsets; conflicting groups excluded; every category in every subset; per-category proportions ≈ 70/15/15; split reproducible with seed 42 (run twice → identical); no test rows in development subsets; IDs unique and traceable to original rows; category order identical everywhere.
 - **Completion criteria:** category list approved and frozen (recorded with date in STATUS) **before any model sees data**; development counts recorded in STATUS; checks pass. (Test-side counts move to G-FREEZE per DEC-30.)
 
-## Stage 2 — Classification Models
+## Stage 2 — Classification Models — ⏭ next; not started (requires approval)
 
 - **Objectives:** implement baseline, TF-IDF + LR, MiniLM + LR; fit on fit subset; C grid {0.1, 1, 10}; score six versions on selection; choose C per method and the Route classifier.
 - **Dependencies:** Stage 1 frozen data.

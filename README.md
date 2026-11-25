@@ -4,7 +4,17 @@ A Python/Streamlit application that classifies banking customer enquiries into 1
 
 Final project for **Foundations of Data Science — Final Project, Option A ("Customer-Enquiry Routing App")**.
 
-> **Status: Stage 1 (dataset preparation) complete: 12 categories frozen and the development split built. No models, application screens or agent are implemented yet.** Nothing below marked *planned* works yet. See [PROJECT_STATUS.md](PROJECT_STATUS.md).
+> **Status (2026-11-25):** Stages 0 and 1 are complete, reviewed and approved: the dataset is acquired, 12 categories are frozen and the development split is built. **Stage 2 (classification models) has not started.** No classifiers, calibration, clustering, test evaluation, application screens or LLM agent exist yet. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/HANDOFF.md](docs/HANDOFF.md).
+
+## Implemented vs planned
+
+| Implemented and tested | Planned (not implemented) |
+|---|---|
+| Reproducible, checksum-verified BANKING77 download (`data.py download` / `verify`) | Classifiers: baseline, TF-IDF + LR, MiniLM + LR (Stage 2) |
+| Training-only exploration (`data.py explore`, `results/stage1a/`) | Temperature scaling, review threshold, evaluation outputs (Stage 3) |
+| Frozen 12 categories (`data/intents.json`) and `config.json` inputs | PCA + K-means / Gaussian-mixture clustering (Stage 4) |
+| Duplicate/conflict handling and the grouped stratified 70/15/15 split (`data.py prepare`, `data/processed/`) | Frozen official test evaluation (G-FREEZE) |
+| 63 automated checks (`checks/`) | Streamlit app with five screens (Stage 5); LLM analysis agent (Stage 6); agent tests, report, video (Stages 7–8) |
 
 ## Purpose
 
@@ -13,7 +23,7 @@ A bank's customer-support manager pastes an enquiry and gets:
 - a suggested category and either **automatic route** or **needs human review**, based on a confidence threshold chosen from held-out calibration data,
 - tools to inspect data, compare models, browse message groups and ask an analysis agent questions answered from saved results with traceable evidence.
 
-## Planned features (not yet implemented)
+## Planned application screens (not yet implemented)
 
 | Screen | What it will do |
 |---|---|
@@ -53,26 +63,50 @@ Methods (from the specification): category-frequency baseline; TF-IDF (unigrams 
 | OS / hardware | macOS, Apple M2 (arm64), 16 GB RAM |
 | Python | 3.11.5 (project virtual environment `.venv`) |
 | Key packages | numpy 2.4.6 · pandas 3.1.1 · scipy 1.17.1 · scikit-learn 1.9.1 · sentence-transformers 6.3.0 · transformers 5.24.1 · torch 2.15.0 · streamlit 1.67.0 · plotly 7.2.0 · joblib 1.6.0 · python-dotenv 1.2.4 · pytest 9.2.0 |
-| Encoder | `sentence-transformers/all-MiniLM-L6-v2`, revision `1110a243fdf4706b3f48f1d95db1a4f5529b4d41` (observed 2026-11-25; to be pinned in `config.json` in Stage 2) |
+| Encoder | `sentence-transformers/all-MiniLM-L6-v2`, revision `1110a243fdf4706b3f48f1d95db1a4f5529b4d41` (recorded in `config.json` `inputs.classifiers`; not yet used on project data) |
 | LLM provider | Not chosen yet (Stage 6) |
 
 All versions are pinned in [requirements.txt](requirements.txt).
 
-## Installation
+## Installation and reproduction
 
+Requirements: **Python 3.11.x** (the pins were resolved and verified with 3.11.5), git, and internet access for the dataset and, from Stage 2, the encoder download. Use a virtual environment; the recommended location is `<repo>/.venv`, which `.vscode/settings.json` points to.
+
+> Verified end to end on macOS (Apple Silicon). The Linux and Windows commands below are the standard equivalents but have **not** been run on those platforms yet.
+
+**macOS / Linux**
 ```bash
-git clone <repository-url>
+git clone https://github.com/aloncaspi6/IntelligentEnquiryRouting.git
 cd IntelligentEnquiryRouting
-python3.11 -m venv .venv            # use a Python 3.11 interpreter explicitly
+python3.11 -m venv .venv          # call a 3.11 interpreter explicitly (system python3 may be newer)
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-cp .env.example .env                # fill in LLM settings later (Stage 6); never commit .env
-python data.py download             # BANKING77 raw files (see Data)
-python -m pytest checks             # environment + data checks
+python data.py download            # BANKING77 raw files -> data/raw/ (git-ignored), checksums verified
+python data.py prepare --config config.json   # reproduces data/processed/ byte-identically
+python -m pytest checks            # expected: all checks pass
 ```
 
-On first use of the encoder, Sentence Transformers downloads the MiniLM model (~90 MB) from the Hugging Face Hub into the user cache.
+**Windows (PowerShell)**
+```powershell
+git clone https://github.com/aloncaspi6/IntelligentEnquiryRouting.git
+cd IntelligentEnquiryRouting
+py -3.11 -m venv .venv
+.venv\Scripts\Activate.ps1           # if blocked: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python data.py download
+python data.py prepare --config config.json
+python -m pytest checks
+```
+
+Notes:
+- **Private repository:** collaborators need access first (owner: GitHub → Settings → Collaborators → Add people).
+- **Course PDF:** not in the repository (see "Course specification" below).
+- **macOS python.org installers:** HTTPS downloads use the pinned `certifi` CA bundle, so running "Install Certificates.command" is not needed for `data.py`.
+- **Linux torch wheels:** on Linux, `pip` may install a large CUDA-enabled `torch` build. It works on CPU-only machines too.
+- **`.env`:** copy `.env.example` to `.env` only when the LLM agent is implemented (Stage 6); never commit `.env`.
+- **VS Code:** "Python: Select Interpreter" → `.venv`. This is recommended, not required by the checks.
 
 ### Planned run commands (available from later stages)
 
@@ -133,7 +167,7 @@ data/intents.json  frozen 12 categories and their order
 data/processed/    fit/selection/calibration subsets, split manifest and count tables
 data/raw_manifest.json  dataset source, licence, checksums (raw files themselves are git-ignored)
 results/stage1a/   training-only exploration outputs
-docs/              stage notes (category proposal)
+docs/              HANDOFF.md (start here) and stage notes (category proposal)
 checks/            pytest checks (environment, data acquisition/exploration, split)
 ```
 

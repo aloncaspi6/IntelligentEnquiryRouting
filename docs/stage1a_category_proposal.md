@@ -1,4 +1,4 @@
-# Stage 1A — Category proposal (awaiting approval)
+# Stage 1A — Category proposal (approved 2026-11-25)
 
 **Status: APPROVED 2026-11-25. The recommended set is frozen without substitutions in `data/intents.json`.** The two alternatives below were not adopted. Student's rationale: a coherent banking support domain, enough training examples, and meaningful opportunities for classification, calibration, clustering and error analysis. **The "potential confusion" entries are hypotheses, not established experimental results.**
 

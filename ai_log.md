@@ -18,7 +18,22 @@ Required by the project specification (PDF p.23, SPEC.md SW-08..SW-10).
 | Checking / debugging | 2 | 2 | #4, #6 |
 | Corrected or rejected suggestion | ≥ 2 | 2 | #2 (student corrections to the AI-written spec), #6 (student corrections to AI-written tests) |
 
-_Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Interaction #4 records an AI implementation corrected after a failed verification run; the student decides whether it counts._
+_Tracker verified against the entries on 2026-11-25. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5 and #6 are **not** counted. Only #2 and #6, both student corrections of AI output, are counted._
+
+## Roles and review record
+
+| Role | Who | What |
+|---|---|---|
+| Decisions and approvals | Student | Approved each stage, chose the category set, specified the corrections in #2 and #6, and performed all git commits and pushes |
+| Generated work | Claude Code (Claude Opus 5.5) | Specification and docs, `data.py`, checks, data outputs, and the verification runs recorded below |
+| Independent review | ChatGPT, via the GitHub repository (arranged by the student) | Reported by the student: reviewed Stages 0, 1A, 1B and the pre-Stage-2 cleanup, including checking all 1,530 development messages against the original BANKING77 `train.csv`; the student then approved and committed. **The review's prompts and responses are not recorded here.** If the student wants it to count as a logged interaction, it should be added as its own entry with real prompt/response excerpts. |
+
+| Approval | Evidence |
+|---|---|
+| Stage 0 approved | Student: "Stage 0 is approved." Commit `2732133` |
+| Stage 1A approved, categories chosen | Student: "Stage 1A is approved. I approve the recommended 'Card services desk' category set of 12 categories without substitutions." |
+| Stage 1B approved | Student: completed, independently reviewed, approved, committed and pushed. Commit `a1a2c03` |
+| Pre-Stage-2 cleanup approved | Student: same statement. Commit `cd7a48c` |
 
 ---
 
@@ -41,11 +56,9 @@ _Process or tooling preferences (e.g. declining GitHub automation) are not count
 - Created only Stage 0 files; did not create placeholder modules for later stages.
 
 ### My decisions
-<!-- To be completed by the student after reviewing the Stage 0 output. Record what you accepted, changed or rejected and why. -->
 - Decisions stated in the prompt itself: Stage 0 only; LLM provider not chosen yet; no commit or push.
-- Pending my review: the requirement-ID scheme, the Freeze Gate design, and the proposed `DEC-*` defaults.
-- Open for my approval before/during Stage 1: the 11 additional categories (AMB-01) and the conflict-check scope (AMB-03).
-- Git identity (`user.name` / `user.email`) is not configured on this machine; to be set before the first commit.
+- **Outcome:** Stage 0 approved ("Stage 0 looks good based on your summary"; later "Stage 0 is approved"). The requirement-ID scheme and the G-FREEZE gate were kept (DEC-16). AMB-03 was decided as "all 77 categories" (DEC-14). Several spec items were corrected; see #2.
+- Git identity was configured by the student, who made the first commit (`2732133`) manually.
 
 ### Executed verification
 See `PROJECT_STATUS.md` → "Verification results (Stage 0)" for the commands and outputs actually run in this session (Python version, dependency install, import/pin checks via `python -m pytest checks`, `pip check`, git status).
@@ -104,8 +117,7 @@ Approved DEC-03, DEC-07, DEC-18 (split), DEC-14 (conflicts over 77 categories), 
 - Before saving the proposal, the AI removed some of its own drafted justification text: one confusion entry named `order_physical_card`, which is not in the proposed set, and three volume claims ("most common", "high-volume", "frequent") had no data behind them.
 
 ### Decision
-<!-- Student: record your decision on the category proposal here after review. -->
-Pending the student's approval of the 12 categories.
+Stage 1A approved. The student chose the recommended "Card services desk" set **without substitutions**. Rationale: a coherent banking support domain with enough training examples, and meaningful opportunities for classification, calibration, clustering and error analysis. The student required the listed category confusions to be treated as **hypotheses, not established results**.
 
 ### Executed verification (actual output)
 - `python data.py download`: train 10,003 rows / 77 labels matching `categories.json`; test 3,080 rows, columns `[text, category]`, labels ⊆ the 77 (no test distribution computed).
@@ -162,8 +174,7 @@ Re-ran `python data.py download`: success, git blob SHA-1 of all three files mat
 - A fresh-clone simulation showed that `download` rewrote the committed `raw_manifest.json` with a new timestamp each time. Changed it to keep the original `retrieved_utc` when the verified files are unchanged.
 
 ### Decision
-<!-- Student: record your review decision for Stage 1B here. -->
-Pending the student's review of Stage 1B.
+Stage 1B approved by the student after the independent ChatGPT review (see "Roles and review record"); committed by the student in `a1a2c03`.
 
 ### Executed verification (actual output)
 - `python data.py prepare --config config.json`: 1,530 rows (fit 1,071 / selection 230 / calibration 229), 0 conflict rows excluded, 3 duplicate pairs.
@@ -197,8 +208,7 @@ Pending the student's review of Stage 1B.
 The AI's first version of the corrected config test also asserted that `determined` must not reuse any `inputs` key. Running it against a temporary config with a populated `determined` section failed on `review_rule`: `inputs.review_rule` is the threshold grid, and p.5 asks for the chosen review rule to be saved in config.json. That would have broken Stage 3, so the AI removed the assertion. It is not counted as a student correction.
 
 ### Decision
-The student specified all three corrections (the prompt above).
-<!-- Student: add any further review notes here. -->
+The student specified all three corrections (the prompt above). The cleanup was reviewed and approved, and committed by the student in `cd7a48c`.
 
 ### Executed verification (actual output)
 - `python -m pytest checks -q`: 63 passed. `pip check`: no broken requirements.
