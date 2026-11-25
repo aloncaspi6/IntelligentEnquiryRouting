@@ -1,12 +1,11 @@
 # PROJECT_STATUS.md
 
-_Last updated: 2026-11-25 (end of Stage 2 session)_
+_Last updated: 2026-11-25 (end of the Stage 2 development session; session handoff)_
 
 ## Current stage
-- **Stages 0 and 1 (1A + 1B), the pre-Stage-2 test cleanup and the handoff: completed, reviewed, approved and committed.**
-- **Stage 2 — Classification Models: completed and approved** by the student after an independent ChatGPT review of the GitHub repository; committed by the student as `3e01aa4`.
-- **Pre-Stage-3 cleanup (2026-11-25): done and verified; uncommitted, awaiting the student's review.** It made the temperature checks stage-independent and added overwrite protection (DEC-34). No models were retrained and no artifact changed.
-- **Next stage: Stage 3 — Calibration and Evaluation. NOT started.** It requires explicit approval.
+- **Completed, reviewed, approved, committed and pushed:** Stage 0, Stage 1 (1A + 1B), the pre-Stage-2 test cleanup, Stage 2 (classification models), and the pre-Stage-3 cleanup (stage-independent temperature checks; overwrite protection DEC-34).
+- Stage 2 and the pre-Stage-3 cleanup were independently reviewed by ChatGPT through the GitHub repository before the student approved them (see the review record below).
+- **Next stage: Stage 3 — Calibration and Evaluation. NOT started.** It requires the student's explicit approval. DEC-09, DEC-10 (bounds), DEC-11 and DEC-12 must be confirmed by the student first.
 - Not yet done:
   - no temperature calibration or review threshold
   - no evaluation outputs (`metrics.csv`, `predictions.csv`, `calibration.csv`)
@@ -18,9 +17,19 @@ _Last updated: 2026-11-25 (end of Stage 2 session)_
 
 ## Repository status
 - Remote: `origin` = `https://github.com/aloncaspi6/IntelligentEnquiryRouting.git` (private).
-- Branch `main`: HEAD = `3e01aa431766ee2bd1e8b720d5626f5e58f7fc43` ("stage 2"). The working tree was clean at the start of the pre-Stage-3 cleanup.
-- History: `2732133` (Stage 0), `a1a2c03` (Stage 1), `cd7a48c` (pre-Stage-2 test cleanup), `79f753a` (handoff documentation). All commits and pushes were made by the student.
-- History adds `3e01aa4` (Stage 2). Pre-Stage-3 cleanup changes are **uncommitted** (file list under "Pre-Stage-3 cleanup" below).
+- Branch `main`: latest commit HEAD = `76e054785f48d967aab1c1f62895013c65c1db0e` ("stage 2 fix" = pre-Stage-3 cleanup), identical to `origin/main` (checked after `git fetch` at the session handoff). The working tree was clean before this handoff's documentation edits.
+- History (all commits and pushes made by the student):
+
+  | Commit | Message | Content |
+  |---|---|---|
+  | `2732133` | first | Stage 0 |
+  | `a1a2c03` | - | Stage 1 (1A + 1B) |
+  | `cd7a48c` | -- | pre-Stage-2 test cleanup |
+  | `79f753a` | --- | first session handoff documentation |
+  | `3e01aa4` | stage 2 | Stage 2: classifiers, selection, saved models |
+  | `76e0547` | stage 2 fix | pre-Stage-3 cleanup: temperature checks, DEC-34 overwrite protection |
+
+- This handoff's documentation edits are uncommitted (only `.md` files; no code, data or model changes).
 - **Git rule:** the student performs all staging, commits and pushes manually. AI sessions must not run `git add`, `commit` or `push`.
 
 ## Review and approval record
@@ -30,9 +39,9 @@ _Last updated: 2026-11-25 (end of Stage 2 session)_
 | Stage 1A: download, training-only exploration, category proposal | Claude Code | Student approved; selected the recommended set without substitutions |
 | Stage 1B: frozen categories, config, grouped stratified split | Claude Code | Student approved |
 | Pre-Stage-2 test cleanup | Claude Code, from the student's correction list (ai_log #6) | Student approved |
-| Stage 2: classifiers and selection | Claude Code (ai_log #7, #8) | **Approved by the student** after an independent ChatGPT review of the GitHub repository (reported by the student; the review's prompts and findings are not stored here). Committed `3e01aa4` |
-| Pre-Stage-3 cleanup (temperature checks, overwrite protection) | Claude Code, from the student's two-item list (ai_log #9) | **Pending student review** |
-| Independent review of Stages 0, 1A, 1B and the cleanup | ChatGPT, via the GitHub repository (arranged by the student) | Reported by the student: the review included checking all 1,530 development messages against the original BANKING77 `train.csv`, and the work was approved. The review's prompts and findings are not stored in this repository. |
+| Stage 2: classifiers and selection | Claude Code (ai_log #7, #8) | **Approved by the student** after an independent ChatGPT review of the GitHub repository. Committed `3e01aa4`, pushed |
+| Pre-Stage-3 cleanup (temperature checks, overwrite protection) | Claude Code, from the student's two-item list, itself a result of the review (ai_log #9) | **Approved by the student** after an independent ChatGPT review. Committed `76e0547`, pushed |
+| Independent review of Stages 0, 1A, 1B, the pre-Stage-2 cleanup, Stage 2 and the pre-Stage-3 cleanup | ChatGPT, via the GitHub repository (arranged by the student) | Reported by the student: the review included checking all 1,530 development messages against the original BANKING77 `train.csv`, and the work was approved. For Stage 2 it led to the two pre-Stage-3 cleanup items, and later to the deferred G-FREEZE fixture finding (Known issues). The review's prompts and full findings are not stored in this repository; only the student-reported outcomes above are recorded. |
 
 ## Completed work
 - **Stage 0:**
@@ -184,6 +193,7 @@ Student's rationale: a coherent banking support domain with enough training exam
 - **Stage 2:** loading the encoder contacts the Hugging Face Hub even when the pinned revision is cached; it prints "unauthenticated requests" and needs network access. Offline use with a populated cache should work with `HF_HUB_OFFLINE=1`, but this has not been tested. Relevant to Route in Stage 5 (DEC-20: encoder weights are not committed).
 - **Stage 2:** MiniLM embeddings vary at the ~1e-7 level with batch composition (DEC-33). Exact bytes depend on platform and BLAS; checks use the documented tolerances.
 - **Stage 2:** `predictions.csv` and per-message selection predictions are not saved yet (Stage 3 deliverable).
+- **Deferred review finding (G-FREEZE):** the independent ChatGPT review noted that three test helpers copy the canonical `config.json` and then call `write_determined` on the copy: `test_write_determined_preserves_inputs_bytes`, the `fresh_run` fixture and `_protected_root` (all in `checks/test_models.py`). Once G-FREEZE writes `determined.freeze` into the canonical config, `write_determined` will reject those copies with `OverwriteError`, and the tests will fail. This is deliberately **deferred to the G-FREEZE implementation**. The fix belongs there: for example, build the temporary config from `inputs` plus a non-frozen `determined`, or strip `freeze` from the copy before rewriting it.
 - **DEC-34 limits:** the protection is enforced inside `train_evaluate.py`. It does not stop manual edits, `joblib.dump` calls from other code, or git operations, and the files are not made read-only. It detects downstream state from `config.json` `determined`, so Stage 3/4/G-FREEZE must record their decisions there (any non-Stage-2 key counts) for the protection to apply. The `freeze` key name is fixed now; G-FREEZE must use it.
 - Open ambiguities: AMB-06, AMB-07, AMB-10, AMB-11, AMB-19 (later stages); AMB-12/13/14/18 (Stage 6); AMB-15 (provider). See SPEC.md §24a.
 
@@ -225,7 +235,7 @@ Student's rationale: a coherent banking support domain with enough training exam
 New: `models.py`, `train_evaluate.py`, `checks/test_models.py`, `models/baseline_freq.joblib`, `models/tfidf_lr.joblib`, `models/minilm_lr.joblib`, `models/model_registry.json`, `results/selection_scores.csv`, `results/baseline_selection_score.csv`.
 Modified: `config.json` (`determined` only), `SPEC.md`, `ROADMAP.md`, `PROJECT_STATUS.md`, `README.md`, `docs/HANDOFF.md`, `ai_log.md`.
 
-## Pre-Stage-3 cleanup (2026-11-25; uncommitted, awaiting review)
+## Pre-Stage-3 cleanup (2026-11-25; reviewed, approved, committed `76e0547`)
 **Scope:** the two issues the student listed. Nothing else.
 
 1. **Stage-independent temperature checks** (`checks/test_models.py`)
@@ -254,9 +264,17 @@ Modified: `config.json` (`determined` only), `SPEC.md`, `ROADMAP.md`, `PROJECT_S
 
 **Files:** modified `train_evaluate.py`, `checks/test_models.py`, `SPEC.md` (DEC-34), `ROADMAP.md`, `README.md`, `PROJECT_STATUS.md`, `docs/HANDOFF.md`, `ai_log.md`.
 
-## Next steps (Stage 3 — not started; needs approval)
-1. Confirm DEC-09, DEC-10 bounds, DEC-11 and DEC-12.
+### Session-handoff verification (2026-11-25, at HEAD `76e0547`)
+- `git status` clean and HEAD = `origin/main` before the documentation edits.
+- SHA-256 of all 20 Stage 1/Stage 2 artifacts (`data/processed/*`, `data/intents.json`, `data/raw_manifest.json`, `results/stage1a/*`, `models/*`, `results/*.csv`) and `config.json`: identical to the committed versions (`git show HEAD:<file>` vs working tree; 0 differences), both before and after the edits.
+- `.venv/bin/python -m pytest checks -q`: **109 passed**. `pip check`: no broken requirements.
+- Only documentation changed; no implementation code, models or data, and no official test data was accessed.
+
+## Next steps (Stage 3 — not started; needs the student's explicit approval)
+0. Start a session by reading `CLAUDE.md`, `docs/HANDOFF.md`, this file, `SPEC.md` §23–§24a and `ROADMAP.md`, then run `.venv/bin/python -m pytest checks` (expect 109 passed).
+1. The student confirms (or changes) the still-proposed DEC-09 (P/R/F1 zero division = 0), DEC-10 bounds (`u ∈ [log 0.05, log 20]`), DEC-11 (inclusive `p ≥ t`, `N_t ≥ 20`, `error ≤ 0.05`) and DEC-12 (`calibration.csv` `row_type`), and explicitly approves Stage 3.
 2. Compute the Route classifier's (`minilm_lr_C10`) logits on the calibration subset with its coefficients fixed; fit T on log T and check convergence and boundaries (DEC-10).
 3. Choose the review threshold on calibration (RULE-*), including the review-every-enquiry path.
 4. Implement the evaluation functions and run them on fit, selection and calibration only; write `metrics.csv`, `predictions.csv` and `calibration.csv` for the development subsets.
-5. **Do not** score the official test set (G-FREEZE).
+5. Record T and the review rule in `config.json` `determined` (for example a `calibration` key and/or `classification.route_classifier.temperature`) without changing the Stage 2-owned entries. The temperature checks and DEC-34 depend on this.
+6. **Do not** score the official test set (G-FREEZE comes after Stage 4). The G-FREEZE fixture adjustment (Known issues) is deferred until then.

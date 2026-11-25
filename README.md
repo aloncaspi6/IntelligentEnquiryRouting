@@ -4,7 +4,7 @@ A Python/Streamlit application that classifies banking customer enquiries into 1
 
 Final project for **Foundations of Data Science — Final Project, Option A ("Customer-Enquiry Routing App")**.
 
-> **Status (2026-11-25):** Stages 0 and 1 are complete, reviewed and approved. **Stage 2 (classification models) is complete and approved.** The three classifiers are trained on the fit subset, and C and the Route classifier were chosen on the selection subset. No calibration, clustering, test evaluation, application screens or LLM agent exist yet. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/HANDOFF.md](docs/HANDOFF.md).
+> **Status (2026-11-25):** Stages 0, 1 and 2 and the pre-Stage-3 cleanup (overwrite protection, DEC-34) are complete, independently reviewed, approved and committed (latest commit `76e0547`). **Stage 3 (calibration and evaluation) is next and has not started.** The three classifiers are trained on the fit subset, and C and the Route classifier were chosen on the selection subset. No calibration, clustering, test evaluation, application screens or LLM agent exist yet. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## Implemented vs planned
 

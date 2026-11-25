@@ -1,6 +1,6 @@
 # ROADMAP.md — Intelligent Enquiry Routing
 
-**Progress (2026-11-25):** Stage 0 ✅ · Stage 1 (1A + 1B) ✅ · pre-Stage-2 test cleanup ✅ (reviewed, approved, committed). **Stage 2 ✅ approved** (after an independent ChatGPT review; committed `3e01aa4`). Pre-Stage-3 cleanup (stage-independent temperature checks, overwrite protection DEC-34): done, uncommitted, awaiting review. Next: Stage 3, not started; needs explicit approval.
+**Progress (2026-11-25):** Stage 0 ✅ · Stage 1 (1A + 1B) ✅ · pre-Stage-2 test cleanup ✅ (reviewed, approved, committed). **Stage 2 ✅** (`3e01aa4`) · **pre-Stage-3 cleanup ✅** (stage-independent temperature checks, overwrite protection DEC-34; `76e0547`). Both were independently reviewed by ChatGPT via GitHub, approved by the student, committed and pushed. 109 checks pass. **Next: Stage 3, not started; needs explicit approval** (DEC-09..DEC-12 still need confirmation).
 
 Requirement IDs refer to [SPEC.md](SPEC.md). Each stage starts only after the previous stage's completion criteria are met **and the user has approved the next stage**. Every stage ends by updating `PROJECT_STATUS.md`, `SPEC.md` (new `DEC-*` / resolved `AMB-*`), `README.md` and `ai_log.md` where relevant.
 
@@ -74,7 +74,7 @@ Stage 1 is split into two approval steps.
 - **Tests:** probability vectors non-negative, sum to 1, length 12, in documented order (all methods/subsets); baseline equals fit proportions; TF-IDF vocabulary learned from fit only (vocabulary unchanged when non-fit text changes); encoder vectors unit-norm, dim 384; hand-calculated log-loss on a toy example (e.g. 0.80 → 0.223, 0.20 → 1.609); tie-break rule unit-tested; reload of saved models reproduces predictions.
 - **Completion criteria:** Route classifier and both retained models frozen and recorded in STATUS/config; no test predictions produced.
 
-## Stage 3 — Calibration and Evaluation (development subsets)
+## Stage 3 — Calibration and Evaluation (development subsets) — ⏭ next; not started (requires approval)
 
 - **Objectives:** fit temperature T on calibration; select review threshold on calibration; implement all evaluation computations (scores, confusion, reliability bins, threshold outcomes, bootstrap) and run them on **fit / selection / calibration only**.
 - **Dependencies:** Stage 2 frozen Route classifier.
@@ -97,6 +97,7 @@ Stage 1 is split into two approval steps.
 - **Preconditions:** Stages 1–4 complete; `config.json` contains categories order, chosen method/C, T, rule, clustering default; STATUS lists all frozen decisions.
 - **Actions:** record a hash of `config.json` + model files; run the `python train_evaluate.py --config config.json` test-evaluation step (later reruns only for reproducibility verification, DEC-24); audit within-test and train–test duplicates and report counts only (DEC-19); produce test rows in `metrics.csv`, `predictions.csv`, `calibration.csv`, the bootstrap result (BOOT-01..05 data), and ten test mistakes (EVAL-07).
 - **Tests:** "changing test labels does not change models, T, threshold or development results" check (SW-02) passes; frozen hash unchanged after the test run.
+- **Required adjustment (deferred review finding):** the test helpers that copy the canonical `config.json` and call `write_determined` (`test_write_determined_preserves_inputs_bytes`, `fresh_run`, `_protected_root` in `checks/test_models.py`) will be rejected by DEC-34 once `determined.freeze` exists. Adapt them as part of G-FREEZE, for example by building temporary configs from `inputs` plus a non-frozen `determined`.
 - **Completion criteria:** test results saved; hash recorded in STATUS; no decision changed afterwards.
 
 ## Stage 5 — Statistical Web Application

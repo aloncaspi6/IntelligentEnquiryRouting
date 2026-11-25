@@ -26,7 +26,7 @@ _Tracker verified against the entries on 2026-11-25. Process or tooling preferen
 |---|---|---|
 | Decisions and approvals | Student | Approved each stage, chose the category set, specified the corrections in #2 and #6, and performed all git commits and pushes |
 | Generated work | Claude Code (Claude Opus 5.5) | Specification and docs, `data.py`, checks, data outputs, and the verification runs recorded below |
-| Independent review | ChatGPT, via the GitHub repository (arranged by the student) | Reported by the student: reviewed Stage 2 (classification results and model selection) before approving it, and earlier reviewed Stages 0, 1A, 1B and the pre-Stage-2 cleanup, including checking all 1,530 development messages against the original BANKING77 `train.csv`; the student then approved and committed. **The review's prompts and responses are not recorded here.** If the student wants it to count as a logged interaction, it should be added as its own entry with real prompt/response excerpts. |
+| Independent review | ChatGPT, via the GitHub repository (arranged by the student) | Reported by the student: reviewed Stage 2 (classification results and model selection) and the pre-Stage-3 cleanup before approving them; the Stage 2 review led to the two cleanup items in #9, and the later review noted that test config fixtures must be adapted at G-FREEZE (deferred; see PROJECT_STATUS.md). Earlier it reviewed Stages 0, 1A, 1B and the pre-Stage-2 cleanup, including checking all 1,530 development messages against the original BANKING77 `train.csv`; the student then approved and committed. **The review's prompts and responses are not recorded here.** If the student wants it to count as a logged interaction, it should be added as its own entry with real prompt/response excerpts. |
 
 | Approval | Evidence |
 |---|---|
@@ -36,6 +36,7 @@ _Tracker verified against the entries on 2026-11-25. Process or tooling preferen
 | Pre-Stage-2 cleanup approved | Student: same statement. Commit `cd7a48c` |
 | Stage 2 started | Student: "I approve starting Stage 2 — Classification Models." (also approved DEC-08) |
 | Stage 2 approved | Student: "Stage 2 classification results and model selection are approved following an independent ChatGPT review of the GitHub repository." Commit `3e01aa4` |
+| Pre-Stage-3 cleanup approved | Student: "Stage 2 and the pre-Stage-3 cleanup have been independently reviewed by ChatGPT through GitHub, approved, committed and pushed." Commit `76e0547` |
 
 ---
 
@@ -229,7 +230,7 @@ The student specified all three corrections (the prompt above). The cleanup was 
 - **Date:** 2026-11-25
 - **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
 - **Category:** Implementation
-- **Corrected / rejected suggestion:** No (pending student review)
+- **Corrected / rejected suggestion:** No. Approved after review; the review's follow-ups are in #9.
 
 ### Prompt (excerpt)
 > I approve starting Stage 2 — Classification Models. … Use fit data for training and selection data for model selection. Do not access official test data or use calibration data for model selection. … Frequency baseline … TF-IDF + Logistic Regression … MiniLM + Logistic Regression … Check convergence and compatibility with the installed library versions. … Approve DEC-08: use stable log-softmax and document probability clipping where required. … Resolve exact C ties by choosing the smaller C. … Resolve exact between-method ties in favor of TF-IDF. … Explicitly align all probability and logit outputs with the frozen category order. … Stop after Stage 2 and wait for my approval.
@@ -248,7 +249,7 @@ Student decisions given in the prompt: DEC-08 approved, tie rules (DEC-07), no e
 - `python -m pytest checks -q`: 89 passed. `pip check`: no broken requirements. Second real run: all outputs byte-identical. Stage 1 artifact SHA-256 unchanged.
 
 ### Files
-`models.py`, `train_evaluate.py`, `checks/test_models.py`, `models/*`, `results/selection_scores.csv`, `results/baseline_selection_score.csv`, `config.json` (`determined`) — uncommitted, for review.
+`models.py`, `train_evaluate.py`, `checks/test_models.py`, `models/*`, `results/selection_scores.csv`, `results/baseline_selection_score.csv`, `config.json` (`determined`) — committed by the student in `3e01aa4`.
 
 ---
 
@@ -309,5 +310,5 @@ The student specified both changes (prompt above). Scope was limited to them: no
 - Crash recovery: after a crash of the previous AI session, a new session inspected `git status`/`git diff` before changing anything. All cleanup changes had survived complete (8 files, +364/−44; both code files compile; no partial edits or stray files). No code or artifact needed redoing. Re-verified in the new session: `pytest checks -q` → 109 passed (twice); `pip check` clean; guard mutation check → 6 failed, then restored (`cmp` identical); all 20 Stage 1/Stage 2 artifacts and `config.json` byte-identical to the approved committed versions at `3e01aa4` (`git show HEAD:<file>` vs working tree).
 
 ### Files
-`train_evaluate.py` (`OverwriteError`, `STAGE2_OWNED_KEYS`, `FREEZE_KEY`, `downstream_decisions`, `check_stage2_writable`, guard in `write_determined`), `checks/test_models.py`, `SPEC.md` (DEC-34), `PROJECT_STATUS.md`, `docs/HANDOFF.md`, `ROADMAP.md`, `README.md`, `ai_log.md`.
+`train_evaluate.py` (`OverwriteError`, `STAGE2_OWNED_KEYS`, `FREEZE_KEY`, `downstream_decisions`, `check_stage2_writable`, guard in `write_determined`), `checks/test_models.py`, `SPEC.md` (DEC-34), `PROJECT_STATUS.md`, `docs/HANDOFF.md`, `ROADMAP.md`, `README.md`, `ai_log.md`. Committed by the student in `76e0547` after an independent ChatGPT review and approval.
 
