@@ -147,16 +147,32 @@ def test_intents_exact_membership_and_order() -> None:
     assert len(set(names.values())) == 12
 
 
-def test_config_inputs_match_intents_and_determined_is_empty() -> None:
+def test_config_structure_and_fixed_inputs() -> None:
+    """Stage-agnostic: fixed approved inputs are present and unchanged; `determined`
+    is a JSON object that later stages may populate (DEC-21)."""
     cfg = D.load_config(CONFIG)
-    assert cfg["inputs"]["category_order"] == FROZEN
-    assert cfg["inputs"]["split"] == {
+    assert set(cfg) >= {"inputs", "determined"}
+    inputs = cfg["inputs"]
+    assert inputs["category_order"] == FROZEN
+    assert inputs["split"] == {
         "seed": 42, "ratios": RATIOS, "stratify_by": "category",
         "target_unit": "messages", "group_by": "normalised_duplicate_group",
     }
-    assert set(cfg["determined"]) <= {"_note"}  # nothing determined yet
-    for rel in cfg["inputs"]["paths"].values():
+    assert inputs["seeds"] == {"split": 42, "bootstrap": 42, "mi_shuffle": 42, "clustering": [0, 1, 2]}
+    assert inputs["duplicates"] == {
+        "normalisation": "lowercase_trim_collapse_whitespace_keep_punctuation",
+        "conflict_scope": "all_77_training_categories_before_filtering",
+    }
+    assert inputs["dataset"]["source_commit"] == D.SOURCE_COMMIT
+    assert inputs["classifiers"]["c_grid"] == [0.1, 1, 10]
+    assert inputs["classifiers"]["tfidf_ngram_range"] == [1, 2]
+    assert inputs["review_rule"] == {"thresholds": [0.5, 0.6, 0.7, 0.8, 0.9], "min_accepted": 20, "max_error": 0.05}
+    assert inputs["clustering"]["k_values"] == [6, 12, 18]
+    for rel in inputs["paths"].values():
         assert not Path(rel).is_absolute()
+    # `determined`: a container for learned decisions, empty or populated
+    assert isinstance(cfg["determined"], dict)
+    json.dumps(cfg["determined"])  # must stay JSON-serialisable
 
 
 def test_load_intents_rejects_wrong_order_or_display_name(tmp_path) -> None:
@@ -222,10 +238,20 @@ def test_real_text_labels_and_ids_trace_to_raw_file() -> None:
 
 @needs_processed
 def test_real_development_contains_no_test_rows() -> None:
+    """Development subsets hold training rows only. Official test artifacts may
+    legitimately exist after G-FREEZE; if any exist, they must be disjoint from
+    development. (That the Stage 1 pipeline never reads test.csv is checked by
+    test_prepare_is_reproducible_and_never_opens_test.)"""
     dev = _dev()
     assert dev["source_id"].str.startswith("train-").all()
     assert (dev["source_file"] == "train.csv").all()
-    assert not (PROCESSED / "test.csv").exists()  # test preparation deferred to G-FREEZE
+    assert not dev["source_id"].str.startswith("test-").any()
+    manifest = json.loads((PROCESSED / "split_manifest.json").read_text(encoding="utf-8"))
+    assert not any("test" in Path(rel).stem for rel in manifest["files"])  # dev pipeline wrote no test artifact
+    for test_artifact in PROCESSED.glob("test*.csv"):
+        t = D.read_processed_csv(test_artifact)
+        assert t["source_id"].str.startswith("test-").all()
+        assert not set(t["source_id"]) & set(dev["source_id"])
 
 
 @needs_processed

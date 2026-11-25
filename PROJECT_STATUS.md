@@ -1,12 +1,12 @@
 # PROJECT_STATUS.md
 
-_Last updated: 2026-11-25 (Stage 1B complete)_
+_Last updated: 2026-11-25 (pre-Stage-2 test cleanup complete)_
 
 ## Current stage
 **Stage 1 — Dataset Preparation: complete (1A approved; 1B awaiting the student's review).**
 Stage 2 (classification models) has **not** started and requires explicit approval. No models, embeddings, PCA, clustering or test evaluation exist.
 
-Git: the student handles all staging, commits and pushes. Last commit seen: `2732133 first`; Stage 1A and 1B files are uncommitted. Remote `origin` = `https://github.com/aloncaspi6/IntelligentEnquiryRouting.git`.
+Git: the student handles all staging, commits and pushes. Last commit seen: `a1a2c03` (Stage 1 committed by the student); the pre-Stage-2 cleanup changes (`checks/test_environment.py`, `checks/test_split.py`, docs) are uncommitted. Remote `origin` = `https://github.com/aloncaspi6/IntelligentEnquiryRouting.git`.
 
 ## Completed tasks
 - **Stage 0** (approved): environment, git/remote, core docs, environment checks.
@@ -46,9 +46,9 @@ Per-category shares: fit 69.64–70.73%, selection 14.63–15.50%, calibration 1
 **Reproducibility:** `assignment_sha256 = d8372da22aa22a7fa54645701eef7049b63f4575106dc2f2511be8007cb568a4`.
 
 ## Pending tasks
-- **Student:** review Stage 1B; commit (suggested: `config.json`, `data/intents.json`, `data/processed/`, `data.py`, `checks/`, docs, plus the Stage 1A files).
+- **Student:** review and commit the pre-Stage-2 test cleanup.
 - **Student (optional):** fill in the "Decision" notes in `ai_log.md` #3 and #5.
-- AI-log requirement: 2 design, 2 implementation, 1 checking/debugging logged; 1 firm corrected suggestion (#2). Still needed: ≥1 checking/debugging and ≥1 genuine corrected/rejected suggestion.
+- AI-log requirement: 2 design, 2 implementation and 2 checking/debugging entries logged; corrected suggestions #2 and #6, both student corrections of AI output. The student should confirm the categorisation before submission.
 - **G-FREEZE** (later): `prepare_test` on real data, per-category test counts (DATA-19), test duplicate audits (DEC-19).
 
 ## Technical decisions (details in SPEC.md §23)
@@ -77,7 +77,7 @@ Per-category shares: fit 69.64–70.73%, selection 14.63–15.50%, calibration 1
 - System `python3` is 3.14.3; always use `.venv/bin/python` (3.11.5).
 - Small classes: lost_or_stolen_card has 12 selection/12 calibration messages, compromised_card 13/13, so per-category scores on those subsets will be noisy.
 - Bit-identical split reproduction depends on the pinned numpy/pandas versions (recorded in `split_manifest.json`).
-- `checks/test_environment.py::test_running_inside_project_venv` requires the venv at `<repo>/.venv`. Teammates who use a differently named environment will see this one check fail (observed in the fresh-clone simulation, which borrowed the main repository's venv).
+- The environment check accepts any virtual environment (`sys.prefix != sys.base_prefix`); it does not accept a conda environment that isn't a venv, or a system interpreter. `<repo>/.venv` stays the recommended location (VS Code settings).
 - `data/processed/*.csv` and `results/stage1a/` contain BANKING77 text (CC-BY-4.0; attribution in README). Total size ≈ 230 KB on disk.
 - Remaining ambiguities: AMB-06, AMB-07, AMB-10, AMB-11, AMB-19; AMB-12/13/14/18 (Stage 6); AMB-15 (provider).
 
@@ -97,11 +97,23 @@ Environment checks passed; download integrity verified (git blob SHA-1 + SHA-256
 | Dependencies | `python -m pip check` | no broken requirements |
 | Test separation | `test_prepare_is_reproducible_and_never_opens_test` | `test.csv` never read by `prepare`; no `data/processed/test.csv` |
 
+### Pre-Stage-2 test cleanup (2026-11-25)
+| Check | Result |
+|---|---|
+| `python -m pytest checks -q` | **63 passed** |
+| `python -m pip check` | no broken requirements |
+| SHA-256 of `data/processed/*`, `data/intents.json`, `config.json`, `data/raw_manifest.json`, `results/stage1a/*` before vs after | identical: no Stage 1 artifact changed |
+| Config test on a temp config with a populated `determined` (`route_model_id`, `temperature`, `review_rule`) | passes |
+| Config test on a temp config with `inputs.split.seed = 7` | fails (as intended) |
+| Separation test on a temp processed dir containing a valid `test.csv` (test rows only) | passes |
+| Separation test with a `test.csv` that contains a development `train-` ID | fails (as intended) |
+| Fresh-clone copy (git-included files + raw data), main repo venv | 63 passed (previously 62/63) |
+
 ## Stage 1 completion criteria (ROADMAP)
 - Categories approved and frozen before any model saw data: **met** (2026-11-25; no models exist).
 - Development counts recorded: **met** (table above). Test counts: deferred to G-FREEZE (DEC-30, user instruction).
 - Checks pass: **met** (63/63).
 
 ## Next steps
-1. Student reviews and commits Stage 1.
+1. Student reviews and commits the test cleanup.
 2. On approval, **Stage 2**: baseline, TF-IDF + LR and MiniLM + LR on `fit`; C grid on `selection`; choose the Route classifier (DEC-07, DEC-08, DEC-22); record in `config.json` `determined`.

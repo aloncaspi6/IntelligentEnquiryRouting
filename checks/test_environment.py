@@ -46,8 +46,10 @@ def test_python_version_is_311() -> None:
     assert sys.version_info[:2] == (3, 11), sys.version
 
 
-def test_running_inside_project_venv() -> None:
-    assert Path(sys.prefix).resolve() == (REPO_ROOT / ".venv").resolve(), sys.prefix
+def test_running_inside_a_virtual_environment() -> None:
+    """Any virtual environment is accepted (the recommended one is <repo>/.venv,
+    which .vscode/settings.json points to, but this is not required)."""
+    assert sys.prefix != sys.base_prefix, f"not in a virtual environment: {sys.prefix}"
 
 
 def test_every_preferred_library_is_pinned() -> None:

@@ -15,8 +15,8 @@ Required by the project specification (PDF p.23, SPEC.md SW-08..SW-10).
 |---|---|---|---|
 | Design | 2 | 2 | #1, #2 |
 | Implementation | 2 | 2 | #3, #5 |
-| Checking / debugging | 2 | 1 | #4 |
-| Corrected or rejected suggestion | ≥ 2 | 1 | #2 (student corrections to the AI-written spec) |
+| Checking / debugging | 2 | 2 | #4, #6 |
+| Corrected or rejected suggestion | ≥ 2 | 2 | #2 (student corrections to the AI-written spec), #6 (student corrections to AI-written tests) |
 
 _Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Interaction #4 records an AI implementation corrected after a failed verification run; the student decides whether it counts._
 
@@ -173,3 +173,39 @@ Pending the student's review of Stage 1B.
 
 ### Files
 `data/intents.json`, `config.json`, `data.py`, `data/processed/*`, `checks/test_split.py`, `checks/test_data.py`.
+
+---
+
+## Interaction #6 — Checking/debugging: student correction of over-strict AI-written tests
+
+- **Date:** 2026-11-25
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Checking / debugging
+- **Corrected / rejected suggestion:** **Yes.** The student identified three AI-written checks that encoded a temporary stage state as a permanent invariant, so they would have broken later stages or other valid setups.
+
+### Prompt (excerpt)
+> The current test should no longer require config.json["determined"] to be empty forever. … Do not require Python to run specifically from <repo>/.venv. … Do not require the absence of a processed test artifact forever. Instead, validate the real invariant: development subsets must contain only training rows; no test source IDs or test source files may appear in fit/selection/calibration; no premature real-test preparation is executed during Stage 1.
+
+### AI-written checks that were corrected
+| Original AI check | Problem (student) | Corrected check |
+|---|---|---|
+| `assert set(cfg["determined"]) <= {"_note"}` | Would fail as soon as Stage 2 writes learned settings | `test_config_structure_and_fixed_inputs`: both sections exist; fixed inputs (order, split, seeds, duplicate rules, source commit, C grid, n-grams, review grid, k values, relative paths) are asserted; `determined` must be a JSON-serialisable dict, empty or populated |
+| `sys.prefix == <repo>/.venv` | Ties success to one folder; failed in the fresh-clone simulation | `test_running_inside_a_virtual_environment`: `sys.prefix != sys.base_prefix`; the Python 3.11 and pin/import checks are unchanged |
+| `assert not (PROCESSED / "test.csv").exists()` | G-FREEZE will legitimately create test artifacts | Development rows are `train-` / `train.csv` only; the dev split manifest lists no test artifact; any `test*.csv` present must contain only `test-` IDs, with no overlap with development. The existing spy test still proves the Stage 1 pipeline never reads `test.csv` |
+
+### AI issue caught during verification
+The AI's first version of the corrected config test also asserted that `determined` must not reuse any `inputs` key. Running it against a temporary config with a populated `determined` section failed on `review_rule`: `inputs.review_rule` is the threshold grid, and p.5 asks for the chosen review rule to be saved in config.json. That would have broken Stage 3, so the AI removed the assertion. It is not counted as a student correction.
+
+### Decision
+The student specified all three corrections (the prompt above).
+<!-- Student: add any further review notes here. -->
+
+### Executed verification (actual output)
+- `python -m pytest checks -q`: 63 passed. `pip check`: no broken requirements.
+- SHA-256 of all Stage 1 artifacts unchanged before vs after the cleanup.
+- Temporary-config checks: a populated `determined` passes; `inputs.split.seed = 7` fails, as intended.
+- Temporary processed dir: a valid `test.csv` passes; a `test.csv` containing `train-00084` fails, as intended.
+- Fresh-clone copy: 63 passed (previously 62/63).
+
+### Files
+`checks/test_split.py` (`test_config_structure_and_fixed_inputs`, `test_real_development_contains_no_test_rows`), `checks/test_environment.py` (`test_running_inside_a_virtual_environment`).
