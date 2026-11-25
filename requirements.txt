@@ -1,0 +1,29 @@
+# Intelligent Enquiry Routing — pinned dependencies
+# Python 3.11.5 (macOS arm64). Versions resolved and verified in Stage 0 (2026-11-25).
+# The LLM provider SDK will be added in Stage 6 once a provider is chosen.
+
+# Numerics / data
+numpy==2.4.6
+pandas==3.1.1
+scipy==1.17.1
+
+# Machine learning
+scikit-learn==1.9.1
+joblib==1.6.0
+
+# Sentence encoder (all-MiniLM-L6-v2) and the stack it runs on;
+# pinned explicitly because they affect the encoder's numeric output.
+sentence-transformers==6.3.0
+transformers==5.24.1
+torch==2.15.0
+huggingface_hub==2.4.0
+
+# Application and plots
+streamlit==1.67.0
+plotly==7.2.0
+
+# Configuration
+python-dotenv==1.2.4
+
+# Testing
+pytest==9.2.0

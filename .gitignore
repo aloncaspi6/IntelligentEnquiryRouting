@@ -1,0 +1,55 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# --- Virtual environments ---
+.venv/
+venv/
+env/
+
+# --- Secrets / credentials (never commit) ---
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+*.pem
+*.key
+
+# --- Test / tooling caches ---
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# --- Model / library caches (re-downloadable) ---
+.cache/
+huggingface/
+
+# --- Raw downloaded data (re-downloadable; decision AMB-16 in SPEC.md) ---
+data/raw/
+
+# --- Course specification PDF: never commit or publish (DEC-15) ---
+FoDS_Final_Project_A_Agentic_Programming.pdf
+*.pdf
+!report.pdf
+!docs/report.pdf
+
+# --- Model weights (large binaries; decision on committing small models in Stage 2) ---
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.onnx
+
+# --- OS / editor ---
+.DS_Store
+*.swp
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
