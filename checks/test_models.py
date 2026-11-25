@@ -270,17 +270,57 @@ def test_stage1_artifacts_unchanged() -> None:
     assert hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest() == CONFIG_INPUTS_SHA256
 
 
+def _simulate_downstream(determined: dict, temperature: float = 1.5) -> dict:
+    """A copy of ``determined`` as a later stage might populate it (simulated values,
+    used only in temporary test configs — never written to the real config.json)."""
+    det = json.loads(json.dumps(determined))
+    det["classification"]["route_classifier"]["temperature"] = temperature
+    det["calibration"] = {"_note": "simulated by checks/test_models.py", "temperature": temperature}
+    return det
+
+
+def _stage2_view(classification: dict) -> dict:
+    """The Stage 2-owned part of ``determined.classification``: everything except
+    fields that Stage 3 fills in on the Route classifier entry."""
+    view = json.loads(json.dumps(classification))
+    view["route_classifier"] = {k: v for k, v in view["route_classifier"].items()
+                                if k in {"method", "C", "base_model_id", "selection_mean_log_loss"}}
+    return view
+
+
+def _check_temperature(determined: dict) -> None:
+    """Temperature may be undefined (None) before calibration; once determined it
+    must be a finite, strictly positive number, consistent wherever it is recorded."""
+    found = []
+    rc = determined["classification"]["route_classifier"]
+    if "temperature" in rc:
+        found.append(rc["temperature"])
+    cal = determined.get("calibration")
+    if isinstance(cal, dict) and "temperature" in cal:
+        found.append(cal["temperature"])
+    defined = [t for t in found if t is not None]
+    for t in defined:
+        assert isinstance(t, (int, float)) and not isinstance(t, bool), f"temperature {t!r} is not a number"
+        assert math.isfinite(t) and t > 0, f"temperature {t!r} must be finite and > 0"
+    assert len(set(defined)) <= 1, f"inconsistent temperatures {defined}"
+
+
 @pytest.fixture(scope="module")
 def fresh_run(tmp_path_factory):
-    """Run Stage 2 in an isolated root holding only fit/selection data (no
-    calibration or test file), with every file open recorded."""
+    """Reproducibility run of Stage 2 in an isolated root holding only fit/selection
+    data (no calibration or test file), with every file open recorded. Its config
+    simulates later-stage decisions, so the run must write to separate output
+    directories with update_config=False (DEC-34) and leave that config unchanged."""
     if not (PROCESSED_PRESENT and STAGE2_PRESENT):
         pytest.skip("needs processed data and saved Stage 2 artifacts")
     root = tmp_path_factory.mktemp("stage2_root")
+    out_dir = tmp_path_factory.mktemp("stage2_out")
     (root / "data" / "processed").mkdir(parents=True)
     for rel in ("data/intents.json", "data/processed/fit.csv", "data/processed/selection.csv",
                 "data/processed/split_manifest.json", "config.json"):
         (root / rel).write_bytes((ROOT / rel).read_bytes())
+    T.write_determined(root / "config.json", _simulate_downstream(D.load_config(CONFIG)["determined"]))
+    config_before = (root / "config.json").read_bytes()
     opened: list[str] = []
     real_open = builtins.open
 
@@ -291,21 +331,27 @@ def fresh_run(tmp_path_factory):
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(builtins, "open", spy)
         mp.setattr(io, "open", spy)
-        out = T.run_stage2(root / "config.json", root=root, update_config=True, verbose=False)
-    return {"root": root, "out": out, "opened": opened}
+        out = T.run_stage2(root / "config.json", root=root, models_dir=out_dir / "models",
+                           results_dir=out_dir / "results", update_config=False, verbose=False)
+    return {"root": root, "out_dir": out_dir, "out": out, "opened": opened,
+            "config_unchanged": (root / "config.json").read_bytes() == config_before}
 
 
 @needs_processed
 @needs_stage2
 def test_stage2_never_opens_calibration_or_test(fresh_run) -> None:
     root = fresh_run["root"].resolve()
+    out_dir = fresh_run["out_dir"].resolve()
     opened = [Path(p).resolve() for p in fresh_run["opened"]]
     allowed_inputs = {root / "config.json", root / "data" / "intents.json",
                       root / "data" / "processed" / "fit.csv", root / "data" / "processed" / "selection.csv",
                       root / "data" / "processed" / "split_manifest.json"}
     for p in opened:
-        if p.is_relative_to(root):  # isolated project: only allowed inputs and Stage 2 outputs
-            assert p in allowed_inputs or p.parent in {root / "models", root / "results"}, p
+        if p.is_relative_to(root):  # isolated project: only allowed inputs
+            assert p in allowed_inputs, p
+        if p.is_relative_to(out_dir):  # separate output directories: Stage 2 outputs only
+            assert p.parent in {out_dir / "models", out_dir / "results"}, p
+        assert not p.is_relative_to(MODELS) and not p.is_relative_to(RESULTS), p  # canonical outputs untouched
         assert not p.is_relative_to(ROOT / "data"), p  # never the real data folder
         if p.suffix == ".csv":  # no calibration or test data file anywhere
             assert "calibration" not in p.name and "test" not in p.name, p
@@ -316,34 +362,39 @@ def test_stage2_never_opens_calibration_or_test(fresh_run) -> None:
 @needs_processed
 @needs_stage2
 def test_fresh_run_reproduces_saved_results(fresh_run) -> None:
-    root = fresh_run["root"]
+    """Valid in every later stage: compares only Stage 2-owned outputs and settings."""
+    out_dir = fresh_run["out_dir"]
+    assert fresh_run["config_unchanged"]  # reproducibility run did not write its config
     saved = pd.read_csv(RESULTS / T.SELECTION_SCORES_FILE)
-    fresh = pd.read_csv(root / "results" / T.SELECTION_SCORES_FILE)
+    fresh = pd.read_csv(out_dir / "results" / T.SELECTION_SCORES_FILE)
     assert saved[["method", "model_id", "C", "best_C_for_method", "route_classifier"]].equals(
         fresh[["method", "model_id", "C", "best_C_for_method", "route_classifier"]])
     np.testing.assert_allclose(fresh["mean_log_loss"], saved["mean_log_loss"], rtol=0, atol=LOSS_ATOL)
-    saved_det = D.load_config(CONFIG)["determined"]["classification"]
-    fresh_det = D.load_config(root / "config.json")["determined"]["classification"]
+    saved_det = _stage2_view(D.load_config(CONFIG)["determined"]["classification"])
+    fresh_det = _stage2_view(fresh_run["out"]["determined"])
     assert fresh_det["selected_C"] == saved_det["selected_C"]
     assert fresh_det["route_classifier"]["method"] == saved_det["route_classifier"]["method"]
     reg = T.load_registry(MODELS)
     same_env = reg["library_versions"] == T.library_versions() and reg["platform"] == f"{platform.system()} {platform.machine()}"
     if same_env:  # reference platform: byte-identical outputs
         for name in (*T.ARTIFACT_FILES.values(), T.REGISTRY_FILE):
-            assert (root / "models" / name).read_bytes() == (MODELS / name).read_bytes(), name
+            assert (out_dir / "models" / name).read_bytes() == (MODELS / name).read_bytes(), name
         for name in (T.SELECTION_SCORES_FILE, T.BASELINE_SCORES_FILE):
-            assert (root / "results" / name).read_bytes() == (RESULTS / name).read_bytes(), name
+            assert (out_dir / "results" / name).read_bytes() == (RESULTS / name).read_bytes(), name
         assert fresh_det == saved_det
 
 
-@needs_processed
-@needs_stage2
-def test_selection_scores_file_and_decisions_are_consistent() -> None:
-    scores = pd.read_csv(RESULTS / T.SELECTION_SCORES_FILE)
+def _assert_stage2_consistent(determined: dict, scores: pd.DataFrame, registry: dict) -> None:
+    """Stage 2 decisions agree with the selection scores and registry, and any
+    later-stage temperature is valid. Calibration must not change the selected
+    classifier, coefficients (artifact hashes), selected C or selection scores."""
     assert len(scores) == 6 and sorted(scores["C"].unique().tolist()) == [0.1, 1.0, 10.0]
     assert set(scores["method"]) == {"tfidf", "minilm"} and scores["converged"].all()
     assert (scores["n_selection"] == 230).all() and (scores["n_fit"] == 1071).all()
-    det = D.load_config(CONFIG)["determined"]["classification"]
+    # selection scores are exactly those recorded at training time
+    cand = {c["model_id"]: c["mean_log_loss"] for c in registry["candidates"]}
+    assert dict(zip(scores["model_id"], scores["mean_log_loss"])) == cand
+    det = determined["classification"]
     retained = {}
     for m in ("tfidf", "minilm"):
         sub = scores[scores["method"] == m]
@@ -352,13 +403,54 @@ def test_selection_scores_file_and_decisions_are_consistent() -> None:
         assert float(det["selected_C"][m]) == best
         retained[m] = float(sub.loc[sub["C"] == best, "mean_log_loss"].iloc[0])
         assert det["retained_models"][m]["selection_mean_log_loss"] == retained[m]
+        # the retained classifier (and so its coefficients) is the one saved at Stage 2
+        assert det["retained_models"][m]["model_id"] == registry["models"][m]["model_id"] == M.model_id(m, best)
+        assert det["retained_models"][m]["sha256"] == registry["models"][m]["sha256"]
+        assert float(registry["models"][m]["C"]) == best
     route = M.select_route_method(retained)
     assert det["route_classifier"]["method"] == route
+    assert det["route_classifier"]["base_model_id"] == registry["route_classifier"]["base_model_id"]
+    assert float(det["route_classifier"]["C"]) == float(det["selected_C"][route])
     assert scores.loc[scores["route_classifier"], "method"].tolist() == [route]
-    assert det["route_classifier"]["temperature"] is None  # Stage 3 not started
+    _check_temperature(determined)  # None before calibration; finite and > 0 afterwards
     assert det["category_order"] == ORDER
+
+
+@needs_processed
+@needs_stage2
+def test_selection_scores_file_and_decisions_are_consistent() -> None:
+    scores = pd.read_csv(RESULTS / T.SELECTION_SCORES_FILE)
+    registry = T.load_registry(MODELS)
+    _assert_stage2_consistent(D.load_config(CONFIG)["determined"], scores, registry)
+    for m in ("tfidf", "minilm"):  # saved classifier files are unchanged since Stage 2
+        assert _sha(MODELS / T.ARTIFACT_FILES[m]) == registry["models"][m]["sha256"]
     base = pd.read_csv(RESULTS / T.BASELINE_SCORES_FILE)
     assert len(base) == 1 and base.loc[0, "n"] == 230 and base.loc[0, "n_clipped"] == 0
+
+
+@needs_stage2
+def test_stage2_checks_remain_valid_after_later_stages_populate_config() -> None:
+    """Simulate Stage 3 filling in a temperature (in memory only): the Stage 2
+    consistency checks still pass and the Stage 2-owned view is unchanged."""
+    det = D.load_config(CONFIG)["determined"]
+    later = _simulate_downstream(det, temperature=1.7)
+    _assert_stage2_consistent(later, pd.read_csv(RESULTS / T.SELECTION_SCORES_FILE), T.load_registry(MODELS))
+    assert _stage2_view(later["classification"]) == _stage2_view(det["classification"])
+
+
+@pytest.mark.parametrize("temperature, ok", [
+    (None, True), (1.0, True), (0.37, True), (12, True),
+    (0.0, False), (-1.0, False), (float("nan"), False), (float("inf"), False), (True, False), ("1.5", False),
+])
+def test_temperature_validation(temperature, ok) -> None:
+    det = {"classification": {"route_classifier": {"temperature": temperature}}}
+    if ok:
+        _check_temperature(det)
+    else:
+        with pytest.raises(AssertionError):
+            _check_temperature(det)
+    with pytest.raises(AssertionError):  # recorded twice with different values
+        _check_temperature({"classification": {"route_classifier": {"temperature": 1.2}}, "calibration": {"temperature": 1.3}})
 
 
 @needs_processed
@@ -460,3 +552,102 @@ def test_stage2_sources_have_no_absolute_paths() -> None:
     for mod in (M, T):
         src = Path(mod.__file__).read_text(encoding="utf-8")
         assert "/Users/" not in src and "C:\\" not in src
+
+
+# ===================================================================== overwrite protection (DEC-34)
+def _protected_root(tmp_path: Path, determined: dict | None) -> Path:
+    """Temporary project with copies of the canonical Stage 2 artifacts and a config
+    whose ``determined`` section is replaced (simulated values only)."""
+    root = tmp_path / "proj"
+    (root / "models").mkdir(parents=True)
+    (root / "results").mkdir()
+    (root / "config.json").write_bytes(CONFIG.read_bytes())
+    if determined is not None:
+        T.write_determined(root / "config.json", determined)
+    for name in (*T.ARTIFACT_FILES.values(), T.REGISTRY_FILE):
+        (root / "models" / name).write_bytes((MODELS / name).read_bytes())
+    for name in (T.SELECTION_SCORES_FILE, T.BASELINE_SCORES_FILE):
+        (root / "results" / name).write_bytes((RESULTS / name).read_bytes())
+    return root
+
+
+def _snapshot(*dirs: Path) -> dict:
+    return {p: (p.read_bytes(), p.stat().st_mtime_ns) for d in dirs for p in sorted(Path(d).rglob("*")) if p.is_file()}
+
+
+def _later(kind: str) -> dict:
+    det = D.load_config(CONFIG)["determined"]
+    if kind == "calibration":
+        return _simulate_downstream(det)
+    if kind == "temperature_only":
+        det = json.loads(json.dumps(det))
+        det["classification"]["route_classifier"]["temperature"] = 1.4
+        return det
+    if kind == "clustering":
+        return {**det, "clustering": {"_note": "simulated", "method": "kmeans", "k": 12}}
+    if kind == "freeze":
+        return {**_simulate_downstream(det), T.FREEZE_KEY: {"_note": "simulated", "frozen_sha256": "0" * 64}}
+    raise ValueError(kind)
+
+
+@needs_stage2
+@pytest.mark.parametrize("kind", ["calibration", "temperature_only", "clustering", "freeze"])
+def test_stage2_refuses_to_overwrite_canonical_artifacts_after_downstream(tmp_path, kind) -> None:
+    root = _protected_root(tmp_path, _later(kind))
+    before = _snapshot(root)
+    match = "G-FREEZE" if kind == "freeze" else "downstream decisions"
+    for kwargs in ({}, {"update_config": False},                                    # canonical dirs
+                   {"models_dir": root / "models", "results_dir": tmp_path / "elsewhere", "update_config": False}):
+        with pytest.raises(T.OverwriteError, match=match):
+            T.run_stage2(root / "config.json", root=root, verbose=False, **kwargs)
+    assert _snapshot(root) == before  # nothing written, nothing created
+    assert not (tmp_path / "elsewhere").exists()
+
+
+@needs_stage2
+def test_frozen_config_cannot_be_rewritten(tmp_path) -> None:
+    root = _protected_root(tmp_path, _later("freeze"))
+    before = (root / "config.json").read_bytes()
+    with pytest.raises(T.OverwriteError, match="G-FREEZE"):
+        T.write_determined(root / "config.json", {"_note": "attempted change"})
+    assert (root / "config.json").read_bytes() == before
+
+
+@needs_stage2
+def test_update_config_requires_canonical_output_dirs(tmp_path) -> None:
+    root = _protected_root(tmp_path, None)  # no downstream decisions
+    before = _snapshot(root)
+    with pytest.raises(T.OverwriteError, match="canonical"):
+        T.run_stage2(root / "config.json", root=root, models_dir=tmp_path / "m", results_dir=tmp_path / "r",
+                     update_config=True, verbose=False)
+    assert _snapshot(root) == before and not (tmp_path / "m").exists()
+
+
+@needs_stage2
+def test_real_repository_artifacts_protected_from_runs_with_another_root(tmp_path, monkeypatch) -> None:
+    """A run whose own config is clean must still not write the repository's canonical
+    models/results once the repository config has downstream decisions."""
+    fake_repo = _protected_root(tmp_path / "repo", _later("calibration"))
+    monkeypatch.setattr(T, "REPO_ROOT", fake_repo)
+    other = _protected_root(tmp_path / "other", None)
+    before = _snapshot(fake_repo, other)
+    with pytest.raises(T.OverwriteError, match="downstream decisions"):
+        T.run_stage2(other / "config.json", root=other, models_dir=fake_repo / "models",
+                     results_dir=tmp_path / "r", update_config=False, verbose=False)
+    assert _snapshot(fake_repo, other) == before
+
+
+def test_check_allows_isolated_reproducibility_runs(tmp_path) -> None:
+    """Separate output directories + update_config=False are allowed even after G-FREEZE."""
+    cfg = D.load_config(CONFIG)
+    cfg["determined"] = _later("freeze") if STAGE2_PRESENT else {T.FREEZE_KEY: {}}
+    T.check_stage2_writable(tmp_path / "config.json", cfg, tmp_path, tmp_path / "out" / "models",
+                            tmp_path / "out" / "results", update_config=False)
+    assert not (tmp_path / "out").exists()
+
+
+def test_downstream_decisions_detection() -> None:
+    assert T.downstream_decisions({"_note": "", "classification": {"route_classifier": {"temperature": None}}}) == []
+    assert T.downstream_decisions({"classification": {"route_classifier": {"temperature": 1.2}}}) == [
+        "classification.route_classifier.temperature"]
+    assert T.downstream_decisions({"classification": {}, "review_rule": {}, "freeze": {}}) == ["freeze", "review_rule"]

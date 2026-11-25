@@ -15,10 +15,10 @@ Required by the project specification (PDF p.23, SPEC.md SW-08..SW-10).
 |---|---|---|---|
 | Design | 2 | 2 | #1, #2 |
 | Implementation | 2 | 3 | #3, #5, #7 |
-| Checking / debugging | 2 | 3 | #4, #6, #8 |
-| Corrected or rejected suggestion | ≥ 2 | 2 | #2 (student corrections to the AI-written spec), #6 (student corrections to AI-written tests) |
+| Checking / debugging | 2 | 4 | #4, #6, #8, #9 |
+| Corrected or rejected suggestion | ≥ 2 | 3 | #2 (student corrections to the AI-written spec), #6 (student corrections to AI-written tests), #9 (student corrections to the AI's Stage 2 test and missing overwrite safeguard) |
 
-_Tracker verified against the entries on 2026-11-25. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6 and #8 are **not** counted. Only #2 and #6, both student corrections of AI output, are counted._
+_Tracker verified against the entries on 2026-11-25. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6 and #8 are **not** counted. Only #2, #6 and #9, all student corrections of AI output, are counted._
 
 ## Roles and review record
 
@@ -26,7 +26,7 @@ _Tracker verified against the entries on 2026-11-25. Process or tooling preferen
 |---|---|---|
 | Decisions and approvals | Student | Approved each stage, chose the category set, specified the corrections in #2 and #6, and performed all git commits and pushes |
 | Generated work | Claude Code (Claude Opus 5.5) | Specification and docs, `data.py`, checks, data outputs, and the verification runs recorded below |
-| Independent review | ChatGPT, via the GitHub repository (arranged by the student) | Reported by the student: reviewed Stages 0, 1A, 1B and the pre-Stage-2 cleanup, including checking all 1,530 development messages against the original BANKING77 `train.csv`; the student then approved and committed. **The review's prompts and responses are not recorded here.** If the student wants it to count as a logged interaction, it should be added as its own entry with real prompt/response excerpts. |
+| Independent review | ChatGPT, via the GitHub repository (arranged by the student) | Reported by the student: reviewed Stage 2 (classification results and model selection) before approving it, and earlier reviewed Stages 0, 1A, 1B and the pre-Stage-2 cleanup, including checking all 1,530 development messages against the original BANKING77 `train.csv`; the student then approved and committed. **The review's prompts and responses are not recorded here.** If the student wants it to count as a logged interaction, it should be added as its own entry with real prompt/response excerpts. |
 
 | Approval | Evidence |
 |---|---|
@@ -34,7 +34,8 @@ _Tracker verified against the entries on 2026-11-25. Process or tooling preferen
 | Stage 1A approved, categories chosen | Student: "Stage 1A is approved. I approve the recommended 'Card services desk' category set of 12 categories without substitutions." |
 | Stage 1B approved | Student: completed, independently reviewed, approved, committed and pushed. Commit `a1a2c03` |
 | Pre-Stage-2 cleanup approved | Student: same statement. Commit `cd7a48c` |
-| Stage 2 started | Student: "I approve starting Stage 2 — Classification Models." (also approved DEC-08). Stage 2 result: **pending review** |
+| Stage 2 started | Student: "I approve starting Stage 2 — Classification Models." (also approved DEC-08) |
+| Stage 2 approved | Student: "Stage 2 classification results and model selection are approved following an independent ChatGPT review of the GitHub repository." Commit `3e01aa4` |
 
 ---
 
@@ -276,3 +277,37 @@ Also measured: encoding messages one at a time instead of in a batch changes Min
 
 ### Files
 `models.py` (`embedding_features`, `TfidfClassifier.__getstate__`), `train_evaluate.py`, `checks/test_models.py`.
+
+---
+
+## Interaction #9 — Checking/debugging: pre-Stage-3 cleanup (stage-independent temperature checks, overwrite protection)
+
+- **Date:** 2026-11-25
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Checking / debugging
+- **Corrected / rejected suggestion:** **Yes.** After the independent review, the student identified two weaknesses in the AI's Stage 2 work: a test that encoded a temporary stage state as permanent, and a missing safeguard.
+
+### Prompt (excerpt)
+> The current test_selection_scores_file_and_decisions_are_consistent test requires the Route classifier's temperature to be None. This is correct for Stage 2 but will fail after Stage 3. … Currently, rerunning Stage 2 can overwrite saved models and classification settings after calibration or subsequent stages have been completed. Add safeguards so that: Stage 2 cannot overwrite canonical model artifacts once downstream decisions have been determined. After G-FREEZE, frozen models and configuration cannot be overwritten. Reproducibility runs remain possible in isolated temporary directories … Rejected overwrite attempts fail before modifying any files.
+
+### AI output that was corrected
+| Original (AI, Stage 2) | Problem (student) | Correction |
+|---|---|---|
+| `assert det["route_classifier"]["temperature"] is None` | Would fail as soon as Stage 3 records T | `_check_temperature`: `None` allowed before calibration; afterwards a finite real number > 0, consistent wherever recorded. `_assert_stage2_consistent` checks that calibration leaves the selected classifier, artifact hashes (coefficients), selected C and the six selection scores unchanged. The reproducibility comparison uses `_stage2_view` |
+| `run_stage2` always overwrote `models/`, `results/` and `config.json` `determined.classification` | A rerun after Stage 3/4 or G-FREEZE would silently replace the models later decisions depend on | `check_stage2_writable` (DEC-34) raises `OverwriteError` before any read or write. `write_determined` refuses changes after `freeze`. Isolated runs (separate folders, `update_config=False`) are still allowed |
+
+### AI issue caught during verification
+The new check `test_real_repository_artifacts_protected_from_runs_with_another_root` failed on its first run with `FileNotFoundError` instead of `OverwriteError`. The guard called `data.repo_path(...)` without a root, so it used the root bound when `data.py` was defined, not `train_evaluate.REPO_ROOT`. In production both are the same folder, but the check depended on that coincidence. The guard now passes `REPO_ROOT` explicitly. This was the AI's own fix and is not counted as a student correction.
+
+### Decision
+The student specified both changes (prompt above). Scope was limited to them: no retraining, and no Stage 3 work.
+
+### Executed verification (actual output)
+- Before: 89 passed; SHA-256 of 21 artifacts recorded.
+- After: `pytest checks -q` → 109 passed; `pip check` → no broken requirements; all 21 artifact hashes identical (`diff` empty).
+- Mutation check: with the guard call replaced by `pass`, "6 failed" among the overwrite-protection tests. The file was restored (`cmp` identical) and the suite rerun.
+- Crash recovery: after a crash of the previous AI session, a new session inspected `git status`/`git diff` before changing anything. All cleanup changes had survived complete (8 files, +364/−44; both code files compile; no partial edits or stray files). No code or artifact needed redoing. Re-verified in the new session: `pytest checks -q` → 109 passed (twice); `pip check` clean; guard mutation check → 6 failed, then restored (`cmp` identical); all 20 Stage 1/Stage 2 artifacts and `config.json` byte-identical to the approved committed versions at `3e01aa4` (`git show HEAD:<file>` vs working tree).
+
+### Files
+`train_evaluate.py` (`OverwriteError`, `STAGE2_OWNED_KEYS`, `FREEZE_KEY`, `downstream_decisions`, `check_stage2_writable`, guard in `write_determined`), `checks/test_models.py`, `SPEC.md` (DEC-34), `PROJECT_STATUS.md`, `docs/HANDOFF.md`, `ROADMAP.md`, `README.md`, `ai_log.md`.
+

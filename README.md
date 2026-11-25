@@ -4,7 +4,7 @@ A Python/Streamlit application that classifies banking customer enquiries into 1
 
 Final project for **Foundations of Data Science — Final Project, Option A ("Customer-Enquiry Routing App")**.
 
-> **Status (2026-11-25):** Stages 0 and 1 are complete, reviewed and approved. **Stage 2 (classification models) is implemented and verified, and awaits the student's review.** The three classifiers are trained on the fit subset, and C and the Route classifier were chosen on the selection subset. No calibration, clustering, test evaluation, application screens or LLM agent exist yet. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/HANDOFF.md](docs/HANDOFF.md).
+> **Status (2026-11-25):** Stages 0 and 1 are complete, reviewed and approved. **Stage 2 (classification models) is complete and approved.** The three classifiers are trained on the fit subset, and C and the Route classifier were chosen on the selection subset. No calibration, clustering, test evaluation, application screens or LLM agent exist yet. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## Implemented vs planned
 
@@ -15,7 +15,8 @@ Final project for **Foundations of Data Science — Final Project, Option A ("Cu
 | Frozen 12 categories (`data/intents.json`) and `config.json` inputs | Frozen official test evaluation (G-FREEZE) |
 | Duplicate/conflict handling and the grouped stratified 70/15/15 split (`data.py prepare`, `data/processed/`) | Streamlit app with five screens (Stage 5) |
 | Stage 2 classifiers (`models.py`, `train_evaluate.py --stage 2`): frequency baseline, TF-IDF + LR, frozen MiniLM + LR; six selection scores; saved models in `models/` | LLM analysis agent (Stage 6); agent tests, report, video (Stages 7–8) |
-| 89 automated checks (`checks/`) | |
+| Overwrite protection for canonical Stage 2 artifacts once later decisions exist or after G-FREEZE (DEC-34) | |
+| 109 automated checks (`checks/`) | |
 
 ## Purpose
 
@@ -117,7 +118,7 @@ python train_evaluate.py --config config.json             # every implemented st
 python -m pytest checks
 ```
 
-Stage 2 reads only `data/processed/fit.csv` and `selection.csv`. It writes `models/` (baseline, retained TF-IDF and MiniLM models, `model_registry.json`), `results/selection_scores.csv` and `results/baseline_selection_score.csv`, and fills `config.json` `determined.classification`. The first run downloads the pinned encoder (about 90 MB) into the Hugging Face cache. On the reference machine a run takes about 5 s and reproduces the saved files byte-identically.
+Stage 2 reads only `data/processed/fit.csv` and `selection.csv`. It writes `models/` (baseline, retained TF-IDF and MiniLM models, `model_registry.json`), `results/selection_scores.csv` and `results/baseline_selection_score.csv`, and fills `config.json` `determined.classification`. The first run downloads the pinned encoder (about 90 MB) into the Hugging Face cache. On the reference machine a run takes about 5 s and reproduces the saved files byte-identically. Once later-stage decisions exist in `config.json` `determined` (or after G-FREEZE), writing the canonical `models/`, `results/` or `config.json` is refused. Reproducibility runs must then use separate output directories without updating the config: `python -c "import train_evaluate as T; T.run_stage2('config.json', models_dir='/tmp/s2/models', results_dir='/tmp/s2/results', update_config=False)"`.
 
 **Stage 2 results (selection subset, n = 230; mean log-loss, natural log):** baseline 2.4621. TF-IDF: C=0.1 1.9972, C=1 0.8943, **C=10 0.4117**. MiniLM: C=0.1 1.3384, C=1 0.4734, **C=10 0.2308**. **Route classifier: MiniLM + LR, C = 10.** Full-precision values: [results/selection_scores.csv](results/selection_scores.csv).
 

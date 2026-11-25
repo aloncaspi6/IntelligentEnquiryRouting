@@ -1,6 +1,6 @@
 # HANDOFF — Intelligent Enquiry Routing
 
-_Snapshot: 2026-11-25, end of the Stage 2 session. Repository HEAD `79f753a` (= `origin/main`). Stage 2 changes are uncommitted and await the student's review._
+_Snapshot: 2026-11-25, after the pre-Stage-3 cleanup. Repository HEAD `3e01aa4` ("stage 2"). Stage 2 is approved and committed. The cleanup changes are uncommitted and await the student's review. They survived a crash of the previous AI session intact and were re-verified (109 passed; artifacts identical to `3e01aa4`; see PROJECT_STATUS.md)._
 
 ## 1. Purpose and architecture
 Academic project: Foundations of Data Science, Final Project Option A, "Customer-Enquiry Routing App". The goal is a Streamlit app for a bank's support manager that:
@@ -30,9 +30,9 @@ Existing so far: `data.py`, `models.py`, `train_evaluate.py` (Stage 2 only) and 
 | Stage 0: environment, docs, checks (approved, committed) | **No temperature calibration, review threshold or evaluation outputs** (Stage 3) |
 | Stage 1A/1B: pinned download, exploration, frozen categories, grouped stratified split (approved, committed) | **No PCA or clustering** (Stage 4) |
 | Pre-Stage-2 test cleanup (approved, committed) | **No official test preparation or evaluation.** `test.csv` was checked only for structure and total row count |
-| **Stage 2: classifiers and selection (implemented, verified, pending the student's review, uncommitted)** | No `app.py`, `tools.py`, `agent.py`, `llm_client.py`, prompts or agent tests |
+| **Stage 2: classifiers and selection (approved after an independent ChatGPT review; committed `3e01aa4`)**; pre-Stage-3 cleanup (stage-independent temperature checks, overwrite protection DEC-34; uncommitted, pending review) | No `app.py`, `tools.py`, `agent.py`, `llm_client.py`, prompts or agent tests |
 
-Review: the student approved every stage up to the handoff. The student reports an independent ChatGPT review through GitHub, including checking all 1,530 development messages against the original `train.csv` (see `ai_log.md`, "Roles and review record"). Stage 2 has not been reviewed yet.
+Review: the student approved every stage up to the handoff. The student reports an independent ChatGPT review through GitHub, including checking all 1,530 development messages against the original `train.csv` (see `ai_log.md`, "Roles and review record"). Stage 2 was approved by the student after an independent ChatGPT review of the GitHub repository (reported by the student; the review's prompts and findings are not stored here).
 
 ### Stage 2 outcome (selection subset, n = 230; mean log-loss)
 | Model | C=0.1 | C=1 | C=10 |
@@ -69,7 +69,7 @@ python -m pip install -r requirements.txt
 python data.py download                                    # raw files -> data/raw/ (git-ignored), checksums verified
 python data.py prepare --config config.json                # data/processed/ reproduced byte-identically
 python train_evaluate.py --config config.json --stage 2    # Stage 2 models/results (byte-identical on the reference platform)
-python -m pytest checks                                    # 89 checks pass
+python -m pytest checks                                    # 109 checks pass
 ```
 Bit-identical reproduction needs the pinned versions (Python 3.11, numpy 2.4.6, pandas 3.1.1). Verified on macOS arm64; Linux/Windows commands are untested.
 
@@ -95,7 +95,7 @@ Bit-identical reproduction needs the pinned versions (Python 3.11, numpy 2.4.6, 
 | `checks/` | `test_environment.py`, `test_data.py`, `test_split.py`, `test_models.py`, `conftest.py` |
 
 ## 6. Testing status
-- 89 checks pass and `pip check` is clean (Stage 2 verification, 2026-11-25).
+- 109 checks pass and `pip check` is clean (pre-Stage-3 cleanup verification, 2026-11-25).
 - Coverage:
   - environment: Python 3.11, any venv, pins
   - download integrity and tamper rejection
@@ -111,6 +111,7 @@ Bit-identical reproduction needs the pinned versions (Python 3.11, numpy 2.4.6, 
 - Some label ambiguity exists in the recorded data.
 - The environment check rejects non-venv interpreters.
 - Python.org macOS builds need certifi for HTTPS (already handled).
+- **Overwrite protection (DEC-34):** once `config.json` `determined` holds any non-Stage-2 key, a non-null Route temperature, or `freeze`, `run_stage2` refuses to write the canonical `models/`, `results/` or `config.json`, before touching anything. Reproducibility runs use separate output folders with `update_config=False`. **Stage 3 must record its decisions in `determined`** (e.g. a `calibration` key and/or `classification.route_classifier.temperature`), and G-FREEZE must use the key `freeze`. Temperature checks accept `None` before calibration and require a finite value > 0 afterwards.
 - Stage 2: selected C at the top of the grid for both methods; encoder loading contacts the Hugging Face Hub even when cached; MiniLM embeddings vary by about 1e-7 with batch composition (DEC-33).
 - Open decisions: SPEC §24a (proposed DEC-09..13; AMB-06/07/10/11/19; agent AMBs; LLM provider).
 
@@ -123,9 +124,9 @@ Bit-identical reproduction needs the pinned versions (Python 3.11, numpy 2.4.6, 
 - **Undefined statistics** stay undefined, never 0 (DEC-25).
 
 ## 9. Next steps: Stage 3 (not started; needs the student's explicit approval)
-1. The student reviews and commits Stage 2.
+1. The student reviews and commits the pre-Stage-3 cleanup.
 2. Confirm the proposed DEC-09 (P/R/F1 zero division), DEC-10 bounds, DEC-11 (inclusive comparisons) and DEC-12 (`row_type`).
-3. Load the Route classifier with `train_evaluate.load_model(models_dir, "minilm", order)`. Compute calibration logits with coefficients fixed, fit T over `u = log T`, and check convergence and boundaries (DEC-10). Save T in `determined`.
+3. Load the Route classifier with `train_evaluate.load_model(models_dir, "minilm", order)`. Compute calibration logits with coefficients fixed, fit T over `u = log T`, and check convergence and boundaries (DEC-10). Save T in `determined` without modifying the Stage 2 entries (`_stage2_view` must stay unchanged; the checks enforce this).
 4. Choose the review threshold on calibration (RULE-*), including review-every-enquiry.
 5. Evaluate the four models on fit, selection and calibration only; write `metrics.csv`, `predictions.csv` and `calibration.csv` (DEC-25: undefined ≠ 0).
 6. **Do not** open or score the official test set; G-FREEZE comes after Stage 4.

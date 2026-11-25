@@ -4,7 +4,8 @@ _Last updated: 2026-11-25 (end of Stage 2 session)_
 
 ## Current stage
 - **Stages 0 and 1 (1A + 1B), the pre-Stage-2 test cleanup and the handoff: completed, reviewed, approved and committed.**
-- **Stage 2 — Classification Models: implemented and verified on 2026-11-25. Awaiting the student's review and approval. Not committed** (the student handles git).
+- **Stage 2 — Classification Models: completed and approved** by the student after an independent ChatGPT review of the GitHub repository; committed by the student as `3e01aa4`.
+- **Pre-Stage-3 cleanup (2026-11-25): done and verified; uncommitted, awaiting the student's review.** It made the temperature checks stage-independent and added overwrite protection (DEC-34). No models were retrained and no artifact changed.
 - **Next stage: Stage 3 — Calibration and Evaluation. NOT started.** It requires explicit approval.
 - Not yet done:
   - no temperature calibration or review threshold
@@ -17,9 +18,9 @@ _Last updated: 2026-11-25 (end of Stage 2 session)_
 
 ## Repository status
 - Remote: `origin` = `https://github.com/aloncaspi6/IntelligentEnquiryRouting.git` (private).
-- Branch `main`: HEAD = `79f753ae56892eb7f960dcaf9aaf73f83d0b0b62`, identical to `origin/main`. The working tree was clean at the start of Stage 2.
+- Branch `main`: HEAD = `3e01aa431766ee2bd1e8b720d5626f5e58f7fc43` ("stage 2"). The working tree was clean at the start of the pre-Stage-3 cleanup.
 - History: `2732133` (Stage 0), `a1a2c03` (Stage 1), `cd7a48c` (pre-Stage-2 test cleanup), `79f753a` (handoff documentation). All commits and pushes were made by the student.
-- Stage 2 changes are **uncommitted** (file list in "Stage 2 files" below).
+- History adds `3e01aa4` (Stage 2). Pre-Stage-3 cleanup changes are **uncommitted** (file list under "Pre-Stage-3 cleanup" below).
 - **Git rule:** the student performs all staging, commits and pushes manually. AI sessions must not run `git add`, `commit` or `push`.
 
 ## Review and approval record
@@ -29,7 +30,8 @@ _Last updated: 2026-11-25 (end of Stage 2 session)_
 | Stage 1A: download, training-only exploration, category proposal | Claude Code | Student approved; selected the recommended set without substitutions |
 | Stage 1B: frozen categories, config, grouped stratified split | Claude Code | Student approved |
 | Pre-Stage-2 test cleanup | Claude Code, from the student's correction list (ai_log #6) | Student approved |
-| Stage 2: classifiers and selection | Claude Code (ai_log #7, #8) | **Pending student review** |
+| Stage 2: classifiers and selection | Claude Code (ai_log #7, #8) | **Approved by the student** after an independent ChatGPT review of the GitHub repository (reported by the student; the review's prompts and findings are not stored here). Committed `3e01aa4` |
+| Pre-Stage-3 cleanup (temperature checks, overwrite protection) | Claude Code, from the student's two-item list (ai_log #9) | **Pending student review** |
 | Independent review of Stages 0, 1A, 1B and the cleanup | ChatGPT, via the GitHub repository (arranged by the student) | Reported by the student: the review included checking all 1,530 development messages against the original BANKING77 `train.csv`, and the work was approved. The review's prompts and findings are not stored in this repository. |
 
 ## Completed work
@@ -55,7 +57,7 @@ _Last updated: 2026-11-25 (end of Stage 2 session)_
 
   Stage 1 artifacts unchanged.
 
-- **Stage 2 (2026-11-25; pending review):**
+- **Stage 2 (2026-11-25; approved):**
   - `models.py`: frequency baseline, TF-IDF + LR, frozen MiniLM + LR, stable log-loss, DEC-07 selection rules, model IDs
   - `train_evaluate.py --config config.json --stage 2`: fit-only training, selection scoring, persistence, reload-parity self-check, `config.json` `determined.classification`
   - artifacts in `models/` and `results/`; `checks/test_models.py` (26 checks)
@@ -166,6 +168,7 @@ Student's rationale: a coherent banking support domain with enough training exam
 | DEC-22 | TF-IDF (1,2) + multinomial L2 LR; C grid only | Approved; implemented and verified against scikit-learn 1.9.1 |
 | DEC-32 | Stage 2 artifacts, model IDs, category alignment, encoder handling, data-access guard, deterministic pickling | Implemented (Stage 2) |
 | DEC-33 | Stage 2 reproducibility tolerances; MiniLM batch-composition effect | Implemented (Stage 2) |
+| DEC-34 | Overwrite protection for canonical Stage 2 artifacts/config after downstream decisions or G-FREEZE | Implemented (pre-Stage-3 cleanup) |
 | DEC-25, 26, 27 | Undefined ≠ 0; data-layer test rejection; portability | Approved |
 | DEC-28, 29, 31 | Pinned source + checksums; source IDs; Stage 1B output formats | Implemented |
 
@@ -181,6 +184,7 @@ Student's rationale: a coherent banking support domain with enough training exam
 - **Stage 2:** loading the encoder contacts the Hugging Face Hub even when the pinned revision is cached; it prints "unauthenticated requests" and needs network access. Offline use with a populated cache should work with `HF_HUB_OFFLINE=1`, but this has not been tested. Relevant to Route in Stage 5 (DEC-20: encoder weights are not committed).
 - **Stage 2:** MiniLM embeddings vary at the ~1e-7 level with batch composition (DEC-33). Exact bytes depend on platform and BLAS; checks use the documented tolerances.
 - **Stage 2:** `predictions.csv` and per-message selection predictions are not saved yet (Stage 3 deliverable).
+- **DEC-34 limits:** the protection is enforced inside `train_evaluate.py`. It does not stop manual edits, `joblib.dump` calls from other code, or git operations, and the files are not made read-only. It detects downstream state from `config.json` `determined`, so Stage 3/4/G-FREEZE must record their decisions there (any non-Stage-2 key counts) for the protection to apply. The `freeze` key name is fixed now; G-FREEZE must use it.
 - Open ambiguities: AMB-06, AMB-07, AMB-10, AMB-11, AMB-19 (later stages); AMB-12/13/14/18 (Stage 6); AMB-15 (provider). See SPEC.md §24a.
 
 ## Verification results
@@ -217,9 +221,38 @@ Student's rationale: a coherent banking support domain with enough training exam
 - **Leakage:** the check `test_stage2_never_opens_calibration_or_test` runs Stage 2 in an isolated root that contains only fit/selection data and spies on every `open`. Only allowed inputs and the Stage 2 outputs were opened; no calibration or test file was. A second check shows `load_subset` rejects `calibration`/`test` before opening anything.
 - **Not done:** a cross-platform (Linux/Windows) run.
 
-## Stage 2 files (uncommitted, for the student's review)
+## Stage 2 files (committed in `3e01aa4`)
 New: `models.py`, `train_evaluate.py`, `checks/test_models.py`, `models/baseline_freq.joblib`, `models/tfidf_lr.joblib`, `models/minilm_lr.joblib`, `models/model_registry.json`, `results/selection_scores.csv`, `results/baseline_selection_score.csv`.
 Modified: `config.json` (`determined` only), `SPEC.md`, `ROADMAP.md`, `PROJECT_STATUS.md`, `README.md`, `docs/HANDOFF.md`, `ai_log.md`.
+
+## Pre-Stage-3 cleanup (2026-11-25; uncommitted, awaiting review)
+**Scope:** the two issues the student listed. Nothing else.
+
+1. **Stage-independent temperature checks** (`checks/test_models.py`)
+   - The assertion `temperature is None` was removed. `_check_temperature` accepts `None` before calibration; once a temperature is recorded (in `classification.route_classifier.temperature` and/or a later `calibration.temperature`) it must be a finite real number > 0, the same value wherever it is recorded. Booleans and strings are rejected.
+   - `_assert_stage2_consistent` checks that later stages have not changed Stage 2:
+     - the six CSV scores equal the registry candidates exactly;
+     - the selected C values are re-derived from the scores;
+     - each retained model's ID and SHA-256 agree in `determined` and the registry, and those file hashes match the registry;
+     - the Route method, base model ID and C are consistent.
+   - The reproducibility comparison uses `_stage2_view`, which ignores only the Route entry's temperature fields. It stays valid after Stage 3 writes T.
+   - A test simulates a populated config in memory (T = 1.7 plus a `calibration` entry) and confirms the Stage 2 checks still pass.
+2. **Overwrite protection** (`train_evaluate.py`, DEC-34)
+   - `check_stage2_writable` runs before any data read or file write. It raises `OverwriteError` when the canonical `models/`, `results/` or `config.json` would be written while downstream decisions exist (non-Stage-2 keys, or a non-null Route temperature) or after G-FREEZE (`determined.freeze`). The repository's canonical folders are also protected from runs that use another root.
+   - `update_config=True` requires the canonical output folders. `write_determined` refuses any change once `freeze` exists.
+   - Isolated reproducibility runs (separate output folders, `update_config=False`) remain allowed, even after G-FREEZE. The real config currently has no downstream decision, so a Stage 2 rerun is still permitted today.
+   - The reproducibility fixture now runs Stage 2 in a temporary root whose config simulates later-stage decisions, writes to separate output folders, and checks that this config is unchanged and the outputs are byte-identical to the canonical artifacts.
+
+**Verification:**
+- Before: `git status` clean at `3e01aa4`; 89 passed. SHA-256 recorded for `data/processed/*`, `data/intents.json`, `data/raw_manifest.json`, `results/stage1a/*`, `models/*`, `results/*.csv` and `config.json`.
+- After: **`pytest checks -q` → 109 passed** (89 existing, with 2 rewritten, plus 20 new cases: 10 temperature-validation cases, 1 populated-config simulation, 4 overwrite-refusal cases (simulated calibration, temperature only, clustering, freeze), and one check each for frozen config, `update_config` with non-canonical folders, repository folders protected from another root, isolated runs allowed, and downstream detection). `pip check`: no broken requirements.
+- All 21 recorded artifact hashes are identical before and after. No model was retrained, and `models/`, `results/` and `config.json` are untouched.
+- Mutation check: with the `check_stage2_writable` call temporarily replaced by `pass`, all 6 overwrite-protection tests failed. The file was restored byte-identically (`cmp`) and the suite rerun (109 passed).
+- One defect was found during verification: inside the repository check, `data.repo_path` resolved against its definition-time default root instead of `train_evaluate.REPO_ROOT`. It now passes the root explicitly.
+
+- **Crash recovery (2026-11-25):** after a crash of the previous AI session, a new session inspected `git status`/`git diff` before changing anything. All cleanup changes had survived complete (8 files, +364/−44; both code files compile; no partial edits or stray files). No code or artifact needed redoing. Re-verified in the new session: `pytest checks -q` → 109 passed (twice); `pip check` clean; guard mutation check → 6 failed, then restored (`cmp` identical); all 20 Stage 1/Stage 2 artifacts and `config.json` byte-identical to the approved committed versions at `3e01aa4` (`git show HEAD:<file>` vs working tree).
+
+**Files:** modified `train_evaluate.py`, `checks/test_models.py`, `SPEC.md` (DEC-34), `ROADMAP.md`, `README.md`, `PROJECT_STATUS.md`, `docs/HANDOFF.md`, `ai_log.md`.
 
 ## Next steps (Stage 3 — not started; needs approval)
 1. Confirm DEC-09, DEC-10 bounds, DEC-11 and DEC-12.

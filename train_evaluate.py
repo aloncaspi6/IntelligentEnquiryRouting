@@ -56,6 +56,18 @@ class AccessError(RuntimeError):
     """Raised before opening a subset the current stage is not allowed to read."""
 
 
+class OverwriteError(RuntimeError):
+    """Raised, before any file is written, when a run would overwrite canonical
+    artifacts or settings that downstream stages (or G-FREEZE) depend on (DEC-34)."""
+
+
+# Keys of config.json ``determined`` owned by Stage 2. Any other key (e.g. Stage 3
+# calibration / review rule, Stage 4 clustering) is a downstream decision.
+STAGE2_OWNED_KEYS = frozenset({"_note", "classification"})
+# Key written by the G-FREEZE step (frozen hash); after it exists nothing may change.
+FREEZE_KEY = "freeze"
+
+
 # --------------------------------------------------------------------------- helpers
 def _sha256_file(path: Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
@@ -113,6 +125,8 @@ def write_determined(config_path: Path, determined: dict) -> None:
     """Replace only the top-level ``determined`` value. The ``inputs`` text is kept
     byte-for-byte; the result is checked to leave ``inputs`` unchanged."""
     text = config_path.read_text(encoding="utf-8")
+    if FREEZE_KEY in json.loads(text).get("determined", {}):
+        raise OverwriteError("config.json is frozen (G-FREEZE recorded); 'determined' cannot be rewritten")
     marker = '\n  "determined":'
     if text.count(marker) != 1:
         raise D.DataIntegrityError("could not locate the top-level 'determined' key in config.json")
@@ -123,6 +137,51 @@ def write_determined(config_path: Path, determined: dict) -> None:
     if new["inputs"] != old["inputs"] or set(new) != set(old):
         raise D.DataIntegrityError("updating 'determined' would change other config sections")
     config_path.write_text(new_text, encoding="utf-8", newline="\n")
+
+
+def downstream_decisions(determined: dict) -> list[str]:
+    """Names of determined decisions that depend on the Stage 2 classifiers."""
+    found = sorted(k for k in determined if k not in STAGE2_OWNED_KEYS)
+    route = determined.get("classification", {}).get("route_classifier", {})
+    if route.get("temperature") is not None:
+        found.append("classification.route_classifier.temperature")
+    return found
+
+
+def check_stage2_writable(config_path: Path, cfg: dict, root: Path, models_dir: Path, results_dir: Path,
+                          update_config: bool) -> None:
+    """DEC-34. Refuse a Stage 2 run that would write canonical artifacts or settings
+    once downstream decisions exist or G-FREEZE is recorded. Runs whose outputs go to
+    other directories with ``update_config=False`` (reproducibility checks) are
+    always allowed. Called before any data is read or any file is written."""
+    models_dir, results_dir = Path(models_dir).resolve(), Path(results_dir).resolve()
+    to_check: list[tuple[str, dict]] = []
+    # (1) the canonical locations of the config being used
+    paths = cfg["inputs"]["paths"]
+    canon = {D.repo_path(paths["models_dir"], root).resolve(), D.repo_path(paths["results_dir"], root).resolve()}
+    if update_config and {models_dir, results_dir} != canon:
+        raise OverwriteError("update_config=True requires the canonical models/results directories of this config")
+    if update_config or models_dir in canon or results_dir in canon:
+        to_check.append((str(config_path), cfg))
+    # (2) the real repository's canonical models/results, whatever root was given
+    repo_config = REPO_ROOT / "config.json"
+    if repo_config.exists() and Path(config_path).resolve() != repo_config.resolve():
+        repo_cfg = D.load_config(repo_config)
+        rp = repo_cfg["inputs"]["paths"]
+        repo_canon = {D.repo_path(rp["models_dir"], REPO_ROOT).resolve(),
+                      D.repo_path(rp["results_dir"], REPO_ROOT).resolve()}
+        if models_dir in repo_canon or results_dir in repo_canon:
+            to_check.append((str(repo_config), repo_cfg))
+    for name, c in to_check:
+        det = c["determined"]
+        if FREEZE_KEY in det:
+            raise OverwriteError(f"{name}: G-FREEZE is recorded; frozen models and configuration cannot be overwritten. "
+                                 "Use separate output directories with update_config=False for a reproducibility run.")
+        down = downstream_decisions(det)
+        if down:
+            raise OverwriteError(f"{name}: downstream decisions {down} depend on the saved Stage 2 classifiers; "
+                                 "refusing to overwrite canonical Stage 2 artifacts. Use separate output "
+                                 "directories with update_config=False for a reproducibility run.")
 
 
 def load_registry(models_dir: Path) -> dict:
@@ -158,6 +217,10 @@ def run_stage2(
     cfg = D.load_config(config_path)
     inputs = cfg["inputs"]
     paths = inputs["paths"]
+    models_dir = Path(models_dir) if models_dir else D.repo_path(paths["models_dir"], root)
+    results_dir = Path(results_dir) if results_dir else D.repo_path(paths["results_dir"], root)
+    check_stage2_writable(config_path, cfg, root, models_dir, results_dir, update_config)  # before any read/write
+
     intents = D.load_intents(D.repo_path(paths["intents"], root))
     order = list(intents["category_order"])
     if order != inputs["category_order"]:
@@ -167,8 +230,6 @@ def run_stage2(
     c_grid = list(clf_in["c_grid"])
 
     processed_dir = D.repo_path(paths["processed_dir"], root)
-    models_dir = Path(models_dir) if models_dir else D.repo_path(paths["models_dir"], root)
-    results_dir = Path(results_dir) if results_dir else D.repo_path(paths["results_dir"], root)
     manifest = json.loads((processed_dir / "split_manifest.json").read_text(encoding="utf-8"))
 
     fit = load_subset(processed_dir, "fit", STAGE2_SUBSETS, manifest, root)

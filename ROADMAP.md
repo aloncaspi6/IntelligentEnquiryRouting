@@ -1,6 +1,6 @@
 # ROADMAP.md — Intelligent Enquiry Routing
 
-**Progress (2026-11-25):** Stage 0 ✅ · Stage 1 (1A + 1B) ✅ · pre-Stage-2 test cleanup ✅ (reviewed, approved, committed). **Stage 2 ✅ implemented and verified; awaiting the student's review and approval (uncommitted).** Next: Stage 3, not started; needs explicit approval.
+**Progress (2026-11-25):** Stage 0 ✅ · Stage 1 (1A + 1B) ✅ · pre-Stage-2 test cleanup ✅ (reviewed, approved, committed). **Stage 2 ✅ approved** (after an independent ChatGPT review; committed `3e01aa4`). Pre-Stage-3 cleanup (stage-independent temperature checks, overwrite protection DEC-34): done, uncommitted, awaiting review. Next: Stage 3, not started; needs explicit approval.
 
 Requirement IDs refer to [SPEC.md](SPEC.md). Each stage starts only after the previous stage's completion criteria are met **and the user has approved the next stage**. Every stage ends by updating `PROJECT_STATUS.md`, `SPEC.md` (new `DEC-*` / resolved `AMB-*`), `README.md` and `ai_log.md` where relevant.
 
@@ -62,7 +62,7 @@ Stage 1 is split into two approval steps.
 - **Tests (checks/):** downloaded row counts (10,003 / 3,080; 77 categories) or explicit discrepancy; exactly 12 categories incl. `card_arrival`; no duplicate group spans two subsets; conflicting groups excluded; every category in every subset; per-category proportions ≈ 70/15/15; split reproducible with seed 42 (run twice → identical); no test rows in development subsets; IDs unique and traceable to original rows; category order identical everywhere.
 - **Completion criteria:** category list approved and frozen (recorded with date in STATUS) **before any model sees data**; development counts recorded in STATUS; checks pass. (Test-side counts move to G-FREEZE per DEC-30.)
 
-## Stage 2 — Classification Models — ✅ implemented and verified 2026-11-25 (awaiting student review)
+## Stage 2 — Classification Models — ✅ completed and approved 2026-11-25
 
 - **Delivered:** `models.py`, `train_evaluate.py` (`python train_evaluate.py --config config.json --stage 2`), `models/{baseline_freq,tfidf_lr,minilm_lr}.joblib`, `models/model_registry.json`, `results/selection_scores.csv`, `results/baseline_selection_score.csv`, `config.json` `determined.classification`, `checks/test_models.py` (26 checks).
 - **Result:** selected C = 10 for both TF-IDF (selection log-loss 0.4117) and MiniLM (0.2308); **Route classifier = MiniLM + LR, C = 10** (`minilm_lr_C10`). Baseline selection log-loss 2.4621. Read only fit and selection; no calibration or test data opened. Details in PROJECT_STATUS.md.
