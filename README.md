@@ -4,19 +4,20 @@ A Python/Streamlit application that classifies banking customer enquiries into 1
 
 Final project for **Foundations of Data Science — Final Project, Option A ("Customer-Enquiry Routing App")**.
 
-> **Status (2026-11-25):** Stages 0, 1 and 2 and the pre-Stage-3 cleanup (overwrite protection, DEC-34) are complete, independently reviewed, approved and committed (latest commit `76e0547`). **Stage 3 (calibration and evaluation) is next and has not started.** The three classifiers are trained on the fit subset, and C and the Route classifier were chosen on the selection subset. No calibration, clustering, test evaluation, application screens or LLM agent exist yet. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/HANDOFF.md](docs/HANDOFF.md).
+> **Status (2026-11-26):** Stages 0, 1 and 2 and the pre-Stage-3 cleanup are complete, independently reviewed, approved and committed (latest commit `577f087`). **Stage 3 (temperature scaling, review threshold, development-subset evaluation) is implemented and approved in principle by the student (final audit done; not yet committed).** The three classifiers are trained on the fit subset; C and the Route classifier were chosen on selection; T and the review threshold were fitted on calibration. **No clustering, official test evaluation, application screens or LLM agent exist yet** (Stage 4 and the G-FREEZE gate have not started). See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## Implemented vs planned
 
 | Implemented and tested | Planned (not implemented) |
 |---|---|
-| Reproducible, checksum-verified BANKING77 download (`data.py download` / `verify`) | Temperature scaling, review threshold, evaluation outputs (Stage 3) |
-| Training-only exploration (`data.py explore`, `results/stage1a/`) | PCA + K-means / Gaussian-mixture clustering (Stage 4) |
-| Frozen 12 categories (`data/intents.json`) and `config.json` inputs | Frozen official test evaluation (G-FREEZE) |
-| Duplicate/conflict handling and the grouped stratified 70/15/15 split (`data.py prepare`, `data/processed/`) | Streamlit app with five screens (Stage 5) |
-| Stage 2 classifiers (`models.py`, `train_evaluate.py --stage 2`): frequency baseline, TF-IDF + LR, frozen MiniLM + LR; six selection scores; saved models in `models/` | LLM analysis agent (Stage 6); agent tests, report, video (Stages 7–8) |
-| Overwrite protection for canonical Stage 2 artifacts once later decisions exist or after G-FREEZE (DEC-34) | |
-| 109 automated checks (`checks/`) | |
+| Reproducible, checksum-verified BANKING77 download (`data.py download` / `verify`) | PCA + K-means / Gaussian-mixture clustering (Stage 4) |
+| Training-only exploration (`data.py explore`, `results/stage1a/`) | Frozen official test evaluation (G-FREEZE): test rows, bootstrap result, ten test mistakes |
+| Frozen 12 categories (`data/intents.json`) and `config.json` inputs | Streamlit app with five screens (Stage 5) |
+| Duplicate/conflict handling and the grouped stratified 70/15/15 split (`data.py prepare`, `data/processed/`) | LLM analysis agent (Stage 6); agent tests, report, video (Stages 7–8) |
+| Stage 2 classifiers (`models.py`, `train_evaluate.py --stage 2`): frequency baseline, TF-IDF + LR, frozen MiniLM + LR; six selection scores; saved models in `models/` | |
+| Stage 3 (`train_evaluate.py --stage 3`, approved in principle): temperature scaling on calibration, review threshold, `metrics.csv` / `predictions.csv` / `calibration.csv` for fit/selection/calibration; paired-bootstrap and test-mistake functions (tested on synthetic data, not yet run on test) | |
+| Overwrite protection for canonical artifacts once later decisions exist or after G-FREEZE (DEC-34, DEC-35) | |
+| 157 automated checks (`checks/`) | |
 
 ## Purpose
 
@@ -110,17 +111,28 @@ Notes:
 - **`.env`:** copy `.env.example` to `.env` only when the LLM agent is implemented (Stage 6); never commit `.env`.
 - **VS Code:** "Python: Select Interpreter" → `.venv`. This is recommended, not required by the checks.
 
-### Training (Stage 2 implemented)
+### Training and evaluation (Stages 2 and 3 implemented)
 
 ```bash
-python train_evaluate.py --config config.json --stage 2   # Stage 2 only: classifiers + selection
-python train_evaluate.py --config config.json             # every implemented stage (currently Stage 2 only)
+python train_evaluate.py --config config.json --stage 3   # Stage 3: temperature, review rule, development evaluation
+python train_evaluate.py --config config.json             # every implemented stage: Stage 2 (skipped while protected, see below), then Stage 3
+python train_evaluate.py --config config.json --stage 2   # Stage 2 only; refused now that Stage 3 decisions exist (DEC-34)
 python -m pytest checks
 ```
 
 Stage 2 reads only `data/processed/fit.csv` and `selection.csv`. It writes `models/` (baseline, retained TF-IDF and MiniLM models, `model_registry.json`), `results/selection_scores.csv` and `results/baseline_selection_score.csv`, and fills `config.json` `determined.classification`. The first run downloads the pinned encoder (about 90 MB) into the Hugging Face cache. On the reference machine a run takes about 5 s and reproduces the saved files byte-identically. Once later-stage decisions exist in `config.json` `determined` (or after G-FREEZE), writing the canonical `models/`, `results/` or `config.json` is refused. Reproducibility runs must then use separate output directories without updating the config: `python -c "import train_evaluate as T; T.run_stage2('config.json', models_dir='/tmp/s2/models', results_dir='/tmp/s2/results', update_config=False)"`.
 
 **Stage 2 results (selection subset, n = 230; mean log-loss, natural log):** baseline 2.4621. TF-IDF: C=0.1 1.9972, C=1 0.8943, **C=10 0.4117**. MiniLM: C=0.1 1.3384, C=1 0.4734, **C=10 0.2308**. **Route classifier: MiniLM + LR, C = 10.** Full-precision values: [results/selection_scores.csv](results/selection_scores.csv).
+
+Stage 3 loads the saved Stage 2 models (hash-checked; nothing is retrained) and reads only the fit, selection and calibration subsets; it never opens the official test file. It fits one temperature T for the Route classifier on the calibration logits (bounded search over log T, T ∈ [0.05, 20], with convergence and boundary checks). It then chooses the review threshold on the adjusted calibration probabilities: the smallest t ∈ {0.5, …, 0.9} with at least 20 accepted and error ≤ 5 %, both inclusive, else "review every enquiry". It evaluates the four comparison entries on the three development subsets and writes:
+- [results/metrics.csv](results/metrics.csv): accuracy, macro-F1, mean log-loss, per-category precision/recall/F1, confusion counts
+- [results/predictions.csv](results/predictions.csv): per-message probabilities, confidence, Route review status
+- [results/calibration.csv](results/calibration.csv): reliability bins, threshold rows and saved-rule rows, distinguished by `row_type`
+- [models/route_classifier.json](models/route_classifier.json): T and the rule saved with the chosen model
+
+It also records T and the rule in `config.json` `determined.calibration`. Undefined values (error with no accepted messages, empty-bin means) are empty cells, never 0. A run takes about 5 s and reproduces its outputs byte-identically on the reference machine.
+
+**Stage 3 results (approved in principle; development subsets only, no test data):** T = **0.7652** (calibration log-loss 0.2901 → 0.2668). Route model ID `route_minilm_lr_C10_T0.7652`. **Review threshold t = 0.7**: on calibration, 211 of 229 enquiries auto-routed, 8 of them wrong (coverage 92.1 %, error 3.8 %). Accuracy is unchanged by scaling (fit 0.987, selection 0.930, calibration 0.926). The ≤ 5 % criterion is an observed in-sample calibration result on 229 messages (8 errors); it does not guarantee a population or future/test error below 5 % (p.9). Calibration results are in-sample for T and t; an independent check comes only from the official test set at the G-FREEZE gate. Details: [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ### Planned (later stages)
 
@@ -173,25 +185,26 @@ CLAUDE.md          instructions for AI coding sessions
 ai_log.md          AI-assisted development log (course requirement)
 requirements.txt   pinned dependencies
 .env.example       environment variable names (no credentials)
-config.json        fixed input settings (`inputs`) and determined settings (`determined`; Stage 2 classification filled)
+config.json        fixed input settings (`inputs`) and determined settings (`determined`: Stage 2 `classification`, Stage 3 `calibration`)
 data.py            dataset download, integrity checks, duplicate/conflict analysis, exploration, split
-models.py          baseline, TF-IDF + LR, frozen MiniLM + LR, stable log-loss, selection rules
-train_evaluate.py  training pipeline (`--stage 2`: fit-only training, selection, saving)
-models/            saved Stage 2 models + model_registry.json
+models.py          baseline, TF-IDF + LR, frozen MiniLM + LR, stable log-loss, selection rules, temperature scaling, review rule
+train_evaluate.py  pipeline (`--stage 2`: training + selection; `--stage 3`: calibration + development evaluation)
+models/            saved Stage 2 models + model_registry.json; route_classifier.json (T + review rule, Stage 3)
 results/selection_scores.csv, results/baseline_selection_score.csv   Stage 2 selection scores
+results/metrics.csv, results/predictions.csv, results/calibration.csv  Stage 3 development evaluation
 data/intents.json  frozen 12 categories and their order
 data/processed/    fit/selection/calibration subsets, split manifest and count tables
 data/raw_manifest.json  dataset source, licence, checksums (raw files themselves are git-ignored)
 results/stage1a/   training-only exploration outputs
 docs/              HANDOFF.md (start here) and stage notes (category proposal)
-checks/            pytest checks (environment, data acquisition/exploration, split, Stage 2 models)
+checks/            pytest checks (environment, data acquisition/exploration, split, Stage 2 models, Stage 3 calibration/evaluation)
 ```
 
 Planned directories (created when needed): `prompts/`.
 
 ## Deliverables (to be linked here as they are produced)
 
-`report.pdf` · 3-minute demonstration video · [`intents.json`](data/intents.json) · [`config.json`](config.json) · `metrics.csv` · `predictions.csv` · `calibration.csv` · `clusters.csv` · `clustering_results.csv` · `prompts/analysis_agent.txt` · `agent_tests.json` · `agent_traces.jsonl` · `agent_results.csv` · [`ai_log.md`](ai_log.md)
+`report.pdf` · 3-minute demonstration video · [`intents.json`](data/intents.json) · [`config.json`](config.json) · [`metrics.csv`](results/metrics.csv) · [`predictions.csv`](results/predictions.csv) · [`calibration.csv`](results/calibration.csv) (development subsets so far; test rows at G-FREEZE) · `clusters.csv` · `clustering_results.csv` · `prompts/analysis_agent.txt` · `agent_tests.json` · `agent_traces.jsonl` · `agent_results.csv` · [`ai_log.md`](ai_log.md)
 
 ## References
 

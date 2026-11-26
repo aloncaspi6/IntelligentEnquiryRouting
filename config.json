@@ -76,7 +76,7 @@
     }
   },
   "determined": {
-    "_note": "Written by train_evaluate.py as decisions are made (Stages 2-4, G-FREEZE). Stage 2 (classification) is determined; later stages are not.",
+    "_note": "Written by train_evaluate.py as decisions are made (Stages 2-4, G-FREEZE). Stage 2 (classification) and Stage 3 (calibration: T and review rule) are determined; Stage 4 and G-FREEZE are not.",
     "classification": {
       "stage": 2,
       "category_order": [
@@ -127,8 +127,9 @@
         "C": 10,
         "base_model_id": "minilm_lr_C10",
         "selection_mean_log_loss": 0.23076758923601823,
-        "temperature": null,
-        "temperature_note": "fitted in Stage 3 (not yet determined)"
+        "temperature": 0.7651891597215025,
+        "temperature_note": "fitted in Stage 3 on the calibration subset (see determined.calibration)",
+        "route_model_id": "route_minilm_lr_C10_T0.7652"
       },
       "encoder": {
         "model_name": "sentence-transformers/all-MiniLM-L6-v2",
@@ -177,6 +178,138 @@
         "model_registry": "models/model_registry.json",
         "selection_scores": "results/selection_scores.csv",
         "baseline_score": "results/baseline_selection_score.csv"
+      }
+    },
+    "calibration": {
+      "stage": 3,
+      "route_model_id": "route_minilm_lr_C10_T0.7652",
+      "base_model_id": "minilm_lr_C10",
+      "method": "minilm",
+      "C": 10,
+      "temperature": 0.7651891597215025,
+      "temperature_fit": {
+        "temperature": 0.7651891597215025,
+        "log_temperature": -0.267632208111391,
+        "parameterisation": "T = exp(u); u optimised",
+        "optimizer": "scipy.optimize.minimize_scalar(method='bounded') (bounded Brent search)",
+        "objective": "mean calibration log-loss of softmax(z / T); natural log; log-softmax, no clipping",
+        "bounds_T": [
+          0.05,
+          20.0
+        ],
+        "bounds_u": [
+          -2.995732273553991,
+          2.995732273553991
+        ],
+        "xatol_u": 1e-10,
+        "boundary_tol_u": 0.0001,
+        "success": true,
+        "status": 0,
+        "message": "Solution found.",
+        "nfev": 14,
+        "nit": 14,
+        "distance_to_lower_bound_u": 2.7281000654425998,
+        "distance_to_upper_bound_u": 3.263364481665382,
+        "at_boundary": false,
+        "grid_check": {
+          "points": 2001,
+          "best_T": 0.7659639505100613,
+          "best_loss": 0.2668193477773866,
+          "passed": "loss at T-hat <= best grid loss + 1e-12"
+        },
+        "calibration_log_loss_T1": 0.2901291128669203,
+        "calibration_log_loss_T_hat": 0.26681905388714716,
+        "n_calibration": 229
+      },
+      "review_rule": {
+        "type": "threshold",
+        "threshold": 0.7,
+        "thresholds_tried": [
+          0.5,
+          0.6,
+          0.7,
+          0.8,
+          0.9
+        ],
+        "min_accepted": 20,
+        "max_error": 0.05,
+        "comparison": "accept when largest adjusted probability >= t; qualifies when N_t >= min_accepted and W_t / N_t <= max_error (both inclusive, DEC-11); smallest qualifying t; none -> review every enquiry",
+        "selected_on": "calibration (adjusted Route probabilities)",
+        "calibration_table": [
+          {
+            "threshold": 0.5,
+            "n": 229,
+            "n_accepted": 224,
+            "n_wrong": 13,
+            "n_review": 5,
+            "coverage": 0.9781659388646288,
+            "error": 0.05803571428571429,
+            "qualifies": false
+          },
+          {
+            "threshold": 0.6,
+            "n": 229,
+            "n_accepted": 222,
+            "n_wrong": 13,
+            "n_review": 7,
+            "coverage": 0.9694323144104804,
+            "error": 0.05855855855855856,
+            "qualifies": false
+          },
+          {
+            "threshold": 0.7,
+            "n": 229,
+            "n_accepted": 211,
+            "n_wrong": 8,
+            "n_review": 18,
+            "coverage": 0.9213973799126638,
+            "error": 0.037914691943127965,
+            "qualifies": true
+          },
+          {
+            "threshold": 0.8,
+            "n": 229,
+            "n_accepted": 196,
+            "n_wrong": 5,
+            "n_review": 33,
+            "coverage": 0.8558951965065502,
+            "error": 0.025510204081632654,
+            "qualifies": true
+          },
+          {
+            "threshold": 0.9,
+            "n": 229,
+            "n_accepted": 174,
+            "n_wrong": 3,
+            "n_review": 55,
+            "coverage": 0.759825327510917,
+            "error": 0.017241379310344827,
+            "qualifies": true
+          }
+        ]
+      },
+      "evaluation": {
+        "run_id": "dev-a4ac9cfe8fe4",
+        "subsets": [
+          "fit",
+          "selection",
+          "calibration"
+        ],
+        "official_test": "not evaluated (G-FREEZE)",
+        "subset_roles": {
+          "fit": "fit_training_in_sample",
+          "selection": "selection_used_to_choose_C_and_route",
+          "calibration": "calibration_in_sample_for_T_and_threshold"
+        },
+        "zero_division": "DEC-09: precision/recall/F1 with a zero denominator = 0 (flagged in metrics.csv)",
+        "undefined": "DEC-25: review error with N_t = 0 and empty-bin mean confidence / fraction correct are empty (undefined), never 0",
+        "reliability_bins": "10 bins [0,0.1), ..., [0.9,1.0]; only the last includes 1.0"
+      },
+      "artifacts": {
+        "route_classifier": "models/route_classifier.json",
+        "metrics": "results/metrics.csv",
+        "predictions": "results/predictions.csv",
+        "calibration": "results/calibration.csv"
       }
     }
   }

@@ -14,11 +14,11 @@ Required by the project specification (PDF p.23, SPEC.md SW-08..SW-10).
 | Category | Required | Logged | Entries |
 |---|---|---|---|
 | Design | 2 | 2 | #1, #2 |
-| Implementation | 2 | 3 | #3, #5, #7 |
-| Checking / debugging | 2 | 4 | #4, #6, #8, #9 |
+| Implementation | 2 | 4 | #3, #5, #7, #10 |
+| Checking / debugging | 2 | 5 | #4, #6, #8, #9, #11 |
 | Corrected or rejected suggestion | ≥ 2 | 3 | #2 (student corrections to the AI-written spec), #6 (student corrections to AI-written tests), #9 (student corrections to the AI's Stage 2 test and missing overwrite safeguard) |
 
-_Tracker verified against the entries on 2026-11-25. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6 and #8 are **not** counted. Only #2, #6 and #9, all student corrections of AI output, are counted._
+_Tracker verified against the entries on 2026-11-26. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10 and #11 are **not** counted. Only #2, #6 and #9, all student corrections of AI output, are counted._
 
 ## Roles and review record
 
@@ -37,6 +37,8 @@ _Tracker verified against the entries on 2026-11-25. Process or tooling preferen
 | Stage 2 started | Student: "I approve starting Stage 2 — Classification Models." (also approved DEC-08) |
 | Stage 2 approved | Student: "Stage 2 classification results and model selection are approved following an independent ChatGPT review of the GitHub repository." Commit `3e01aa4` |
 | Pre-Stage-3 cleanup approved | Student: "Stage 2 and the pre-Stage-3 cleanup have been independently reviewed by ChatGPT through GitHub, approved, committed and pushed." Commit `76e0547` |
+| Stage 3 started (2026-11-26) | Student: "Proceed with **Stage 3 — Calibration and Evaluation (development subsets)** … Stage 3 is explicitly approved." The same prompt fixed DEC-10's bounds (T ∈ [0.05, 20]) and DEC-11's inclusive comparisons, and asked to finalize DEC-09..DEC-12 and use `row_type` (DEC-12). |
+| Stage 3 approved in principle (2026-11-26) | Student: "Stage 3 results reviewed and approved in principle. I approve all five design decisions … The Stage 2 serialization fix is also approved in principle. Before closing Stage 3, perform a final focused audit". Audit results: PROJECT_STATUS.md "Stage 3 final audit". Not yet committed. |
 
 ---
 
@@ -312,3 +314,64 @@ The student specified both changes (prompt above). Scope was limited to them: no
 ### Files
 `train_evaluate.py` (`OverwriteError`, `STAGE2_OWNED_KEYS`, `FREEZE_KEY`, `downstream_decisions`, `check_stage2_writable`, guard in `write_determined`), `checks/test_models.py`, `SPEC.md` (DEC-34), `PROJECT_STATUS.md`, `docs/HANDOFF.md`, `ROADMAP.md`, `README.md`, `ai_log.md`. Committed by the student in `76e0547` after an independent ChatGPT review and approval.
 
+---
+
+## Interaction #10 — Implementation: Stage 3 temperature scaling, review rule and development evaluation
+
+- **Date:** 2026-11-26
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Implementation
+- **Corrected / rejected suggestion:** No. The student approved the results and all five design choices in principle (2026-11-26).
+
+### Prompt (excerpt)
+> Proceed with Stage 3 — Calibration and Evaluation (development subsets) … Stage 3 is explicitly approved. … Do not retrain the existing classifiers. … Do not generate predictions, logits, metrics or other evaluation results for the official test set. … Follow DEC-10: scipy.optimize.minimize_scalar over log(T), with bounds corresponding to T in [0.05, 20]. … Do not silently accept an invalid or boundary solution. … evaluate exactly these thresholds: 0.5, 0.6, 0.7, 0.8, 0.9 … Use inclusive comparisons, as specified in DEC-11. … Implement the paired bootstrap and test-mistake analysis functions … Test these functions using synthetic or permitted development data only. … Follow DEC-12: calibration.csv must distinguish bin and threshold rows using row_type. … Stop after Stage 3 and wait for my review.
+
+### What the AI did (response excerpt)
+- Extracted the PDF text for pp.5–16 and 23 in a throwaway scratch environment (pypdf; the page renderer was unavailable) and checked SPEC CAL/RULE/EVAL/REL/REV/BOOT against it.
+- `models.py`: `temperature_softmax` / `temperature_log_softmax` (stable), `fit_temperature` (bounded Brent search over u = log T in [log 0.05, log 20], `xatol` 1e-10; raises `TemperatureFitError` on optimiser failure, non-finite result, an optimum within 1e-4 of a bound in log T, a loss above the T = 1 loss, or a lower loss on an independent 2,001-point grid), `threshold_outcomes`, `threshold_qualifies`, `select_review_threshold`, `review_rule`, `apply_review_rule`, Route model ID.
+- `train_evaluate.py --stage 3`: loads the saved Stage 2 models (hash-checked, not retrained) and only fit/selection/calibration; checks that the loaded models reproduce the Stage 2 selection losses; fits T on calibration logits only; chooses the rule on adjusted calibration probabilities; evaluates the four entries on the three development subsets; writes `results/metrics.csv`, `predictions.csv`, `calibration.csv`, `models/route_classifier.json` and `config.json` `determined.calibration`. Evaluation helpers: `classification_scores` (DEC-09), `reliability_bins`, `paired_bootstrap`, `misclassified_examples`.
+  > "[stage3] T=0.7651891597215025 (u=-0.267632208111391); calibration log-loss 0.2901291128669203 (T=1) -> 0.26681905388714716"
+  > "[stage3] review rule: {'type': 'threshold', 'threshold': 0.7}"
+
+### Decision
+Student decisions given in the prompt: DEC-09..DEC-12 finalized as proposed (DEC-10 bounds T ∈ [0.05, 20]). AI choices documented in DEC-35, all later approved by the student (rationale in DEC-35(k)): long-format `metrics.csv` with `row_type` summary/category/confusion; an extra `saved_rule` row type in `calibration.csv` besides `bin`/`threshold`; Route ID `route_minilm_lr_C10_T0.7652`; test mistakes ordered by descending confidence.
+
+### Executed verification (actual output)
+- Before: `git status` clean at `577f087` (= `origin/main`); `pytest checks -q` → 109 passed; SHA-256 of 19 Stage 1/2 artifacts and `config.json` recorded.
+- Dry run into scratch folders (`update_config=False`), then the real run; a second real run and the default `python train_evaluate.py --config config.json` run left every Stage 3 output and `config.json` byte-identical.
+- `pytest checks -q` → 155 passed (also in reverse file order); `pip check` → no broken requirements. All 19 Stage 1/2 artifacts byte-identical to the baseline; `config.json` `inputs` text byte-identical.
+
+### Follow-up: final focused audit requested by the student (2026-11-26)
+> "Before closing Stage 3, perform a final focused audit: … Verify that every prediction can be joined unambiguously … Confirm that the bootstrap implementation uses original, uncalibrated probabilities, 1,000 paired resamples, seed 42 … Do not change the fitted temperature, threshold or frozen models."
+
+All nine items passed (PROJECT_STATUS.md "Stage 3 final audit"). Two additions came from it: `bootstrap_text_models` makes the "original probabilities" requirement explicit in code (it previously depended on what the G-FREEZE caller passes to `paired_bootstrap`), and the 5 % caveat was added where README/HANDOFF reported the calibration error. Two checks were added; suite → 157 passed. T, the threshold, the models and all saved outputs are unchanged.
+
+### Files
+`models.py`, `train_evaluate.py`, `checks/test_calibration.py` (new, 46 checks), `checks/test_models.py` (+2 checks: #11 and the audit's serialization round trip), `results/metrics.csv`, `results/predictions.csv`, `results/calibration.csv`, `models/route_classifier.json`, `config.json` (`determined` only). Not committed (the student commits after review).
+
+---
+
+## Interaction #11 — Checking/debugging: Stage 2 pickles depended on process history (found while verifying Stage 3)
+
+- **Date:** 2026-11-26
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Checking / debugging
+- **Corrected / rejected suggestion:** No. The AI's own checks found these issues, so they are **not** counted as student corrections.
+
+### Prompt (excerpt)
+Same Stage 3 prompt as #10: "Run the full test suite, not only the new tests … Do not weaken or remove existing tests to make the suite pass."
+
+### What happened and the fix
+| Symptom (actual) | Cause | Fix |
+|---|---|---|
+| Full suite: `2 failed, 152 passed`. The **existing** `test_fresh_run_reproduces_saved_results` failed: `AssertionError: tfidf_lr.joblib … At index 3 diff: b'\xef' != b'\xe9'`. `test_models.py` alone passed (46) | A fresh Stage 2 pickle was byte-identical only in a process that had not yet unpickled a model. `pickletools` diff: the clean pickle writes the LR attribute key `'C'` as a memo reference (`BINGET 19`); the polluted one writes it again (`SHORT_BINUNICODE 'C'`), and a second spot did the same for `'norm'` in the nested `TfidfTransformer`. scikit-learn's `__setstate__` restores attributes with `__dict__.update` (keys not interned), and CPython's per-class shared key tables then reuse those key objects for newly fitted estimators. Stage 3 is the first code that loads the saved models before the Stage 2 fixture runs | `TfidfClassifier`/`EncoderClassifier.__getstate__` intern attribute-name keys, recursively for nested estimators (`models._interned_state`, `_canonical_copy`). Model content is unchanged. The existing test was not changed |
+| My new `test_stage3_opens_only_development_data_and_never_test` failed on `torch/_inductor/__pycache__/test_operators…pyc` | pytest's assertion-rewrite cache (the same false-positive pattern as #8) | The "no test file" assertion now applies to data/result file types (`.csv`, `.json`, `.jsonl`, `.joblib`, `.parquet`, `.txt`) |
+
+### Executed verification (actual output)
+- `pickletools` opcode dumps of a freshly fitted TF-IDF classifier: clean process vs after loading `models/tfidf_lr.joblib` → `PICKLE clean == polluted`; the clean dump equals the pre-fix dump (`clean pickle unchanged by fix`).
+- Isolated Stage 2 reruns into scratch folders, in a clean process and after loading all three saved models: all four `models/` files and both Stage 2 CSVs `IDENTICAL` to the canonical artifacts. The canonical Stage 2 files were not rewritten (DEC-34 forbids it now anyway).
+- New check `test_pickles_do_not_depend_on_process_history` (fresh subprocesses): with interning mutated to `dict(state)` → `1 failed`; restored (`cmp` identical) → `1 passed`.
+- Full suite → 155 passed.
+
+### Files
+`models.py` (`_interned_state`, `_canonical_copy`, both `__getstate__`), `checks/test_models.py`, `checks/test_calibration.py`.

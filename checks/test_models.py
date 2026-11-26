@@ -231,6 +231,72 @@ def test_tfidf_pickle_is_deterministic_and_reload_preserves_predictions() -> Non
     np.testing.assert_array_equal(re.logits(texts), clfs[0].logits(texts))
 
 
+_PICKLE_PROBE = r"""
+import hashlib, pickle, sys
+sys.path.insert(0, sys.argv[1])
+import numpy as np
+import models as M
+mode, blob_path = sys.argv[2], sys.argv[3]
+texts = ["alpha card arrived", "where is alpha", "beta declined", "beta refused", "gamma pin blocked", "gamma pin locked"]
+y = np.array([0, 0, 1, 1, 2, 2])
+order = ["alpha", "beta", "gamma"]
+
+def make():
+    vec = M.fit_tfidf(texts)
+    tf = M.TfidfClassifier(order, 10, vec, M.fit_logistic_regression(vec.transform(texts), y, 10, 3))
+    feats = np.random.default_rng(0).normal(size=(6, 4))
+    enc = M.EncoderClassifier(order, 10, M.EncoderConfig("m", "r", dim=4), M.fit_logistic_regression(feats, y, 10, 3))
+    return pickle.dumps((tf, enc), protocol=4)
+
+if mode == "write":
+    open(blob_path, "wb").write(make())
+else:
+    if mode == "polluted":  # the first estimators of this process are unpickled ones
+        pickle.loads(open(blob_path, "rb").read())
+    print(hashlib.sha256(make()).hexdigest())
+"""
+
+
+def test_pickles_do_not_depend_on_process_history(tmp_path) -> None:
+    """Stage 3 finding (DEC-35): after a model is unpickled, newly fitted estimators
+    reuse non-interned attribute-name keys; saved bytes must not depend on that.
+    Fresh processes are needed because the effect depends on the first instances."""
+    import subprocess
+    import sys
+
+    script, blob = tmp_path / "probe.py", tmp_path / "blob.pkl"
+    script.write_text(_PICKLE_PROBE, encoding="utf-8")
+
+    def run(mode: str) -> str:
+        res = subprocess.run([sys.executable, str(script), str(ROOT), mode, str(blob)],
+                             capture_output=True, text=True, check=True)
+        return res.stdout.strip()
+
+    run("write")
+    assert run("clean") == run("polluted")
+
+
+@needs_stage2
+def test_serialization_fix_preserves_saved_models() -> None:
+    """Re-saving the canonical models with the interning __getstate__ (DEC-35(i))
+    keeps coefficients, transformations and logits exactly."""
+    sel = _subset("selection")["text"].tolist()
+    for key in ("tfidf", "minilm"):
+        a = T.load_model(MODELS, key, ORDER)
+        b = pickle.loads(pickle.dumps(a, protocol=4))
+        for attr in ("coef_", "intercept_", "classes_"):
+            np.testing.assert_array_equal(getattr(a.lr, attr), getattr(b.lr, attr))
+        assert a.lr.get_params() == b.lr.get_params() and a.C == b.C and a.category_order == b.category_order
+        if key == "tfidf":
+            assert a.vectorizer.vocabulary_ == b.vectorizer.vocabulary_
+            np.testing.assert_array_equal(a.vectorizer.idf_, b.vectorizer.idf_)
+            np.testing.assert_array_equal(a.logits(sel), b.logits(sel))
+        else:
+            assert a.encoder_config == b.encoder_config and b._encoder is None
+            feats = np.random.default_rng(0).normal(size=(50, 384))
+            np.testing.assert_array_equal(a.logits_from_embeddings(feats), b.logits_from_embeddings(feats))
+
+
 def test_load_subset_rejects_calibration_and_test_before_opening(monkeypatch) -> None:
     opened: list[str] = []
     real_open = builtins.open

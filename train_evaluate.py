@@ -1,8 +1,11 @@
 """Offline training and evaluation pipeline.
 
-Implemented so far: **Stage 2 — classification models and selection.**
+Implemented so far: **Stage 2 — classification models and selection** and
+**Stage 3 — calibration and evaluation on the development subsets.**
 
     python train_evaluate.py --config config.json --stage 2
+    python train_evaluate.py --config config.json --stage 3
+    python train_evaluate.py --config config.json          # every implemented stage
 
 Stage 2 reads only ``data/processed/fit.csv`` and ``selection.csv``:
   * fits the category-frequency baseline, the TF-IDF transformation and all six
@@ -13,8 +16,19 @@ Stage 2 reads only ``data/processed/fit.csv`` and ``selection.csv``:
     to ``results/selection_scores.csv``, the baseline score separately, a model
     registry, and the decisions to ``config.json`` ``determined``.
 
-It never opens the calibration subset or any official test file. Temperature
-scaling, the review threshold, clustering and test evaluation belong to later stages.
+Stage 3 loads the saved Stage 2 models (hash-checked; nothing is retrained) and the
+three development subsets only:
+  * fits one temperature T for the Route classifier on the **calibration** logits
+    (DEC-10) and chooses the review threshold on the adjusted **calibration**
+    probabilities (DEC-11);
+  * evaluates the four comparison entries (baseline, TF-IDF, encoder, Route) on fit,
+    selection and calibration and writes ``results/metrics.csv``,
+    ``results/predictions.csv``, ``results/calibration.csv`` and
+    ``models/route_classifier.json``; records T and the rule in ``config.json``.
+
+Neither stage opens any official test file. Clustering (Stage 4) and the frozen test
+evaluation (G-FREEZE) are not implemented. The paired bootstrap and the test-mistake
+selection are implemented here and unit-tested on synthetic data only.
 """
 
 from __future__ import annotations
@@ -22,6 +36,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import platform
 import sys
 import time
@@ -456,14 +471,586 @@ def run_stage2(
     }
 
 
+# =========================================================================== Stage 3
+# --------------------------------------------------------------------------- evaluation functions
+DEV_SUBSETS = ("fit", "selection", "calibration")
+STAGE3_SUBSETS = DEV_SUBSETS  # the only data Stage 3 may open (never the official test set)
+METRICS_FILE = "metrics.csv"
+PREDICTIONS_FILE = "predictions.csv"
+CALIBRATION_FILE = "calibration.csv"
+ROUTE_FILE = "route_classifier.json"
+STAGE3_OUTPUT_FILES = (METRICS_FILE, PREDICTIONS_FILE, CALIBRATION_FILE)
+# How each development subset was used upstream (none is an independent held-out set;
+# only the official test set, scored at G-FREEZE, is). AMB-19 resolution.
+SUBSET_ROLES = {
+    "fit": "fit_training_in_sample",
+    "selection": "selection_used_to_choose_C_and_route",
+    "calibration": "calibration_in_sample_for_T_and_threshold",
+}
+# Comparison entries (MOD-02) in display order.
+ENTRY_BASELINE, ENTRY_TFIDF, ENTRY_ENCODER, ENTRY_ROUTE = "baseline", "tfidf", "encoder", "route"
+METHOD_TO_ENTRY = {M.METHOD_TFIDF: ENTRY_TFIDF, M.METHOD_MINILM: ENTRY_ENCODER}
+# A Stage 3 rerun into the canonical outputs must reproduce the recorded decisions.
+STAGE3_RERUN_T_RTOL = 1e-6
+
+
+def classification_scores(y_true: np.ndarray, y_pred: np.ndarray, n_categories: int = M.N_CATEGORIES) -> dict:
+    """EVAL-04. Confusion counts (rows = recorded, columns = predicted), accuracy,
+    per-category precision/recall/F1 and macro-F1 (unweighted mean of the k F1 values).
+
+    DEC-09 (approved 2026-11-26): a precision, recall or F1 whose denominator is zero is
+    set to 0 (scikit-learn ``zero_division=0``); the affected categories are flagged.
+    This convention applies only to these classification scores, never to review error
+    or reliability-bin statistics (DEC-25)."""
+    yt = np.asarray(y_true, dtype=np.int64)
+    yp = np.asarray(y_pred, dtype=np.int64)
+    if yt.ndim != 1 or yt.shape != yp.shape or len(yt) == 0:
+        raise M.ModelError("y_true and y_pred must be equal-length non-empty vectors")
+    if min(yt.min(), yp.min()) < 0 or max(yt.max(), yp.max()) >= n_categories:
+        raise M.ModelError("labels must be category indices 0..k-1")
+    cm = np.zeros((n_categories, n_categories), dtype=np.int64)
+    np.add.at(cm, (yt, yp), 1)
+    tp = np.diag(cm).astype(np.float64)
+    n_pred = cm.sum(axis=0)
+    support = cm.sum(axis=1)
+    precision = np.divide(tp, n_pred, out=np.zeros(n_categories), where=n_pred > 0)
+    recall = np.divide(tp, support, out=np.zeros(n_categories), where=support > 0)
+    denom = precision + recall
+    f1 = np.divide(2 * precision * recall, denom, out=np.zeros(n_categories), where=denom > 0)
+    n_correct = int(tp.sum())
+    return {
+        "n": int(len(yt)), "n_correct": n_correct, "accuracy": n_correct / len(yt),
+        "confusion": cm, "precision": precision, "recall": recall, "f1": f1,
+        "support": support, "n_predicted": n_pred, "macro_f1": float(np.mean(f1)),
+        "precision_zero_division": n_pred == 0, "recall_zero_division": support == 0,
+    }
+
+
+def reliability_bin_edges(n_bins: int = 10) -> list[float]:
+    """[0, 0.1, ..., 1.0]; i / n_bins is the correctly rounded decimal (0.3 == 3/10)."""
+    return [i / n_bins for i in range(n_bins + 1)]
+
+
+def reliability_bins(confidence: np.ndarray, correct: np.ndarray, n_bins: int = 10) -> list[dict]:
+    """REL-03: bins [0,0.1), [0.1,0.2), ..., [0.9,1.0]; only the last includes its upper
+    endpoint. Per bin: count, number correct, mean confidence and fraction correct.
+    Empty bins have count 0 and undefined (NaN) mean confidence / fraction correct (DEC-25)."""
+    conf = np.asarray(confidence, dtype=np.float64)
+    corr = np.asarray(correct, dtype=bool)
+    if conf.ndim != 1 or conf.shape != corr.shape:
+        raise M.ModelError("confidence and correct must be equal-length vectors")
+    if not np.all(np.isfinite(conf)) or np.any(conf < 0) or np.any(conf > 1):
+        raise M.ModelError("confidence values must lie in [0, 1]")
+    edges = reliability_bin_edges(n_bins)
+    idx = np.minimum(np.searchsorted(edges, conf, side="right") - 1, n_bins - 1)  # 1.0 -> last bin
+    rows = []
+    for b in range(n_bins):
+        mask = idx == b
+        cnt = int(mask.sum())
+        rows.append({
+            "bin_index": b, "bin_lower": edges[b], "bin_upper": edges[b + 1], "upper_inclusive": b == n_bins - 1,
+            "count": cnt, "n_correct": int(corr[mask].sum()),
+            "mean_confidence": float(conf[mask].mean()) if cnt else float("nan"),
+            "fraction_correct": float(corr[mask].mean()) if cnt else float("nan"),
+        })
+    return rows
+
+
+def per_message_log_loss_from_logits(logits: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """-log p_true per message (natural log, log-softmax; DEC-08)."""
+    z = np.asarray(logits, dtype=np.float64)
+    y = np.asarray(y, dtype=np.int64)
+    if z.ndim != 2 or len(z) != len(y) or len(y) == 0:
+        raise M.ModelError("logits must be (n, k) with n = len(y) > 0")
+    return -M.log_softmax(z, axis=1)[np.arange(len(y)), y]
+
+
+def paired_bootstrap(loss_a: np.ndarray, loss_b: np.ndarray, resamples: int = 1000, seed: int = 42,
+                     percentiles: tuple[float, float] = (2.5, 97.5)) -> dict:
+    """BOOT-02/03. d_i = a_i - b_i (TF-IDF loss minus encoder loss), Delta = mean(d).
+    ``resamples`` times, draw n indices with replacement from
+    ``numpy.random.default_rng(seed)`` (one (resamples, n) draw) and average the
+    already computed d_i at those indices. Because the same indices select both
+    losses, the resampling is paired. Interval = the given percentiles of the
+    resampled means (numpy's default linear interpolation). Models are not refitted."""
+    a = np.asarray(loss_a, dtype=np.float64)
+    b = np.asarray(loss_b, dtype=np.float64)
+    if a.ndim != 1 or a.shape != b.shape or len(a) == 0:
+        raise M.ModelError("loss vectors must be equal-length and non-empty")
+    if not (np.all(np.isfinite(a)) and np.all(np.isfinite(b))):
+        raise M.ModelError("losses must be finite")
+    if int(resamples) < 1:
+        raise M.ModelError("resamples must be >= 1")
+    d = a - b
+    n = len(d)
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, n, size=(int(resamples), n))
+    means = d[idx].mean(axis=1)
+    lo, hi = np.percentile(means, list(percentiles))
+    return {
+        "n": n, "mean_loss_a": float(a.mean()), "mean_loss_b": float(b.mean()), "delta": float(d.mean()),
+        "interval_lower": float(lo), "interval_upper": float(hi), "resamples": int(resamples), "seed": int(seed),
+        "percentiles": [float(p) for p in percentiles], "resampled_means": means,
+        "direction": bootstrap_direction(float(lo), float(hi)),
+    }
+
+
+BOOTSTRAP_REQUIRED = {"resamples": 1000, "seed": 42, "percentiles": [2.5, 97.5]}  # PDF p.14
+
+
+def bootstrap_text_models(tfidf_logits: np.ndarray, encoder_logits: np.ndarray, y: np.ndarray, inputs: dict) -> dict:
+    """BOOT-01..04 entry point (to be run on the official test set only at G-FREEZE).
+    Per-message log-loss of the two retained text classifiers from their ORIGINAL
+    logits, i.e. original, uncalibrated probabilities (T = 1; deliberately no
+    temperature argument); d_i = TF-IDF loss - encoder loss; 1,000 paired resamples,
+    seed 42 and the 2.5th/97.5th percentiles, read from config.json ``inputs`` and
+    checked against the PDF values."""
+    settings = {"resamples": int(inputs["bootstrap"]["resamples"]), "seed": int(inputs["seeds"]["bootstrap"]),
+                "percentiles": [float(p) for p in inputs["bootstrap"]["interval_percentiles"]]}
+    if settings != BOOTSTRAP_REQUIRED:
+        raise M.ModelError(f"bootstrap settings {settings} differ from the required {BOOTSTRAP_REQUIRED}")
+    a = per_message_log_loss_from_logits(tfidf_logits, y)
+    b = per_message_log_loss_from_logits(encoder_logits, y)
+    res = paired_bootstrap(a, b, settings["resamples"], settings["seed"], tuple(settings["percentiles"]))
+    res.update({"probabilities": "original (T = 1, no temperature)", "sign_convention": "TF-IDF loss minus encoder loss"})
+    return res
+
+
+def bootstrap_direction(lower: float, upper: float) -> str:
+    """BOOT-04 with sign convention 'TF-IDF loss minus encoder loss'."""
+    if lower > 0:
+        return "interval wholly above zero: supports lower encoder loss"
+    if upper < 0:
+        return "interval wholly below zero: supports lower TF-IDF loss"
+    return "interval includes zero: direction uncertain under this procedure (not evidence of equal performance)"
+
+
+def misclassified_examples(predictions: pd.DataFrame, limit: int = 10) -> pd.DataFrame:
+    """EVAL-06/07: up to ``limit`` misclassified rows (all if fewer), ordered by
+    descending confidence and then source ID, so the most confident mistakes come
+    first and the selection is deterministic. Used for the ten saved test mistakes
+    at G-FREEZE and for the app's misclassified-messages list."""
+    need = {"source_id", "recorded_category", "predicted_category", "confidence"}
+    if not need <= set(predictions.columns):
+        raise M.ModelError(f"predictions need columns {sorted(need)}")
+    if int(limit) < 1:
+        raise M.ModelError("limit must be >= 1")
+    wrong = predictions[predictions["recorded_category"] != predictions["predicted_category"]]
+    return wrong.sort_values(["confidence", "source_id"], ascending=[False, True], kind="mergesort").head(int(limit))
+
+
+def _nan_to_none(obj):
+    """JSON-safe copy: NaN -> null (DEC-25), numpy scalars -> Python scalars."""
+    if isinstance(obj, dict):
+        return {k: _nan_to_none(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_nan_to_none(v) for v in obj]
+    if isinstance(obj, (np.floating, float)):
+        f = float(obj)
+        return None if math.isnan(f) else f
+    if isinstance(obj, np.integer):
+        return int(obj)
+    if isinstance(obj, np.bool_):
+        return bool(obj)
+    return obj
+
+
+# --------------------------------------------------------------------------- Stage 3 guards
+def check_stage3_writable(config_path: Path, cfg: dict, root: Path, results_dir: Path, out_models_dir: Path,
+                          update_config: bool) -> None:
+    """Refuse (before any read or write) a Stage 3 run that would write canonical
+    results/models or config.json after G-FREEZE. ``update_config=True`` requires the
+    config's canonical output directories. Separate output directories with
+    ``update_config=False`` (reproducibility runs) are always allowed (DEC-24, DEC-35)."""
+    results_dir, out_models_dir = Path(results_dir).resolve(), Path(out_models_dir).resolve()
+    paths = cfg["inputs"]["paths"]
+    canon = {D.repo_path(paths["models_dir"], root).resolve(), D.repo_path(paths["results_dir"], root).resolve()}
+    if update_config and {results_dir, out_models_dir} != canon:
+        raise OverwriteError("update_config=True requires the canonical models/results directories of this config")
+    to_check = []
+    if update_config or results_dir in canon or out_models_dir in canon:
+        to_check.append((str(config_path), cfg))
+    repo_config = REPO_ROOT / "config.json"
+    if repo_config.exists() and Path(config_path).resolve() != repo_config.resolve():
+        repo_cfg = D.load_config(repo_config)
+        rp = repo_cfg["inputs"]["paths"]
+        repo_canon = {D.repo_path(rp["models_dir"], REPO_ROOT).resolve(), D.repo_path(rp["results_dir"], REPO_ROOT).resolve()}
+        if results_dir in repo_canon or out_models_dir in repo_canon:
+            to_check.append((str(repo_config), repo_cfg))
+    for name, c in to_check:
+        if FREEZE_KEY in c["determined"]:
+            raise OverwriteError(f"{name}: G-FREEZE is recorded; Stage 3 decisions and canonical results cannot be "
+                                 "overwritten. Use separate output directories with update_config=False.")
+
+
+def _check_stage3_rerun(existing: dict | None, temperature: float, rule: dict) -> None:
+    """A rerun that updates the canonical config must reproduce the recorded T (within
+    a relative 1e-6) and exactly the recorded review rule; otherwise nothing is written."""
+    if not existing:
+        return
+    old_t = existing.get("temperature")
+    old_rule = existing.get("review_rule", {})
+    same_t = old_t is not None and math.isclose(float(old_t), temperature, rel_tol=STAGE3_RERUN_T_RTOL, abs_tol=0)
+    same_rule = old_rule.get("type") == rule["type"] and old_rule.get("threshold") == rule["threshold"]
+    if not (same_t and same_rule):
+        raise OverwriteError(
+            f"rerun would change recorded Stage 3 decisions (T {old_t} -> {temperature}; rule "
+            f"{old_rule.get('type')}/{old_rule.get('threshold')} -> {rule['type']}/{rule['threshold']}); "
+            "refusing to overwrite. Investigate, and change frozen decisions only by a documented decision (DEC-24).")
+
+
+def _verify_stage2_inputs(cfg: dict, registry: dict, order: list[str]) -> dict:
+    """The Stage 2 decisions in config.json agree with the saved registry."""
+    det = cfg["determined"].get("classification")
+    if not det:
+        raise D.DataIntegrityError("config.json has no Stage 2 decisions (determined.classification); run Stage 2 first")
+    if det["category_order"] != order or registry["category_order"] != order:
+        raise D.DataIntegrityError("Stage 2 category order differs from data/intents.json")
+    for m in M.METHOD_PREFERENCE:
+        if det["retained_models"][m]["sha256"] != registry["models"][m]["sha256"]:
+            raise M.ModelError(f"config.json and model_registry.json disagree on the {m} model hash")
+        if det["retained_models"][m]["model_id"] != registry["models"][m]["model_id"]:
+            raise M.ModelError(f"config.json and model_registry.json disagree on the {m} model ID")
+    if det["baseline"]["sha256"] != registry["models"]["baseline"]["sha256"]:
+        raise M.ModelError("config.json and model_registry.json disagree on the baseline hash")
+    rc = det["route_classifier"]
+    if rc["method"] != registry["route_classifier"]["method"] or rc["base_model_id"] != registry["route_classifier"]["base_model_id"]:
+        raise M.ModelError("config.json and model_registry.json disagree on the Route classifier")
+    return det
+
+
+# --------------------------------------------------------------------------- Stage 3 pipeline
+def run_stage3(
+    config_path: Path,
+    root: Path = REPO_ROOT,
+    models_dir: Path | None = None,
+    results_dir: Path | None = None,
+    out_models_dir: Path | None = None,
+    update_config: bool = True,
+    verbose: bool = True,
+) -> dict:
+    """Stage 3. ``models_dir`` holds the saved Stage 2 models (read only);
+    ``results_dir`` receives the three CSV files and ``out_models_dir`` (default:
+    ``models_dir``) receives ``route_classifier.json``."""
+    t_start = time.perf_counter()
+    timings: dict[str, float] = {}
+    log = print if verbose else (lambda *a, **k: None)
+
+    cfg = D.load_config(config_path)
+    inputs = cfg["inputs"]
+    paths = inputs["paths"]
+    models_dir = Path(models_dir) if models_dir else D.repo_path(paths["models_dir"], root)
+    results_dir = Path(results_dir) if results_dir else D.repo_path(paths["results_dir"], root)
+    out_models_dir = Path(out_models_dir) if out_models_dir else models_dir
+    check_stage3_writable(config_path, cfg, root, results_dir, out_models_dir, update_config)  # before any read/write
+
+    intents = D.load_intents(D.repo_path(paths["intents"], root))
+    order = list(intents["category_order"])
+    if order != inputs["category_order"]:
+        raise D.DataIntegrityError("config.json category_order differs from data/intents.json")
+    k = len(order)
+    registry = load_registry(models_dir)
+    det2 = _verify_stage2_inputs(cfg, registry, order)
+    route_method = det2["route_classifier"]["method"]
+    route_c = det2["route_classifier"]["C"]
+    rule_in = inputs["review_rule"]
+    thresholds = [float(t) for t in rule_in["thresholds"]]
+    n_bins = int(inputs["reliability_bins"])
+
+    # ---- saved Stage 2 models (hash- and order-checked; not retrained) -------
+    baseline = load_model(models_dir, "baseline", order)
+    clfs = {m: load_model(models_dir, m, order) for m in M.METHOD_PREFERENCE}
+    if float(clfs[route_method].C) != float(route_c):
+        raise M.ModelError("saved Route classifier C differs from config.json")
+    t = time.perf_counter()
+    encoder = M.FrozenEncoder(clfs[M.METHOD_MINILM].encoder_config)
+    timings["encoder_load_s"] = time.perf_counter() - t
+    if encoder.weights_sha256 != registry["models"][M.METHOD_MINILM]["encoder"]["weights_sha256"]:
+        raise M.ModelError("encoder weights differ from those used in Stage 2")
+    clfs[M.METHOD_MINILM].attach_encoder(encoder)
+
+    # ---- development subsets only (official test never opened) --------------
+    processed_dir = D.repo_path(paths["processed_dir"], root)
+    manifest = json.loads((processed_dir / "split_manifest.json").read_text(encoding="utf-8"))
+    subsets = {s: load_subset(processed_dir, s, STAGE3_SUBSETS, manifest, root) for s in STAGE3_SUBSETS}
+    y = {s: M.encode_labels(df["category"], order) for s, df in subsets.items()}
+    log("[stage3] " + " ".join(f"{s}={len(df)}" for s, df in subsets.items()))
+
+    # ---- original probabilities / logits for every entry and subset ----------
+    base_probs, logits, emb = {}, {m: {} for m in M.METHOD_PREFERENCE}, {}
+    for s, df in subsets.items():
+        texts = df["text"].tolist()
+        base_probs[s] = baseline.predict_proba(texts)
+        M.check_probabilities(base_probs[s])
+        logits[M.METHOD_TFIDF][s] = clfs[M.METHOD_TFIDF].logits(texts)
+        t = time.perf_counter()
+        emb[s] = encoder.encode(texts)  # one call per subset, batch size 32 (as in Stage 2)
+        timings[f"encode_{s}_s"] = time.perf_counter() - t
+        M.check_unit_norm(emb[s])
+        logits[M.METHOD_MINILM][s] = clfs[M.METHOD_MINILM].logits_from_embeddings(emb[s])
+        for m in M.METHOD_PREFERENCE:
+            M.check_probabilities(M.temperature_softmax(logits[m][s], 1.0))
+    if M.state_dict_sha256(encoder.model) != encoder.weights_sha256:
+        raise M.ModelError("encoder weights changed during encoding")
+    # The loaded models reproduce the recorded Stage 2 selection scores.
+    for m in M.METHOD_PREFERENCE:
+        loss = M.mean_log_loss_from_logits(logits[m]["selection"], y["selection"])
+        if abs(loss - registry["models"][m]["selection_mean_log_loss"]) > 1e-6:
+            raise M.ModelError(f"{m}: selection log-loss {loss} does not reproduce Stage 2")
+    base_sel_loss, _ = M.mean_log_loss_from_probs(base_probs["selection"], y["selection"])
+    if abs(base_sel_loss - det2["baseline"]["selection_mean_log_loss"]) > 1e-12:
+        raise M.ModelError("baseline selection log-loss does not reproduce Stage 2")
+
+    # ---- temperature on calibration only (CAL-02/03, DEC-10) ----------------
+    t = time.perf_counter()
+    tfit = M.fit_temperature(logits[route_method]["calibration"], y["calibration"])
+    timings["temperature_fit_s"] = time.perf_counter() - t
+    T_hat = tfit.temperature
+    log(f"[stage3] T={T_hat!r} (u={tfit.log_temperature!r}); calibration log-loss "
+        f"{tfit.loss_at_t1!r} (T=1) -> {tfit.loss_at_optimum!r}")
+    adj_probs = {s: M.temperature_softmax(logits[route_method][s], T_hat) for s in STAGE3_SUBSETS}
+    for s in STAGE3_SUBSETS:  # CAL-07: predicted categories unchanged
+        M.check_probabilities(adj_probs[s])
+        if not np.array_equal(np.argmax(logits[route_method][s], axis=1), np.argmax(adj_probs[s], axis=1)):
+            raise M.ModelError(f"temperature scaling changed a predicted category on {s}")
+
+    # ---- review rule on adjusted calibration probabilities (RULE-01..06) ----
+    cal_conf = adj_probs["calibration"].max(axis=1)
+    cal_correct = np.argmax(adj_probs["calibration"], axis=1) == y["calibration"]
+    cal_table = M.threshold_outcomes(cal_conf, cal_correct, thresholds)
+    min_acc, max_err = int(rule_in["min_accepted"]), float(rule_in["max_error"])
+    for r in cal_table:
+        r["qualifies"] = M.threshold_qualifies(r["n_accepted"], r["n_wrong"], min_acc, max_err)
+    rule = M.review_rule(M.select_review_threshold(cal_table, min_acc, max_err))
+    log(f"[stage3] review rule: {rule}")
+    if update_config:
+        _check_stage3_rerun(cfg["determined"].get("calibration"), T_hat, rule)
+
+    # ---- identifiers and run reference --------------------------------------
+    route_id = M.route_model_id(route_method, route_c, T_hat)
+    base_ids = {m: registry["models"][m]["model_id"] for m in M.METHOD_PREFERENCE}
+    data_sha = {s: manifest["files"][_rel(processed_dir / f"{s}.csv", root)] for s in STAGE3_SUBSETS}
+    run_key = {
+        "stage": 3, "data_sha256": data_sha,
+        "model_sha256": {key: registry["models"][key]["sha256"] for key in ARTIFACT_FILES},
+        "encoder_weights_sha256": encoder.weights_sha256, "temperature": repr(T_hat), "review_rule": rule,
+    }
+    run_id = "dev-" + hashlib.sha256(json.dumps(run_key, sort_keys=True).encode("utf-8")).hexdigest()[:12]
+
+    entries = [  # (entry, model_id, method, probability_version, temperature, description)
+        (ENTRY_BASELINE, registry["models"]["baseline"]["model_id"], "baseline", "original", None,
+         M.model_description("baseline")),
+        (ENTRY_TFIDF, base_ids[M.METHOD_TFIDF], M.METHOD_TFIDF, "original", 1.0,
+         M.model_description(M.METHOD_TFIDF, clfs[M.METHOD_TFIDF].C)),
+        (ENTRY_ENCODER, base_ids[M.METHOD_MINILM], M.METHOD_MINILM, "original", 1.0,
+         M.model_description(M.METHOD_MINILM, clfs[M.METHOD_MINILM].C)),
+        (ENTRY_ROUTE, route_id, route_method, "adjusted", T_hat, M.route_model_description(route_method, route_c, T_hat)),
+    ]
+
+    def probs_and_loss(entry: str, method: str, s: str) -> tuple[np.ndarray, float, int]:
+        if entry == ENTRY_BASELINE:
+            loss, n_clip = M.mean_log_loss_from_probs(base_probs[s], y[s])
+            return base_probs[s], loss, n_clip
+        if entry == ENTRY_ROUTE:
+            return adj_probs[s], M.temperature_log_loss(logits[method][s], y[s], T_hat), 0
+        return M.temperature_softmax(logits[method][s], 1.0), M.mean_log_loss_from_logits(logits[method][s], y[s]), 0
+
+    metric_rows, pred_frames, cal_rows, summary = [], [], [], {}
+    prob_cols = [f"p_{c}" for c in order]
+    for entry, mid, method, version, temp, desc in entries:
+        for s in STAGE3_SUBSETS:
+            probs, loss, n_clip = probs_and_loss(entry, method, s)
+            pred = np.argmax(probs, axis=1)
+            sc = classification_scores(y[s], pred, k)
+            conf = probs.max(axis=1)
+            common = {"run_id": run_id, "model_id": mid, "model_entry": entry, "probability_version": version,
+                      "temperature": temp, "subset": s}
+            summary[(entry, s)] = {"accuracy": sc["accuracy"], "macro_f1": sc["macro_f1"], "mean_log_loss": loss,
+                                   "confusion": sc["confusion"], "n": sc["n"]}
+            base_row = {**common, "subset_role": SUBSET_ROLES[s], "independent_held_out": False}
+            metric_rows.append({**base_row, "row_type": "summary", "n": sc["n"], "n_correct": sc["n_correct"],
+                                "accuracy": sc["accuracy"], "macro_f1": sc["macro_f1"], "mean_log_loss": loss,
+                                "n_clipped": n_clip, "description": desc})
+            for j, cat in enumerate(order):
+                metric_rows.append({**base_row, "row_type": "category", "category": cat, "n": sc["n"],
+                                    "n_correct": int(sc["confusion"][j, j]), "precision": sc["precision"][j],
+                                    "recall": sc["recall"][j], "f1": sc["f1"][j], "support": int(sc["support"][j]),
+                                    "n_predicted": int(sc["n_predicted"][j]),
+                                    "precision_zero_division": bool(sc["precision_zero_division"][j]),
+                                    "recall_zero_division": bool(sc["recall_zero_division"][j])})
+            for i, rec in enumerate(order):
+                for j, prd in enumerate(order):
+                    metric_rows.append({**base_row, "row_type": "confusion", "category": rec, "predicted_category": prd,
+                                        "n": sc["n"], "count": int(sc["confusion"][i, j])})
+            frame = pd.DataFrame({
+                **common, "source_id": subsets[s]["source_id"].to_numpy(),
+                "recorded_category": subsets[s]["category"].to_numpy(),
+                "predicted_category": np.array(order, dtype=object)[pred],
+                "correct": pred == y[s], "confidence": conf,
+                "review_status": M.apply_review_rule(conf, rule) if entry == ENTRY_ROUTE else None,
+            })
+            frame[prob_cols] = probs
+            pred_frames.append(frame)
+
+    # CAL-07 at the score level: Route == its base classifier in accuracy and confusion counts.
+    route_entry_base = METHOD_TO_ENTRY[route_method]
+    for s in STAGE3_SUBSETS:
+        a, b = summary[(ENTRY_ROUTE, s)], summary[(route_entry_base, s)]
+        if a["accuracy"] != b["accuracy"] or not np.array_equal(a["confusion"], b["confusion"]):
+            raise M.ModelError(f"temperature scaling changed accuracy or confusion counts on {s}")
+
+    # ---- calibration.csv: reliability bins (original and adjusted), thresholds, saved rule
+    base_id = base_ids[route_method]
+    for s in STAGE3_SUBSETS:
+        n_s = len(y[s])
+        for version, mid, entry, temp, probs in (
+            ("original", base_id, route_entry_base, 1.0, M.temperature_softmax(logits[route_method][s], 1.0)),
+            ("adjusted", route_id, ENTRY_ROUTE, T_hat, adj_probs[s]),
+        ):
+            conf = probs.max(axis=1)
+            correct = np.argmax(probs, axis=1) == y[s]
+            common = {"run_id": run_id, "model_id": mid, "model_entry": entry, "method": route_method,
+                      "probability_version": version, "temperature": temp, "subset": s, "subset_role": SUBSET_ROLES[s],
+                      "n": n_s}
+            for b in reliability_bins(conf, correct, n_bins):
+                cal_rows.append({**common, "row_type": "bin", **b})
+            if version == "adjusted":  # review outcomes use adjusted probabilities (p.13)
+                outcomes = cal_table if s == "calibration" else M.threshold_outcomes(conf, correct, thresholds)
+                for r in outcomes:
+                    cal_rows.append({**common, "row_type": "threshold", "threshold": r["threshold"],
+                                     "n_accepted": r["n_accepted"], "n_wrong": r["n_wrong"], "n_review": r["n_review"],
+                                     "coverage": r["coverage"], "error": r["error"],
+                                     "qualifies": r["qualifies"] if s == "calibration" else None,
+                                     "saved_rule": rule["threshold"] is not None and r["threshold"] == rule["threshold"]})
+                status = M.apply_review_rule(conf, rule)
+                accepted = status == M.STATUS_AUTOMATIC
+                n_acc, n_wrong = int(accepted.sum()), int((accepted & ~correct).sum())
+                cal_rows.append({**common, "row_type": "saved_rule", "rule_type": rule["type"],
+                                 "threshold": rule["threshold"], "n_accepted": n_acc, "n_wrong": n_wrong,
+                                 "n_review": n_s - n_acc, "coverage": n_acc / n_s,
+                                 "error": n_wrong / n_acc if n_acc else float("nan"), "saved_rule": True})
+
+    metrics_cols = ["run_id", "model_id", "model_entry", "probability_version", "temperature", "subset", "subset_role",
+                    "independent_held_out", "row_type", "category", "predicted_category", "n", "n_correct", "accuracy",
+                    "macro_f1", "mean_log_loss", "n_clipped", "precision", "recall", "f1", "support", "n_predicted",
+                    "precision_zero_division", "recall_zero_division", "count", "description"]
+    pred_cols = ["run_id", "model_id", "model_entry", "probability_version", "temperature", "subset", "source_id",
+                 "recorded_category", "predicted_category", "correct", "confidence", "review_status", *prob_cols]
+    cal_cols = ["run_id", "model_id", "model_entry", "method", "probability_version", "temperature", "subset",
+                "subset_role", "row_type", "n", "bin_index", "bin_lower", "bin_upper", "upper_inclusive", "count",
+                "n_correct", "mean_confidence", "fraction_correct", "threshold", "n_accepted", "n_wrong", "n_review",
+                "coverage", "error", "qualifies", "saved_rule", "rule_type"]
+    metrics_df = pd.DataFrame(metric_rows).reindex(columns=metrics_cols)
+    pred_df = pd.concat(pred_frames, ignore_index=True)[pred_cols]
+    cal_df = pd.DataFrame(cal_rows).reindex(columns=cal_cols)
+    for df_, int_cols in ((metrics_df, ["n", "n_correct", "n_clipped", "support", "n_predicted", "count"]),
+                          (cal_df, ["n", "bin_index", "count", "n_correct", "n_accepted", "n_wrong", "n_review"])):
+        for c in int_cols:
+            df_[c] = df_[c].astype("Int64")  # integer columns stay integers; missing -> empty cell
+
+    # ---- persistence ---------------------------------------------------------
+    results_dir.mkdir(parents=True, exist_ok=True)
+    out_models_dir.mkdir(parents=True, exist_ok=True)
+    for df_, name in ((metrics_df, METRICS_FILE), (pred_df, PREDICTIONS_FILE), (cal_df, CALIBRATION_FILE)):
+        df_.to_csv(results_dir / name, index=False, encoding="utf-8", lineterminator="\n")
+
+    rule_record = {
+        **rule,
+        "thresholds_tried": thresholds, "min_accepted": min_acc, "max_error": max_err,
+        "comparison": "accept when largest adjusted probability >= t; qualifies when N_t >= min_accepted and "
+                      "W_t / N_t <= max_error (both inclusive, DEC-11); smallest qualifying t; none -> review every enquiry",
+        "selected_on": "calibration (adjusted Route probabilities)",
+        "calibration_table": [{k2: r[k2] for k2 in ("threshold", "n", "n_accepted", "n_wrong", "n_review",
+                                                   "coverage", "error", "qualifies")} for r in cal_table],
+    }
+    route_record = {
+        "stage": 3,
+        "route_model_id": route_id,
+        "description": M.route_model_description(route_method, route_c, T_hat),
+        "method": route_method, "C": route_c, "base_model_id": base_id,
+        "base_artifact": registry["models"][route_method]["artifact"],
+        "base_sha256": registry["models"][route_method]["sha256"],
+        "temperature": T_hat,
+        "temperature_fit": tfit.as_dict(),
+        "review_rule": rule_record,
+        "category_order": order,
+        "route_procedure": "logits of the base model -> divide by T -> softmax (12 adjusted probabilities, category "
+                           "order); confidence = largest adjusted probability; automatic_route iff a threshold exists "
+                           "and confidence >= threshold, else needs_human_review",
+        "calibration_data": {"subset": "calibration", "n": len(y["calibration"]),
+                             "sha256": data_sha["calibration"], "assignment_sha256": manifest["assignment_sha256"]},
+        "run_id": run_id,
+        "library_versions": library_versions(),
+    }
+    route_path = out_models_dir / ROUTE_FILE
+    route_path.write_text(json.dumps(_nan_to_none(route_record), indent=2, ensure_ascii=False, allow_nan=False) + "\n",
+                          encoding="utf-8", newline="\n")
+
+    calibration_det = {
+        "stage": 3,
+        "route_model_id": route_id,
+        "base_model_id": base_id, "method": route_method, "C": route_c,
+        "temperature": T_hat,
+        "temperature_fit": tfit.as_dict(),
+        "review_rule": rule_record,
+        "evaluation": {
+            "run_id": run_id, "subsets": list(STAGE3_SUBSETS), "official_test": "not evaluated (G-FREEZE)",
+            "subset_roles": SUBSET_ROLES,
+            "zero_division": "DEC-09: precision/recall/F1 with a zero denominator = 0 (flagged in metrics.csv)",
+            "undefined": "DEC-25: review error with N_t = 0 and empty-bin mean confidence / fraction correct are empty (undefined), never 0",
+            "reliability_bins": f"{n_bins} bins [0,0.1), ..., [0.9,1.0]; only the last includes 1.0",
+        },
+        "artifacts": {
+            "route_classifier": _rel(route_path, root),
+            "metrics": _rel(results_dir / METRICS_FILE, root),
+            "predictions": _rel(results_dir / PREDICTIONS_FILE, root),
+            "calibration": _rel(results_dir / CALIBRATION_FILE, root),
+        },
+    }
+    calibration_det = _nan_to_none(calibration_det)
+    if update_config:
+        determined = json.loads(json.dumps(cfg["determined"]))
+        rc = determined["classification"]["route_classifier"]
+        rc["temperature"] = T_hat
+        rc["temperature_note"] = "fitted in Stage 3 on the calibration subset (see determined.calibration)"
+        rc["route_model_id"] = route_id
+        determined["_note"] = ("Written by train_evaluate.py as decisions are made (Stages 2-4, G-FREEZE). "
+                               "Stage 2 (classification) and Stage 3 (calibration: T and review rule) are determined; "
+                               "Stage 4 and G-FREEZE are not.")
+        determined["calibration"] = calibration_det
+        write_determined(config_path, determined)
+
+    timings["total_s"] = time.perf_counter() - t_start
+    log(f"[stage3] run_id={run_id}; rows: metrics={len(metrics_df)} predictions={len(pred_df)} calibration={len(cal_df)}")
+    log("[stage3] timings: " + json.dumps({k2: round(v, 3) for k2, v in timings.items()}))
+    return {
+        "temperature_fit": tfit, "rule": rule, "calibration_table": cal_table, "run_id": run_id,
+        "route_model_id": route_id, "determined": calibration_det, "summary": summary,
+        "metrics": metrics_df, "predictions": pred_df, "calibration": cal_df, "timings": timings,
+        "logits": logits, "labels": y,
+    }
+
+
 # --------------------------------------------------------------------------- CLI
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--config", type=Path, default=REPO_ROOT / "config.json")
-    ap.add_argument("--stage", choices=["2", "all"], default="all",
-                    help="'2' runs Stage 2 (classifiers + selection) only; 'all' runs every implemented stage (currently Stage 2)")
+    ap.add_argument("--stage", choices=["2", "3", "all"], default="all",
+                    help="'2' classifiers + selection; '3' temperature, review rule and development evaluation; "
+                         "'all' runs every implemented stage (2 then 3)")
     args = ap.parse_args(argv)
-    run_stage2(args.config)
+    if args.stage == "2":
+        run_stage2(args.config)
+    elif args.stage == "3":
+        run_stage3(args.config)
+    else:
+        later = downstream_decisions(D.load_config(args.config)["determined"])  # includes 'freeze'
+        if later:
+            print(f"[all] Stage 2 skipped: its canonical artifacts are protected because later decisions exist "
+                  f"({later}; DEC-34). Stage 3 reuses the saved Stage 2 models after checking their hashes.")
+        else:
+            run_stage2(args.config)
+        run_stage3(args.config)
 
 
 if __name__ == "__main__":

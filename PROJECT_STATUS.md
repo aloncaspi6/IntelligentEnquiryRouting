@@ -1,23 +1,21 @@
 # PROJECT_STATUS.md
 
-_Last updated: 2026-11-25 (end of the Stage 2 development session; session handoff)_
+_Last updated: 2026-11-26 (end of the Stage 3 development session; Stage 3 approved in principle, final audit done, not committed)_
 
 ## Current stage
 - **Completed, reviewed, approved, committed and pushed:** Stage 0, Stage 1 (1A + 1B), the pre-Stage-2 test cleanup, Stage 2 (classification models), and the pre-Stage-3 cleanup (stage-independent temperature checks; overwrite protection DEC-34).
 - Stage 2 and the pre-Stage-3 cleanup were independently reviewed by ChatGPT through the GitHub repository before the student approved them (see the review record below).
-- **Next stage: Stage 3 — Calibration and Evaluation. NOT started.** It requires the student's explicit approval. DEC-09, DEC-10 (bounds), DEC-11 and DEC-12 must be confirmed by the student first.
+- **Stage 3 — Calibration and Evaluation (development subsets): implemented 2026-11-26; approved in principle by the student (2026-11-26) together with the five DEC-35(k) design choices and the serialization fix; final focused audit completed (see "Stage 3 final audit"); NOT committed.** The student explicitly approved starting it and finalized DEC-09..DEC-12 (DEC-10 bounds T ∈ [0.05, 20]) in the same instruction.
+- **Stage 4 (clustering) and G-FREEZE: NOT started.** Stage 4 needs the student's explicit approval after the Stage 3 review.
 - Not yet done:
-  - no temperature calibration or review threshold
-  - no evaluation outputs (`metrics.csv`, `predictions.csv`, `calibration.csv`)
   - no PCA or clustering
-  - no official test preparation or evaluation
+  - no official test preparation or evaluation (no test predictions, logits, metrics, bootstrap result or test mistakes exist)
   - no application UI
   - no LLM agent
-  - calibration-subset embeddings and logits have not been computed
 
 ## Repository status
 - Remote: `origin` = `https://github.com/aloncaspi6/IntelligentEnquiryRouting.git` (private).
-- Branch `main`: latest commit HEAD = `76e054785f48d967aab1c1f62895013c65c1db0e` ("stage 2 fix" = pre-Stage-3 cleanup), identical to `origin/main` (checked after `git fetch` at the session handoff). The working tree was clean before this handoff's documentation edits.
+- Branch `main`: latest commit HEAD = `577f0871bb1e3f8fd25b7ba80d3c99029f7e42dd` ("stage 2 done" = the Stage 2 handoff documentation), identical to `origin/main` (checked after `git fetch` at the start of Stage 3). The working tree was clean before Stage 3.
 - History (all commits and pushes made by the student):
 
   | Commit | Message | Content |
@@ -28,8 +26,9 @@ _Last updated: 2026-11-25 (end of the Stage 2 development session; session hando
   | `79f753a` | --- | first session handoff documentation |
   | `3e01aa4` | stage 2 | Stage 2: classifiers, selection, saved models |
   | `76e0547` | stage 2 fix | pre-Stage-3 cleanup: temperature checks, DEC-34 overwrite protection |
+  | `577f087` | stage 2 done | Stage 2 session-handoff documentation |
 
-- This handoff's documentation edits are uncommitted (only `.md` files; no code, data or model changes).
+- **Stage 3 changes are uncommitted** (code, checks, new results, `config.json` `determined`, docs; file list under "Stage 3 files" below).
 - **Git rule:** the student performs all staging, commits and pushes manually. AI sessions must not run `git add`, `commit` or `push`.
 
 ## Review and approval record
@@ -41,6 +40,7 @@ _Last updated: 2026-11-25 (end of the Stage 2 development session; session hando
 | Pre-Stage-2 test cleanup | Claude Code, from the student's correction list (ai_log #6) | Student approved |
 | Stage 2: classifiers and selection | Claude Code (ai_log #7, #8) | **Approved by the student** after an independent ChatGPT review of the GitHub repository. Committed `3e01aa4`, pushed |
 | Pre-Stage-3 cleanup (temperature checks, overwrite protection) | Claude Code, from the student's two-item list, itself a result of the review (ai_log #9) | **Approved by the student** after an independent ChatGPT review. Committed `76e0547`, pushed |
+| Stage 3: temperature scaling, review rule, development evaluation | Claude Code (ai_log #10, #11) | Started on the student's explicit approval; **results approved in principle** (2026-11-26), including all five design choices and the serialization fix; final audit done; not committed |
 | Independent review of Stages 0, 1A, 1B, the pre-Stage-2 cleanup, Stage 2 and the pre-Stage-3 cleanup | ChatGPT, via the GitHub repository (arranged by the student) | Reported by the student: the review included checking all 1,530 development messages against the original BANKING77 `train.csv`, and the work was approved. For Stage 2 it led to the two pre-Stage-3 cleanup items, and later to the deferred G-FREEZE fixture finding (Known issues). The review's prompts and full findings are not stored in this repository; only the student-reported outcomes above are recorded. |
 
 ## Completed work
@@ -71,6 +71,66 @@ _Last updated: 2026-11-25 (end of the Stage 2 development session; session hando
   - `train_evaluate.py --config config.json --stage 2`: fit-only training, selection scoring, persistence, reload-parity self-check, `config.json` `determined.classification`
   - artifacts in `models/` and `results/`; `checks/test_models.py` (26 checks)
   - DEC-08 approved; DEC-22 verified against scikit-learn 1.9.1; DEC-32/33 added
+
+- **Stage 3 (2026-11-26; approved in principle):**
+  - `models.py`: stable temperature softmax / log-softmax; `fit_temperature` (DEC-10, with convergence, finiteness, boundary, loss and grid checks); review-rule functions (DEC-11); Route model ID
+  - `train_evaluate.py --stage 3`: evaluation functions (`classification_scores` DEC-09, `reliability_bins`, `paired_bootstrap`, `misclassified_examples`) and the Stage 3 pipeline; overwrite rules (DEC-35(g)); `--stage all` now runs Stage 3 (and skips the protected Stage 2 with a message)
+  - outputs: `results/metrics.csv`, `results/predictions.csv`, `results/calibration.csv`, `models/route_classifier.json`, `config.json` `determined.calibration`
+  - `checks/test_calibration.py` (45 checks) and one check added to `checks/test_models.py`
+  - also fixed: a latent Stage 2 pickle-determinism defect found during verification (DEC-35(i), ai_log #11); canonical Stage 2 files unchanged
+
+## Stage 3 results (actual; development subsets only)
+Nothing was retrained. Inputs: the saved Stage 2 models (hash-checked) and `fit` / `selection` / `calibration`. **No official test file was opened.** T was fitted, and the threshold chosen, on **calibration only**.
+
+**Temperature (Route classifier `minilm_lr_C10`; DEC-10):**
+
+| Item | Value |
+|---|---|
+| T | **0.7651891597215025** (u = log T = −0.267632208111391) |
+| Optimiser | `minimize_scalar(method="bounded")` over u ∈ [log 0.05, log 20], xatol 1e-10; success, "Solution found.", 14 evaluations |
+| Boundary check | distance 2.728 (lower) and 3.263 (upper) in log T; tolerance 1e-4 → interior |
+| Grid check | best of 2,001 grid points T = 0.76596, loss 0.2668193478 ≥ optimiser loss 0.2668190539 |
+| Calibration log-loss | 0.2901291128669203 (T = 1) → **0.26681905388714716** (T̂) |
+| Route model ID | `route_minilm_lr_C10_T0.7652` |
+
+T < 1 means the encoder classifier's original probabilities were slightly **underconfident** on calibration, so scaling sharpens them. On calibration, the original confidence bins [0.7,0.8), [0.8,0.9) and [0.9,1.0] were 94.7 %, 94.7 % and 99.3 % correct, at mean confidence 0.759, 0.868 and 0.962.
+
+**Scores (n; accuracy; macro-F1; mean log-loss).** Calibration is in-sample for T and t; fit is in-sample for every fitted model; selection chose C and the Route method. None is an independent held-out result (AMB-19 → DEC-35).
+
+| Entry (model ID) | fit (1,071) | selection (230) | calibration (229) |
+|---|---|---|---|
+| Baseline (`baseline_freq`) | 0.1102 · 0.0165 · 2.4626 | 0.1087 · 0.0163 · 2.4621 | 0.1092 · 0.0164 · 2.4620 |
+| TF-IDF (`tfidf_lr_C10`) | 1.0000 · 1.0000 · 0.1355 | 0.9174 · 0.9109 · 0.4117 | 0.8952 · 0.8814 · 0.4948 |
+| Encoder (`minilm_lr_C10`), original | 0.9869 · 0.9862 · 0.1165 | 0.9304 · 0.9261 · 0.2308 | 0.9258 · 0.9147 · 0.2901 |
+| Route (`route_minilm_lr_C10_T0.7652`), adjusted | 0.9869 · 0.9862 · **0.0662** | 0.9304 · 0.9261 · **0.1986** | 0.9258 · 0.9147 · **0.2668** |
+
+- Accuracy, macro-F1 and confusion counts are identical for Encoder and Route on every subset, as CAL-07 requires (checked in the run and by tests). Only log-loss changes.
+- The Stage 2 selection losses are reproduced exactly by the loaded models (TF-IDF 0.41172730639056104, MiniLM 0.23076758923601823, baseline 2.4621094909327628).
+- Route also has lower log-loss than the Encoder on selection (0.2308 → 0.1986). That subset was not used to fit T, but it was used to choose the Route classifier, so it is not an independent test.
+- DEC-09 in practice: the baseline predicts only `card_payment_not_recognised`, so 11 precision values per subset are 0 by convention (flagged). The text models had no zero denominators.
+
+**Review rule (calibration, adjusted probabilities, n = 229; DEC-11):**
+
+| t | Accepted N_t | Wrong W_t | Review | Coverage | Error | Qualifies |
+|---|---|---|---|---|---|---|
+| 0.5 | 224 | 13 | 5 | 0.9782 | 0.0580 | No (error > 5 %) |
+| 0.6 | 222 | 13 | 7 | 0.9694 | 0.0586 | No (error > 5 %) |
+| **0.7** | **211** | **8** | **18** | **0.9214** | **0.0379** | **Yes: smallest → saved rule** |
+| 0.8 | 196 | 5 | 33 | 0.8559 | 0.0255 | Yes |
+| 0.9 | 174 | 3 | 55 | 0.7598 | 0.0172 | Yes |
+
+Saved rule: `{"type": "threshold", "threshold": 0.7}`. The same rule on the other development subsets (reported only; nothing was chosen from them): fit 1,028/1,071 accepted, 2 wrong (coverage 0.960, error 0.0019); selection 211/230 accepted, 7 wrong (coverage 0.917, error 0.0332). On selection, t = 0.5 and 0.6 also exceed 5 % error (6.17 %, 5.38 %). The ≤ 5 % criterion is an observed in-sample calibration result on 229 messages (8 errors); it does not guarantee a population or future/test error below 5 % (p.9).
+
+**Saved artifacts:**
+
+| File | Bytes | Rows | Content |
+|---|---|---|---|
+| `results/metrics.csv` | 328,569 | 1,884 | 4 entries × 3 subsets × (1 summary + 12 category + 144 confusion) |
+| `results/predictions.csv` | 2,420,947 | 6,120 | 4 entries × 1,530 messages; 12 probabilities, confidence, Route status |
+| `results/calibration.csv` | 14,710 | 78 | 60 `bin` (3 subsets × original/adjusted × 10), 15 `threshold`, 3 `saved_rule` |
+| `models/route_classifier.json` | 4,431 | — | T, optimiser record, review rule + calibration table, base model ID/hash |
+
+Run reference `run_id = dev-a4ac9cfe8fe4` on every row. A Stage 3 run takes about 4–6 s on the reference machine, mostly loading the encoder and encoding 1,530 messages. Timings are informational and not saved.
 
 ## Stage 2 results (actual; selection subset, n = 230)
 Training data: fit subset only (n = 1,071). Scored on the selection subset only. Calibration and test data were not opened.
@@ -164,8 +224,8 @@ Student's rationale: a coherent banking support domain with enough training exam
 | DEC-04 / 23 | LLM provider and agent decisions deferred to Stage 6 | Approved |
 | DEC-07 | Ties → smaller C; between methods → TF-IDF | Approved; implemented in Stage 2 (no tie occurred) |
 | DEC-08 | Log-softmax log-loss; `[1e-15, 1]` clipping for probability-only inputs | **Approved at the start of Stage 2**; implemented |
-| DEC-09, 11, 12 | P/R/F1 zero-division = 0; inclusive thresholds; `row_type` | **Proposed — confirm in Stage 3** |
-| DEC-10 | T optimiser on log T; convergence + boundary checks mandatory | Checks approved; bounds proposed |
+| DEC-09, 11, 12 | P/R/F1 zero-division = 0; inclusive thresholds; `row_type` (+ `saved_rule` rows) | **Approved 2026-11-26** (Stage 3 instruction); implemented |
+| DEC-10 | T optimiser on log T, bounds T ∈ [0.05, 20]; convergence, boundary, loss and grid checks; failures stop | **Approved 2026-11-26**; implemented |
 | DEC-13 | Data paths confirmed; `models/`, `results/` in use since Stage 2; `prompts/` proposed | Partly confirmed |
 | DEC-14 | Conflicts detected over all 77 categories | Implemented (0 conflicts) |
 | DEC-15 | Course PDF never committed | Approved |
@@ -177,7 +237,8 @@ Student's rationale: a coherent banking support domain with enough training exam
 | DEC-22 | TF-IDF (1,2) + multinomial L2 LR; C grid only | Approved; implemented and verified against scikit-learn 1.9.1 |
 | DEC-32 | Stage 2 artifacts, model IDs, category alignment, encoder handling, data-access guard, deterministic pickling | Implemented (Stage 2) |
 | DEC-33 | Stage 2 reproducibility tolerances; MiniLM batch-composition effect | Implemented (Stage 2) |
-| DEC-34 | Overwrite protection for canonical Stage 2 artifacts/config after downstream decisions or G-FREEZE | Implemented (pre-Stage-3 cleanup) |
+| DEC-34 | Overwrite protection for canonical Stage 2 artifacts/config after downstream decisions or G-FREEZE | Implemented (pre-Stage-3 cleanup); **now active** (Stage 3 decisions exist) |
+| DEC-35 | Stage 3 implementation: data access, Route ID, output schemas, run ID, config keys, overwrite/rerun rules, bootstrap/mistake helpers, pickle determinism | Implemented 2026-11-26; **approved in principle** (incl. the five design choices, DEC-35(k)) |
 | DEC-25, 26, 27 | Undefined ≠ 0; data-layer test rejection; portability | Approved |
 | DEC-28, 29, 31 | Pinned source + checksums; source IDs; Stage 1B output formats | Implemented |
 
@@ -192,10 +253,15 @@ Student's rationale: a coherent banking support domain with enough training exam
 - **Stage 2:** both selected C values are at the top of the fixed grid (see Stage 2 results). Not extended, by design.
 - **Stage 2:** loading the encoder contacts the Hugging Face Hub even when the pinned revision is cached; it prints "unauthenticated requests" and needs network access. Offline use with a populated cache should work with `HF_HUB_OFFLINE=1`, but this has not been tested. Relevant to Route in Stage 5 (DEC-20: encoder weights are not committed).
 - **Stage 2:** MiniLM embeddings vary at the ~1e-7 level with batch composition (DEC-33). Exact bytes depend on platform and BLAS; checks use the documented tolerances.
-- **Stage 2:** `predictions.csv` and per-message selection predictions are not saved yet (Stage 3 deliverable).
+- **Stage 3:** T and the threshold are each estimated from only 229 calibration messages (8 wrong at t = 0.7). The error at t = 0.7 depends on few mistakes, so the rule is uncertain. Small classes (12–13 messages) make per-category calibration results noisy.
+- **Stage 3:** calibration scores are in-sample for T and the threshold, and fit scores are in-sample for all models (TF-IDF reaches 100 % fit accuracy). Every `metrics.csv` row is flagged `independent_held_out = False`. The only independent evaluation will be the official test set at G-FREEZE (CAL-06: improvement there is not guaranteed).
+- **Stage 3:** after scaling, the [0.9, 1.0] calibration bin holds 174 of 229 messages, at mean confidence 0.980 with 98.3 % correct (close to the equality line). The other bins are small (0–22 messages) and noisy; e.g. [0.6, 0.7) has 11 messages at mean confidence 0.658 with 54.5 % correct (overconfident).
+- **Stage 3 (design choices, approved by the student 2026-11-26; rationale in DEC-35(k)):** `calibration.csv` has a third `row_type`, `saved_rule`, besides `bin`/`threshold`. The Route model ID embeds T at 4 significant digits (`route_minilm_lr_C10_T0.7652`). Long-format `metrics.csv`; no message text in `predictions.csv` (join on `source_id`); test mistakes ordered by descending confidence with `source_id` as tie-breaker.
+- **Stage 3:** `--stage all` skips Stage 2 because DEC-34 now protects it. A fresh clone still reproduces Stage 2 through isolated runs (separate folders, `update_config=False`).
+- **Stage 3 finding (fixed):** before DEC-35(i), a Stage 2 rerun in a process that had already unpickled a model wrote `tfidf_lr.joblib`/`minilm_lr.joblib` with different bytes but identical content. Cause: CPython string identity / shared key tables. The fix changed Stage 2 code (`__getstate__`), not the canonical Stage 2 files; both clean-process and polluted-process reruns are byte-identical to them.
 - **Deferred review finding (G-FREEZE):** the independent ChatGPT review noted that three test helpers copy the canonical `config.json` and then call `write_determined` on the copy: `test_write_determined_preserves_inputs_bytes`, the `fresh_run` fixture and `_protected_root` (all in `checks/test_models.py`). Once G-FREEZE writes `determined.freeze` into the canonical config, `write_determined` will reject those copies with `OverwriteError`, and the tests will fail. This is deliberately **deferred to the G-FREEZE implementation**. The fix belongs there: for example, build the temporary config from `inputs` plus a non-frozen `determined`, or strip `freeze` from the copy before rewriting it.
 - **DEC-34 limits:** the protection is enforced inside `train_evaluate.py`. It does not stop manual edits, `joblib.dump` calls from other code, or git operations, and the files are not made read-only. It detects downstream state from `config.json` `determined`, so Stage 3/4/G-FREEZE must record their decisions there (any non-Stage-2 key counts) for the protection to apply. The `freeze` key name is fixed now; G-FREEZE must use it.
-- Open ambiguities: AMB-06, AMB-07, AMB-10, AMB-11, AMB-19 (later stages); AMB-12/13/14/18 (Stage 6); AMB-15 (provider). See SPEC.md §24a.
+- Open ambiguities: AMB-06, AMB-07, AMB-10, AMB-11 (later stages); AMB-12/13/14/18 (Stage 6); AMB-15 (provider). AMB-19 resolved in Stage 3 (→ DEC-35). See SPEC.md §24a.
 
 ## Verification results
 | When | Check | Result |
@@ -209,6 +275,7 @@ Student's rationale: a coherent banking support domain with enough training exam
 | Cleanup | Temp-config / temp-artifact probes | populated `determined` passes; changed fixed input fails; valid test artifact passes; overlapping artifact fails |
 | Handoff | `python -m pytest checks -q`; `pip check`; Stage 1 artifact SHA-256 | see "Handoff verification" below |
 | Stage 2 | dry runs, reruns, full checks | see "Stage 2 verification" below |
+| Stage 3 | dry run, two real runs, `--stage all`, full checks, artifact hashes | see "Stage 3 verification" below |
 
 ### Handoff verification (2026-11-25)
 - `python -m pytest checks -q`: **63 passed**.
@@ -270,11 +337,53 @@ Modified: `config.json` (`determined` only), `SPEC.md`, `ROADMAP.md`, `PROJECT_S
 - `.venv/bin/python -m pytest checks -q`: **109 passed**. `pip check`: no broken requirements.
 - Only documentation changed; no implementation code, models or data, and no official test data was accessed.
 
-## Next steps (Stage 3 — not started; needs the student's explicit approval)
-0. Start a session by reading `CLAUDE.md`, `docs/HANDOFF.md`, this file, `SPEC.md` §23–§24a and `ROADMAP.md`, then run `.venv/bin/python -m pytest checks` (expect 109 passed).
-1. The student confirms (or changes) the still-proposed DEC-09 (P/R/F1 zero division = 0), DEC-10 bounds (`u ∈ [log 0.05, log 20]`), DEC-11 (inclusive `p ≥ t`, `N_t ≥ 20`, `error ≤ 0.05`) and DEC-12 (`calibration.csv` `row_type`), and explicitly approves Stage 3.
-2. Compute the Route classifier's (`minilm_lr_C10`) logits on the calibration subset with its coefficients fixed; fit T on log T and check convergence and boundaries (DEC-10).
-3. Choose the review threshold on calibration (RULE-*), including the review-every-enquiry path.
-4. Implement the evaluation functions and run them on fit, selection and calibration only; write `metrics.csv`, `predictions.csv` and `calibration.csv` for the development subsets.
-5. Record T and the review rule in `config.json` `determined` (for example a `calibration` key and/or `classification.route_classifier.temperature`) without changing the Stage 2-owned entries. The temperature checks and DEC-34 depend on this.
-6. **Do not** score the official test set (G-FREEZE comes after Stage 4). The G-FREEZE fixture adjustment (Known issues) is deferred until then.
+## Stage 3 verification (2026-11-26)
+- **Before implementation:**
+  - `git status` clean at `577f087` (= `origin/main` after `git fetch`); `pytest checks -q` → 109 passed; `pip check` clean
+  - subset sizes confirmed with pandas (1,071 / 230 / 229); Route classifier `minilm_lr_C10` with selection log-loss 0.23076758923601823
+  - SHA-256 of 19 Stage 1/2 artifacts and `config.json` recorded
+  - PDF pp.5–16 and 23 read (text extracted in a scratch environment)
+- **Dry run** into scratch folders with `update_config=False`: canonical files untouched (hash diff).
+- **Real run** `python train_evaluate.py --config config.json --stage 3`: results as above. In-run checks passed:
+  - hashes of the loaded models and encoder weights; Stage 2 selection losses reproduced
+  - unit-norm embeddings; valid probabilities
+  - DEC-10 checks; argmax unchanged on all subsets; Route and Encoder accuracy and confusion identical
+- **Reproducibility:** a second real run and the default `python train_evaluate.py --config config.json` (Stage 2 skipped by DEC-34, Stage 3 rerun) left all four Stage 3 outputs and `config.json` byte-identical; the CSVs equal the dry-run files. SHA-256:
+  - `config.json` `b7b8d0b9…`
+  - `models/route_classifier.json` `d67f9e1f…`
+  - `results/metrics.csv` `760c6ce6…`
+  - `results/predictions.csv` `ba74ec8e…`
+  - `results/calibration.csv` `195376b1…`
+- **Problems found during verification and fixed** (ai_log #11):
+  1. The existing `test_fresh_run_reproduces_saved_results` failed after the Stage 3 tests ran in the same process (pickle bytes depended on process history). Fixed at the root in `models.py`. The test is unchanged and a subprocess regression check was added. Mutation check: without interning → 1 failed; restored (`cmp`) → passed.
+  2. A false positive in the new leakage check (pytest's `.pyc` cache for torch's `test_operators`). The check now targets data/result file types.
+- **`.venv/bin/python -m pytest checks -q`: 155 passed** (109 existing + 45 in `checks/test_calibration.py` + 1 in `checks/test_models.py`), also in reverse file order. `pip check`: no broken requirements.
+- **Stage 1/2 artifacts:** all 19 (`data/processed/*`, `data/intents.json`, `data/raw_manifest.json`, `results/stage1a/*`, `models/{baseline_freq,tfidf_lr,minilm_lr}.joblib`, `models/model_registry.json`, `results/selection_scores.csv`, `results/baseline_selection_score.csv`) byte-identical to the start of Stage 3 and to `HEAD` (`git diff` empty). `config.json`: only `determined` changed (new `calibration`, plus `temperature`, `temperature_note`, `route_model_id` on the Route entry, and `_note`). The `inputs` text is byte-identical.
+- **Leakage:** `test_stage3_opens_only_development_data_and_never_test` reruns Stage 3 in an isolated root without any test file and spies on every `open`; no test data or result file was opened. `test_temperature_is_fitted_on_calibration_logits_only` captures the single `fit_temperature` call: its inputs are exactly the 229 calibration logits and labels. `load_subset` rejects `test` before opening anything. No `test` rows exist in any output; `data/processed/test.csv` does not exist; `config.json` has no `freeze` key.
+- **Not done:** a cross-platform (Linux/Windows) run; any official test evaluation (deliberately, G-FREEZE).
+
+## Stage 3 final audit (2026-11-26, after the student's approval in principle)
+No change to T, the threshold, the frozen models or any frozen artifact; no official test access.
+1. **Joins:** `source_id` is unique across the 1,530 development rows and equals `train-` + the zero-padded `train.csv` row; every one of the 6,120 predictions joins to exactly one message (many-to-one validated), with matching subset and recorded category; one row per model × message.
+2. **`metrics.csv` = 1,884 rows** = 4 entries (baseline, TF-IDF, encoder, Route) × 3 subsets × 157 rows (1 `summary` + 12 `category` + 144 `confusion`). Summary rows carry n, n_correct, accuracy, macro-F1, mean log-loss, n_clipped and description; category rows precision, recall, F1, support, n_predicted and the zero-division flags; confusion rows recorded/predicted category and count. 0 missing values in any required column or reference column.
+3. **IDs/descriptions:** `baseline_freq`, `tfidf_lr_C10`, `minilm_lr_C10`, `route_minilm_lr_C10_T0.7652`; identical across `metrics.csv`, `predictions.csv`, `calibration.csv` (chosen-method entries), `model_registry.json` (IDs and descriptions), `config.json` and `models/route_classifier.json` (Route ID, description and base ID).
+4. **T and rule:** T = 0.7651891597215025 (same repr) in `determined.calibration`, `classification.route_classifier`, both `temperature_fit` records, `models/route_classifier.json` and every Route row of `predictions.csv`; the review rule (threshold 0.7, min 20, max error 0.05, calibration table) and the optimiser record are identical in `config.json` and `route_classifier.json`.
+5. **Serialization fix:** re-saving the canonical models with the fixed `__getstate__` and reloading gives identical coefficients, intercepts, classes, parameters, TF-IDF vocabulary/IDF and encoder configuration; logits identical on all 1,530 messages; original TF-IDF/encoder and adjusted Route probabilities equal `predictions.csv` exactly. New check `test_serialization_fix_preserves_saved_models`.
+6. **Bootstrap:** added the G-FREEZE entry point `bootstrap_text_models` (original logits, T = 1, no temperature argument; 1,000 paired resamples, seed 42, 2.5/97.5 percentiles from `config.json`, other values rejected). New synthetic check `test_bootstrap_entry_point_uses_original_logits_and_required_settings`. Not run on test.
+7. **Design choices:** the five approved choices and their rationale are recorded in SPEC DEC-35(k).
+8. **5 % criterion:** wording checked in all docs; the caveat above is stated in SPEC DEC-11, here, README and HANDOFF.
+9. **Checks:** `pytest checks -q` → **157 passed**; `pip check` clean; 19 Stage 1/2 artifacts and the 5 Stage 3 outputs (`config.json`, `route_classifier.json`, three CSVs) byte-identical to their recorded hashes; `git diff --check` clean.
+
+## Stage 3 files (uncommitted)
+- New: `checks/test_calibration.py`, `results/metrics.csv`, `results/predictions.csv`, `results/calibration.csv`, `models/route_classifier.json`.
+- Modified: `models.py`, `train_evaluate.py`, `checks/test_models.py` (two checks added; none changed or removed), `config.json` (`determined` only), `SPEC.md`, `ROADMAP.md`, `PROJECT_STATUS.md`, `README.md`, `docs/HANDOFF.md`, `ai_log.md`.
+
+## Next steps (after the student's Stage 3 review)
+1. Stage 3 is approved in principle and the final audit is done. The student commits and pushes (file list above) to close Stage 3.
+2. **Stage 4 — Clustering: NOT started.** It needs the student's explicit approval and the AMB-10 settings (`n_init`, `max_iter`, `reg_covar`). Stage 4 must record its decisions under a new `determined` key (e.g. `clustering`).
+3. **G-FREEZE: NOT started.** It comes after Stage 4 and needs explicit approval. Its tasks:
+   - record the frozen hash (`determined.freeze`)
+   - prepare the test set (`data.prepare_test`) and audit test duplicates (report-only)
+   - score the four entries on test; add the test rows to the three CSVs
+   - run `paired_bootstrap` on test (`results/bootstrap.csv`); save ten test mistakes with `misclassified_examples` (`results/test_mistakes.csv`)
+   - adapt the deferred test fixtures (Known issues)

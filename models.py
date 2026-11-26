@@ -6,7 +6,8 @@ category order of ``data/intents.json`` (column j = category_order[j]). Classifi
 are trained on integer labels 0..11 that index that order, and each fitted
 regression layer is checked to have ``classes_ == [0, 1, ..., 11]``.
 
-Later stages add temperature scaling (Stage 3) and clustering (Stage 4) here.
+Stage 3 adds temperature scaling (CAL-*, DEC-10) and the human-review rule
+(RULE-*, DEC-11) at the end of this module. Clustering (Stage 4) comes later.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import math
+import sys
 import warnings
 from dataclasses import dataclass, field
 from typing import Iterable, Sequence
@@ -78,6 +80,28 @@ def check_probabilities(probs: np.ndarray, n_categories: int = N_CATEGORIES, ato
         raise ModelError("probabilities must be finite and non-negative")
     if not np.allclose(probs.sum(axis=1), 1.0, rtol=0, atol=atol):
         raise ModelError("probabilities must sum to 1")
+
+
+def _interned_state(state: dict) -> dict:
+    """The same mapping with interned string keys. Pickle memoises strings by object
+    identity, so whether two equal attribute names are written once or twice depends
+    on whether they are the same object. In a fresh process attribute names are
+    interned; after a model has been unpickled, scikit-learn's ``__setstate__``
+    (``__dict__.update``) leaves non-interned keys, and CPython's per-class shared
+    key tables then reuse them for newly fitted estimators. Interning makes the
+    saved bytes independent of process history (Stage 3 check finding, DEC-35)."""
+    return {sys.intern(k) if isinstance(k, str) else k: v for k, v in state.items()}
+
+
+def _canonical_copy(obj):
+    """Shallow copy of a fitted estimator whose attribute-name keys are interned,
+    recursively for nested estimators (e.g. TfidfVectorizer._tfidf)."""
+    from sklearn.base import BaseEstimator
+
+    c = copy.copy(obj)
+    c.__dict__ = {k: (_canonical_copy(v) if isinstance(v, BaseEstimator) else v)
+                  for k, v in _interned_state(c.__dict__).items()}
+    return c
 
 
 def _check_classes(lr: LogisticRegression, n_categories: int) -> None:
@@ -242,10 +266,11 @@ class TfidfClassifier:
         # only to skip repeating a stop-word warning check. Dropping it from the pickle
         # makes the saved artifact byte-identical across runs; the check simply runs
         # again after loading (stop_words=None here, so it is a no-op).
-        state = self.__dict__.copy()
-        vec = copy.copy(self.vectorizer)
+        state = _interned_state(self.__dict__)
+        vec = _canonical_copy(self.vectorizer)
         vec.__dict__.pop("_stop_words_id", None)
         state["vectorizer"] = vec
+        state["lr"] = _canonical_copy(self.lr)
         return state
 
     def logits(self, texts: Sequence[str]) -> np.ndarray:
@@ -340,8 +365,9 @@ class EncoderClassifier:
     _encoder: FrozenEncoder | None = field(default=None, repr=False, compare=False)
 
     def __getstate__(self):
-        state = self.__dict__.copy()
+        state = _interned_state(self.__dict__)
         state["_encoder"] = None
+        state["lr"] = _canonical_copy(self.lr)
         return state
 
     def attach_encoder(self, encoder: FrozenEncoder) -> None:
@@ -389,3 +415,256 @@ def model_description(method: str, c: float | None = None) -> str:
     if method == METHOD_MINILM:
         return f"Encoder classifier: fixed all-MiniLM-L6-v2 embeddings (unit length) + multinomial L2 logistic regression, C={format_c(c)}, original probabilities"
     raise ModelError(f"unknown method {method!r}")
+
+
+def format_temperature(t: float) -> str:
+    """Short, stable rendering of T for IDs and labels (4 significant digits). The
+    exact float64 value is stored separately (config.json, models/route_classifier.json)."""
+    return format(float(t), ".4g")
+
+
+def route_model_id(method: str, c: float, temperature: float) -> str:
+    """MOD-01 / DEC-32(b): Route classifier ID = base model ID + fitted temperature."""
+    return f"route_{model_id(method, c)}_T{format_temperature(temperature)}"
+
+
+def route_model_description(method: str, c: float, temperature: float) -> str:
+    base = {METHOD_TFIDF: "TF-IDF", METHOD_MINILM: "encoder (fixed all-MiniLM-L6-v2)"}[method]
+    return (f"Route classifier: the chosen {base} classifier ({model_id(method, c)}, coefficients unchanged) "
+            f"with temperature scaling T={format_temperature(temperature)} fitted on the calibration subset; adjusted probabilities")
+
+
+# =========================================================================== Stage 3
+# --------------------------------------------------------------------------- temperature scaling (CAL-01..07)
+# DEC-10 (approved 2026-11-26): T is optimised as u = log T with
+# scipy.optimize.minimize_scalar(method="bounded") over u in [log 0.05, log 20].
+# Convergence and boundary solutions are checked; either failure raises
+# TemperatureFitError (training stops; nothing is silently accepted).
+TEMPERATURE_BOUNDS = (0.05, 20.0)
+TEMPERATURE_XATOL = 1e-10  # absolute tolerance on u = log T for the bounded Brent search
+# An optimum within this distance (in u = log T) of either bound counts as a boundary
+# solution. 1e-4 in log T = 0.01 % of T, i.e. ~1e6 x the search tolerance: an interior
+# optimum is never that close to a bound by chance, while a monotone loss (optimum at
+# or beyond a bound) converges to within ~xatol of the bound and is caught.
+TEMPERATURE_BOUNDARY_TOL = 1e-4
+TEMPERATURE_GRID_POINTS = 2001  # independent dense-grid check of the bounded search
+# Allowed numerical slack when checking "loss at T-hat <= loss at T=1" and the grid check.
+TEMPERATURE_LOSS_SLACK = 1e-12
+
+
+class TemperatureFitError(ModelError):
+    """Optimiser failure, non-finite result or boundary solution (DEC-10)."""
+
+
+def _check_temperature_value(temperature: float) -> float:
+    t = temperature
+    if isinstance(t, bool) or not isinstance(t, (int, float, np.floating, np.integer)):
+        raise ModelError(f"temperature must be a real number, got {t!r}")
+    t = float(t)
+    if not (math.isfinite(t) and t > 0):
+        raise ModelError(f"temperature must be finite and > 0, got {t!r}")
+    return t
+
+
+def temperature_scale(logits: np.ndarray, temperature: float) -> np.ndarray:
+    """z / T for every row (T > 0 and finite)."""
+    t = _check_temperature_value(temperature)
+    z = np.asarray(logits, dtype=np.float64)
+    if z.ndim != 2 or not np.all(np.isfinite(z)):
+        raise ModelError("logits must be a finite (n, k) matrix")
+    return z / t
+
+
+def temperature_softmax(logits: np.ndarray, temperature: float = 1.0) -> np.ndarray:
+    """CAL-01: p_j(T) = exp(z_j/T) / sum_i exp(z_i/T), computed stably (scipy's softmax
+    subtracts the row maximum before exponentiating). T = 1 gives the original probabilities."""
+    return softmax(temperature_scale(logits, temperature), axis=1)
+
+
+def temperature_log_softmax(logits: np.ndarray, temperature: float = 1.0) -> np.ndarray:
+    return log_softmax(temperature_scale(logits, temperature), axis=1)
+
+
+def temperature_log_loss(logits: np.ndarray, y: np.ndarray, temperature: float) -> float:
+    """Mean calibration log-loss of the adjusted probabilities (log-softmax; no clipping)."""
+    return mean_log_loss_from_logits(temperature_scale(logits, temperature), y)
+
+
+@dataclass(frozen=True)
+class TemperatureFit:
+    temperature: float
+    log_temperature: float
+    loss_at_t1: float
+    loss_at_optimum: float
+    bounds_t: tuple[float, float]
+    bounds_u: tuple[float, float]
+    xatol: float
+    boundary_tol: float
+    success: bool
+    status: int
+    message: str
+    nfev: int
+    nit: int
+    distance_to_lower_u: float
+    distance_to_upper_u: float
+    grid_points: int
+    grid_best_temperature: float
+    grid_best_loss: float
+    n: int
+
+    def as_dict(self) -> dict:
+        return {
+            "temperature": self.temperature,
+            "log_temperature": self.log_temperature,
+            "parameterisation": "T = exp(u); u optimised",
+            "optimizer": "scipy.optimize.minimize_scalar(method='bounded') (bounded Brent search)",
+            "objective": "mean calibration log-loss of softmax(z / T); natural log; log-softmax, no clipping",
+            "bounds_T": list(self.bounds_t),
+            "bounds_u": list(self.bounds_u),
+            "xatol_u": self.xatol,
+            "boundary_tol_u": self.boundary_tol,
+            "success": self.success,
+            "status": self.status,
+            "message": self.message,
+            "nfev": self.nfev,
+            "nit": self.nit,
+            "distance_to_lower_bound_u": self.distance_to_lower_u,
+            "distance_to_upper_bound_u": self.distance_to_upper_u,
+            "at_boundary": False,
+            "grid_check": {"points": self.grid_points, "best_T": self.grid_best_temperature,
+                           "best_loss": self.grid_best_loss,
+                           "passed": "loss at T-hat <= best grid loss + 1e-12"},
+            "calibration_log_loss_T1": self.loss_at_t1,
+            "calibration_log_loss_T_hat": self.loss_at_optimum,
+            "n_calibration": self.n,
+        }
+
+
+def fit_temperature(
+    logits: np.ndarray,
+    y: np.ndarray,
+    bounds: tuple[float, float] = TEMPERATURE_BOUNDS,
+    xatol: float = TEMPERATURE_XATOL,
+    boundary_tol: float = TEMPERATURE_BOUNDARY_TOL,
+) -> TemperatureFit:
+    """CAL-03 / DEC-10: one positive scalar T minimising the mean log-loss of
+    softmax(z / T) over the given (calibration) logits, coefficients fixed.
+
+    Raises TemperatureFitError if the optimiser reports failure, the result is not
+    finite, the optimum lies at a bound, the loss at T-hat exceeds the loss at T = 1,
+    or an independent dense grid over the bounds finds a lower loss.
+    """
+    from scipy.optimize import minimize_scalar  # local: only Stage 3 needs it
+
+    z = np.asarray(logits, dtype=np.float64)
+    y = np.asarray(y, dtype=np.int64)
+    if z.ndim != 2 or len(z) != len(y) or len(y) == 0 or not np.all(np.isfinite(z)):
+        raise TemperatureFitError("logits must be a finite (n, k) matrix with n = len(y) > 0")
+    t_lo, t_hi = float(bounds[0]), float(bounds[1])
+    if not (0 < t_lo < 1 < t_hi and math.isfinite(t_hi)):
+        raise TemperatureFitError(f"invalid temperature bounds {bounds}: need 0 < lower < 1 < upper")
+    u_lo, u_hi = math.log(t_lo), math.log(t_hi)
+
+    def objective(u: float) -> float:
+        return mean_log_loss_from_logits(z / math.exp(u), y)
+
+    res = minimize_scalar(objective, bounds=(u_lo, u_hi), method="bounded", options={"xatol": xatol})
+    u = float(res.x)
+    fun = float(res.fun)
+    if not bool(res.success):
+        raise TemperatureFitError(f"temperature optimiser did not converge: status={res.status}, message={res.message!r}")
+    if not (math.isfinite(u) and math.isfinite(fun)):
+        raise TemperatureFitError(f"temperature optimiser returned a non-finite result: u={u}, loss={fun}")
+    d_lo, d_hi = u - u_lo, u_hi - u
+    if d_lo <= boundary_tol or d_hi <= boundary_tol:
+        raise TemperatureFitError(
+            f"temperature optimum T={math.exp(u):.6g} lies at a bound of [{t_lo}, {t_hi}] "
+            f"(distance in log T: lower {d_lo:.3g}, upper {d_hi:.3g}); refusing a boundary solution (DEC-10)")
+    t = math.exp(u)
+    loss_opt = mean_log_loss_from_logits(z / t, y)
+    loss_t1 = mean_log_loss_from_logits(z, y)
+    if loss_opt > loss_t1 + TEMPERATURE_LOSS_SLACK:
+        raise TemperatureFitError(f"fitted T={t} increases calibration log-loss ({loss_opt} > {loss_t1} at T=1)")
+    grid_u = np.linspace(u_lo, u_hi, TEMPERATURE_GRID_POINTS)
+    grid_loss = np.array([objective(float(g)) for g in grid_u])
+    gi = int(np.argmin(grid_loss))
+    if loss_opt > float(grid_loss[gi]) + TEMPERATURE_LOSS_SLACK:
+        raise TemperatureFitError(
+            f"dense grid found a lower loss ({grid_loss[gi]} at T={math.exp(grid_u[gi])}) than the optimiser ({loss_opt} at T={t})")
+    return TemperatureFit(
+        temperature=t, log_temperature=u, loss_at_t1=loss_t1, loss_at_optimum=loss_opt,
+        bounds_t=(t_lo, t_hi), bounds_u=(u_lo, u_hi), xatol=float(xatol), boundary_tol=float(boundary_tol),
+        success=True, status=int(res.status), message=str(res.message), nfev=int(res.nfev),
+        nit=int(getattr(res, "nit", -1)), distance_to_lower_u=d_lo, distance_to_upper_u=d_hi,
+        grid_points=TEMPERATURE_GRID_POINTS, grid_best_temperature=float(math.exp(grid_u[gi])),
+        grid_best_loss=float(grid_loss[gi]), n=int(len(y)),
+    )
+
+
+# --------------------------------------------------------------------------- human-review rule (RULE-*, REV-*)
+# DEC-11 (approved 2026-11-26): accept when p >= t; a threshold qualifies when
+# N_t >= min_accepted and error(t) <= max_error, both inclusive, exactly as worded (p.9).
+STATUS_AUTOMATIC = "automatic_route"
+STATUS_REVIEW = "needs_human_review"
+RULE_THRESHOLD = "threshold"
+RULE_REVIEW_ALL = "review_every_enquiry"
+
+
+def threshold_outcomes(confidence: np.ndarray, correct: np.ndarray, thresholds: Sequence[float]) -> list[dict]:
+    """RULE-03 / REV-01: for each t, N_t = #(confidence >= t), W_t = wrong among them,
+    coverage = N_t / n, error = W_t / N_t, and error is NaN (undefined) when N_t = 0 (DEC-25)."""
+    conf = np.asarray(confidence, dtype=np.float64)
+    corr = np.asarray(correct, dtype=bool)
+    if conf.ndim != 1 or conf.shape != corr.shape or len(conf) == 0:
+        raise ModelError("confidence and correct must be equal-length non-empty vectors")
+    if not np.all(np.isfinite(conf)) or np.any(conf < 0) or np.any(conf > 1):
+        raise ModelError("confidence values must lie in [0, 1]")
+    n = len(conf)
+    rows = []
+    for t in thresholds:
+        accepted = conf >= float(t)
+        n_acc = int(accepted.sum())
+        n_wrong = int((accepted & ~corr).sum())
+        rows.append({
+            "threshold": float(t), "n": n, "n_accepted": n_acc, "n_wrong": n_wrong, "n_review": n - n_acc,
+            "coverage": n_acc / n, "error": (n_wrong / n_acc) if n_acc > 0 else float("nan"),
+        })
+    return rows
+
+
+def threshold_qualifies(n_accepted: int, n_wrong: int, min_accepted: int, max_error: float) -> bool:
+    """N_t >= min_accepted and W_t / N_t <= max_error (both inclusive). N_t = 0 never
+    qualifies (error undefined). Float division W/N is correctly rounded, so for these
+    integer counts the comparison with the literal max_error is exact at equality."""
+    if n_accepted <= 0:
+        return False
+    return n_accepted >= min_accepted and (n_wrong / n_accepted) <= max_error
+
+
+def select_review_threshold(rows: Sequence[dict], min_accepted: int, max_error: float) -> float | None:
+    """RULE-04/05: the smallest threshold whose row qualifies, or None, meaning the
+    explicit review-every-enquiry rule. Rows may be in any order."""
+    qualifying = [float(r["threshold"]) for r in rows
+                  if threshold_qualifies(int(r["n_accepted"]), int(r["n_wrong"]), min_accepted, max_error)]
+    return min(qualifying) if qualifying else None
+
+
+def review_rule(threshold: float | None) -> dict:
+    """The saved rule: a threshold, or the explicit review-every-enquiry rule."""
+    if threshold is None:
+        return {"type": RULE_REVIEW_ALL, "threshold": None}
+    t = float(threshold)
+    if not (math.isfinite(t) and 0 <= t <= 1):
+        raise ModelError(f"invalid review threshold {threshold!r}")
+    return {"type": RULE_THRESHOLD, "threshold": t}
+
+
+def apply_review_rule(confidence, rule: dict) -> np.ndarray:
+    """RULE-07/08: automatic route iff a threshold exists and confidence >= threshold;
+    under review-every-enquiry every message needs human review."""
+    conf = np.atleast_1d(np.asarray(confidence, dtype=np.float64))
+    if rule["type"] == RULE_REVIEW_ALL:
+        return np.full(conf.shape, STATUS_REVIEW, dtype=object)
+    if rule["type"] != RULE_THRESHOLD or rule.get("threshold") is None:
+        raise ModelError(f"invalid review rule {rule!r}")
+    return np.where(conf >= float(rule["threshold"]), STATUS_AUTOMATIC, STATUS_REVIEW).astype(object)
