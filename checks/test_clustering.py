@@ -28,6 +28,7 @@ from sklearn.metrics import adjusted_rand_score, mutual_info_score
 import data as D
 import models as M
 import train_evaluate as T
+from conftest import nonfrozen_config_text
 
 ROOT = D.REPO_ROOT
 PROCESSED = ROOT / "data" / "processed"
@@ -241,8 +242,20 @@ def saved():
 
 
 def test_stage3_artifacts_unchanged_by_stage4() -> None:
+    """route_classifier.json is byte-identical. The three result files must start with the
+    exact Stage 3 bytes (identical to the whole file before G-FREEZE; afterwards only
+    official test rows may follow, as recorded in the freeze manifest)."""
+    cfg = D.load_config(CONFIG)
+    prefixes = {}
+    if T.FREEZE_KEY in cfg["determined"]:
+        prefixes = json.loads((ROOT / cfg["determined"][T.FREEZE_KEY]["manifest"]).read_text(encoding="utf-8"))[
+            "development_result_prefixes"]
     for rel, digest in STAGE3_SHA256.items():
-        assert _sha(ROOT / rel) == digest, f"{rel} changed"
+        data = (ROOT / rel).read_bytes()
+        if rel in prefixes:
+            assert prefixes[rel]["sha256"] == digest, f"{rel}: frozen prefix is not the approved Stage 3 file"
+            data = data[: prefixes[rel]["bytes"]]
+        assert hashlib.sha256(data).hexdigest() == digest, f"{rel} changed"
 
 
 @needs_stage4
@@ -251,7 +264,9 @@ def test_frozen_decisions_unchanged(saved) -> None:
     assert det["classification"]["route_classifier"]["base_model_id"] == "minilm_lr_C10"
     assert det["calibration"]["temperature"] == 0.7651891597215025 == det["classification"]["route_classifier"]["temperature"]
     assert det["calibration"]["review_rule"]["type"] == "threshold" and det["calibration"]["review_rule"]["threshold"] == 0.7
-    assert T.FREEZE_KEY not in det
+    if T.FREEZE_KEY in det:  # G-FREEZE adaptation (7): once frozen, the frozen state must verify
+        T.verify_freeze(CONFIG)
+    assert det["clustering"]["default"]["run_id"] == "kmeans_k12_s0"
     assert hashlib.sha256(json.dumps(saved["cfg"]["inputs"], sort_keys=True).encode()).hexdigest() == \
         "b9856a9a9fec45d3271860926e26cea420ae919e8a439dda8b6953f6264154a3"
 
@@ -364,7 +379,10 @@ def test_clustering_decision_recorded(saved) -> None:
     det = saved["cfg"]["determined"]["clustering"]
     assert det["default"]["method"] == "kmeans" and det["default"]["k"] == 12 and det["default"]["seed"] == 0
     assert det["default"]["run_id"] == "kmeans_k12_s0" and len(det["default"]["justification"]) > 200
-    assert "pending independent review" in det["status"]
+    # Approved wording (applied at G-FREEZE as a documentation-only update, DEC-38(c)).
+    assert det["status"] == T.STAGE4_APPROVED_STATUS and det["default"]["justification"] == T.STAGE4_DEFAULT_JUSTIFICATION
+    assert T.STAGE4_PENDING_JUSTIFICATION_PHRASE not in det["default"]["justification"]
+    assert saved["registry"]["default"] == det["default"]
     assert det["kmeans"] == M.KMEANS_SETTINGS and det["gaussian_mixture"] == M.GMM_SETTINGS
     assert det["methods"] == METHODS and det["k_values"] == KS and det["seeds"] == SEEDS
     assert (T.STAGE4_DEFAULT[0], T.STAGE4_DEFAULT[1]) == ("kmeans", 12)
@@ -386,6 +404,7 @@ def stage4_rerun(tmp_path_factory):
     (root / "models").mkdir()
     for rel in ("data/intents.json", "data/processed/fit.csv", "data/processed/split_manifest.json", "config.json"):
         (root / rel).write_bytes((ROOT / rel).read_bytes())
+    (root / "config.json").write_text(nonfrozen_config_text(CONFIG), encoding="utf-8")  # G-FREEZE adaptation (6)
     for name in (*T.ARTIFACT_FILES.values(), T.REGISTRY_FILE):
         (root / "models" / name).write_bytes((MODELS / name).read_bytes())
     opened, fits = [], []
@@ -465,7 +484,7 @@ def test_stage4_rerun_reproduces_saved_outputs(stage4_rerun, saved) -> None:
             assert (root / "results" / name).read_bytes() == (RESULTS / name).read_bytes(), name
         for p in CLUSTER_DIR.iterdir():
             assert (root / "models" / T.CLUSTER_DIR / p.name).read_bytes() == p.read_bytes(), p.name
-        assert (root / "config.json").read_bytes() == CONFIG.read_bytes()
+        assert (root / "config.json").read_text(encoding="utf-8") == nonfrozen_config_text(CONFIG)
     for name in (*T.ARTIFACT_FILES.values(), T.REGISTRY_FILE):  # Stage 2 inputs untouched
         assert (root / "models" / name).read_bytes() == (MODELS / name).read_bytes()
 
@@ -479,6 +498,7 @@ def test_canonical_rerun_with_changed_default_writes_nothing(tmp_path) -> None:
     (root / "results").mkdir()
     for rel in ("data/intents.json", "data/processed/fit.csv", "data/processed/split_manifest.json", "config.json"):
         (root / rel).write_bytes((ROOT / rel).read_bytes())
+    (root / "config.json").write_text(nonfrozen_config_text(CONFIG), encoding="utf-8")  # non-frozen copy: the rerun guard is tested here
     (root / "models" / T.CLUSTER_DIR).mkdir(parents=True)
     for name in (*T.ARTIFACT_FILES.values(), T.REGISTRY_FILE):
         (root / "models" / name).write_bytes((MODELS / name).read_bytes())

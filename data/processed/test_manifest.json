@@ -1,0 +1,37 @@
+{
+  "source": {
+    "file": "data/raw/test.csv",
+    "sha256": "d12d6e3bc4c3103966ae786dc435913c0c563dfa328f5a3646d0e62cfeeb474d"
+  },
+  "filter": "rows whose recorded category is one of the 12 frozen categories (DATA-06); texts, labels and source IDs unchanged; nothing removed, corrected, rebalanced or resampled",
+  "label_override": false,
+  "n_raw_rows": 3080,
+  "n_test": 480,
+  "per_category": {
+    "card_arrival": 40,
+    "card_delivery_estimate": 40,
+    "activate_my_card": 40,
+    "card_linking": 40,
+    "card_not_working": 40,
+    "declined_card_payment": 40,
+    "card_payment_not_recognised": 40,
+    "compromised_card": 40,
+    "lost_or_stolen_card": 40,
+    "pin_blocked": 40,
+    "change_pin": 40,
+    "card_about_to_expire": 40
+  },
+  "test_csv_sha256": "50e3d14c13629571e0e3f53645b2a468a5702d019046aa9743b8a275fc05a592",
+  "duplicate_audit": {
+    "normalisation": "DEC-03 (lower-case, trim, collapse whitespace; punctuation kept)",
+    "within_test_duplicate_messages": 0,
+    "within_test_duplicate_groups": 0,
+    "within_test_conflicting_groups": 0,
+    "test_messages_matching_train_csv": 3,
+    "test_messages_matching_train_with_other_label": 0,
+    "test_messages_matching_development_subsets": 3,
+    "action": "report only (DEC-19): no test message removed or changed; no model changed"
+  },
+  "run_id": "test-06de1b2430ad",
+  "freeze_manifest_sha256": "adeb48840fd277c1082df3f17bc020fba0abf73f0335a466cf2df6c6314957d1"
+}

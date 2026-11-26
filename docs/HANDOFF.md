@@ -1,6 +1,6 @@
 # HANDOFF — Intelligent Enquiry Routing
 
-_Snapshot: 2026-11-26, end of the Stage 4 development session. Repository HEAD `493c912` ("stage 3") = `origin/main`. Stages 0–3 and both cleanups are completed, independently reviewed, approved, committed and pushed. **Stage 4 (clustering) is implemented, approved in principle by the student and audited (one defect fixed), but NOT yet committed.** G-FREEZE and Stages 5–8 are not started; G-FREEZE needs separate explicit approval._
+_Snapshot: 2026-11-26, end of the G-FREEZE session. Repository HEAD `9845393` ("stage 4") = `origin/main`. Stages 0–4 are completed, reviewed, approved, committed and pushed. **G-FREEZE is completed and approved in principle by the student (all decisions frozen and verified, official test evaluated once) but NOT yet committed.** Stages 5–8 are not started._
 
 ## 1. Purpose and architecture
 Academic project: Foundations of Data Science, Final Project Option A, "Customer-Enquiry Routing App". The goal is a Streamlit app for a bank's support manager that:
@@ -27,16 +27,31 @@ Existing so far: `data.py`, `models.py`, `train_evaluate.py` (Stages 2, 3 and 4)
 ## 2. Current implementation status
 | Done | Not done |
 |---|---|
-| Stage 0: environment, docs, checks (approved, committed) | **Stage 4 independent review and commit** (implemented, uncommitted) |
-| Stage 1A/1B: pinned download, exploration, frozen categories, grouped stratified split (approved, committed) | **No official test preparation or evaluation** (G-FREEZE, not started) |
-| Pre-Stage-2 test cleanup (approved, committed) | **No official test preparation or evaluation.** `test.csv` was checked only for structure and total row count |
+| Stage 0: environment, docs, checks (approved, committed) | **G-FREEZE commit** (approved in principle, uncommitted) |
+| Stage 1A/1B: pinned download, exploration, frozen categories, grouped stratified split (approved, committed) | **No Streamlit app** (Stage 5, not started) |
+| Pre-Stage-2 test cleanup (approved, committed) | No LLM agent (Stage 6) |
 | **Stage 2: classifiers and selection** (reviewed, approved, committed `3e01aa4`); **pre-Stage-3 cleanup**: stage-independent temperature checks and overwrite protection DEC-34 (reviewed, approved, committed `76e0547`) | No `app.py`, `tools.py`, `agent.py`, `llm_client.py`, prompts or agent tests |
 | **Stage 3: temperature, review rule, development evaluation** (approved, committed `493c912`) | No bootstrap result or test mistakes (functions exist; run at G-FREEZE) |
-| **Stage 4: PCA, 18 clustering runs, group quality, default** (implemented 2026-11-26; **approved in principle, audited, uncommitted**) | No Streamlit app (Stage 5) |
+| **Stage 4: PCA, 18 clustering runs, group quality, default** (approved, committed `9845393`) | No agent tests, report or video (Stages 7–8) |
+| **G-FREEZE: freeze + official test evaluation** (completed 2026-11-26; **approved in principle**) | |
 
 Review: the student approved every completed stage. Before approving, the student had ChatGPT independently review the GitHub repository: Stages 0–1 and the pre-Stage-2 cleanup (including checking all 1,530 development messages against the original `train.csv`), then Stage 2 (which produced the two pre-Stage-3 cleanup items), then the cleanup itself. The review's prompts and full findings are not stored in the repository; only the student-reported outcomes are recorded (`ai_log.md`, "Roles and review record").
 
-### Stage 4 outcome (approved in principle; fit subset only)
+### G-FREEZE outcome (approved in principle; official test, n = 480)
+- **Freeze:** `determined.freeze`, payload SHA-256 `923dd1c1…fdc92`; `models/freeze_manifest.json` (SHA-256 `adeb4884…57d1`) with 45 frozen files and the development byte prefixes of the three result files. Verified before any test content was opened. The approved clustering wording was applied once, documentation-only.
+- **Test subset:** 480 of 3,080 raw rows (40 per category). Duplicate audit: 0 within-test; 3 duplicate development messages (reported only).
+- **Accuracy / macro-F1 / log-loss:**
+  - baseline 0.0833 / 0.0128 / 2.5082
+  - TF-IDF 0.9375 / 0.9373 / 0.3879
+  - encoder 0.9437 / 0.9437 / 0.2290
+  - **Route 0.9437 / 0.9437 / 0.1878**
+- **Frozen rule t = 0.7:** 439 auto-routed, 12 wrong (error 2.73 % ≤ 5 %), 41 to review; calibration had 211 / 8 / 18 (3.79 %). All ten most confident mistakes were auto-routed.
+- **Bootstrap:** Δ (TF-IDF − encoder) = 0.1589, interval [0.1222, 0.1992], favouring the encoder.
+- **Test access order:** official test messages were first read only after the canonical freeze was verified; the 2,960 raw-row value of the trial was a reporting field only. Full chronology: PROJECT_STATUS "G-FREEZE clarifications".
+- **Stage 6:** the agent must refuse every file in `train_evaluate.TEST_DERIVED_FILES` and every `subset == 'test'` row (DEC-39).
+- Details: PROJECT_STATUS "G-FREEZE results"; `docs/gfreeze_test_notes.md`.
+
+### Stage 4 outcome (approved; fit subset only)
 - One shared PCA, 1,071 × 384 → 1,071 × 20, keeps 0.6898 of the variance. The embeddings are byte-identical to Stage 2's.
 - 18 runs (K-means / diagonal mixture × k 6/12/18 × seeds 0/1/2): all converged, no empty groups.
 - Mean ARI: K-means 0.768 / **0.911** / 0.771; mixture 0.658 / 0.839 / 0.672 (k = 6 / 12 / 18). Observed MI exceeds all 100 shuffled values in every setting. H(Y) = 2.4626 nats.
@@ -86,10 +101,12 @@ python3.11 -m venv .venv && source .venv/bin/activate      # Windows: py -3.11 -
 python -m pip install -r requirements.txt
 python data.py download                                    # raw files -> data/raw/ (git-ignored), checksums verified
 python data.py prepare --config config.json                # data/processed/ reproduced byte-identically
-python -m pytest checks                                    # 179 checks pass (uses the committed models/results)
-python train_evaluate.py --config config.json --stage 3    # Stage 3 outputs (byte-identical on the reference platform)
-# Stage 2 can no longer be rerun into the canonical folders (DEC-34: Stage 3 decisions exist). Reproduce it in
-# separate folders: python -c "import train_evaluate as T; T.run_stage2('config.json', models_dir='/tmp/s2/models', results_dir='/tmp/s2/results', update_config=False)"
+python -m pytest checks                                    # 202 checks pass (uses the committed models/results)
+python train_evaluate.py --config config.json              # after G-FREEZE: verifies the freeze and reproduces the test
+                                                           # evaluation and Stages 3-4 (DEC-24); never trains or writes
+python train_evaluate.py --config config.json --stage verify   # the same verification, explicitly
+# Canonical Stages 2-4, re-freezing and re-writing the test results are refused after G-FREEZE. Isolated reruns:
+# python -c "import train_evaluate as T; T.run_stage2('config.json', models_dir='/tmp/s2/models', results_dir='/tmp/s2/results', update_config=False)"
 ```
 Bit-identical reproduction needs the pinned versions (Python 3.11, numpy 2.4.6, pandas 3.1.1). Verified on macOS arm64; Linux/Windows commands are untested.
 
@@ -103,11 +120,14 @@ Bit-identical reproduction needs the pinned versions (Python 3.11, numpy 2.4.6, 
 | `ai_log.md` | Course-required AI development log (2/2/2 logged; corrected suggestions #2, #6) |
 | `data.py` | `download`, `verify`, `explore`, `prepare`; `prepare_test` exists but is deferred to G-FREEZE |
 | `models.py` | Baseline, TF-IDF + LR, frozen MiniLM + LR, stable log-loss, DEC-07 selection, model IDs; **Stage 3:** temperature softmax, `fit_temperature` (DEC-10), review-rule functions (DEC-11), Route model ID |
-| `train_evaluate.py` | `--stage 2`: fit-only training, selection scoring, saving; `load_model` (hash- and order-checked). **`--stage 3`:** evaluation functions (`classification_scores`, `reliability_bins`, `paired_bootstrap`, `misclassified_examples`), Stage 3 pipeline, `check_stage3_writable`. **`--stage 4`:** cluster-quality functions (`contingency_table`, `entropy_nats`, `mutual_information_nats`, `shuffled_mutual_information`, `stability_ari`), Stage 4 pipeline, `check_stage4_writable`. `--stage all` (default) = Stage 2 (skipped when DEC-34 protects it), Stage 3, Stage 4 |
+| `train_evaluate.py` | `--stage 2`: fit-only training, selection scoring, saving; `load_model` (hash- and order-checked). **`--stage 3`:** evaluation functions (`classification_scores`, `reliability_bins`, `paired_bootstrap`, `misclassified_examples`), Stage 3 pipeline, `check_stage3_writable`. **`--stage 4`:** cluster-quality functions (`contingency_table`, `entropy_nats`, `mutual_information_nats`, `shuffled_mutual_information`, `stability_ari`), Stage 4 pipeline, `check_stage4_writable`. **`--stage freeze` / `test` / `verify`:** G-FREEZE (`run_freeze`, `verify_freeze`, `run_test_evaluation`, `verify_frozen_reproducibility`). `--stage all` (default) = Stages 2–4 before the freeze, the reproducibility verification after it |
 | `models/` | `baseline_freq.joblib`, `tfidf_lr.joblib`, `minilm_lr.joblib`, `model_registry.json`; **`route_classifier.json`** (T + review rule with the chosen model); **`clustering/`** (shared PCA, 18 runs, `clustering_registry.json`) |
 | `results/selection_scores.csv`, `results/baseline_selection_score.csv` | Stage 2 scores |
 | `results/metrics.csv`, `results/predictions.csv`, `results/calibration.csv` | Stage 3 development evaluation (schemas: SPEC DEC-35) |
 | `results/clusters.csv`, `clustering_results.csv`, `clustering_runs.csv`, `shuffled_mi.csv`, `cluster_groups.csv` | Stage 4 clustering outputs (schemas: SPEC DEC-36) |
+| `models/freeze_manifest.json`, `config.json` `determined.freeze` | G-FREEZE record and manifest (DEC-38) |
+| `data/processed/test.csv`, `test_manifest.json`; `results/review_outcomes.csv`, `bootstrap.csv`, `bootstrap_resamples.csv`, `test_mistakes.csv`, `test_duplicate_audit.csv` | Official test subset and test-side results (G-FREEZE); test rows are also appended to the three Stage 3 CSVs |
+| `docs/gfreeze_test_notes.md` | Official test evidence for the report |
 | `docs/stage4_clustering_notes.md` | Stage 4 evidence for the report (quality table, default, unstable groups, three groups per setting) |
 | `config.json` | `inputs` (fixed) / `determined` (`classification` = Stage 2, `calibration` = Stage 3, `clustering` = Stage 4) |
 | `data/intents.json` | Frozen categories, names, definitions, order |
@@ -118,7 +138,7 @@ Bit-identical reproduction needs the pinned versions (Python 3.11, numpy 2.4.6, 
 | `checks/` | `test_environment.py`, `test_data.py`, `test_split.py`, `test_models.py`, `test_calibration.py` (Stage 3), `test_clustering.py` (Stage 4), `conftest.py` |
 
 ## 6. Testing status
-- **179 checks pass**, `pip check` and `git diff --check` are clean (Stage 4 final audit, 2026-11-26): 157 earlier (one Stage 3 assertion generalized to allow the later `clustering` key; original guarantees intact) + 22 in `test_clustering.py`.
+- **202 checks pass**, `pip check` and `git diff --check` are clean (G-FREEZE, 2026-11-26): the 179 earlier checks (adapted for the freeze), +1 development-prefix check in `test_calibration.py`, +22 in `test_gfreeze.py` (incl. the DEC-39 completeness check).
 - Coverage:
   - environment: Python 3.11, any venv, pins
   - download integrity and tamper rejection
@@ -135,6 +155,7 @@ Bit-identical reproduction needs the pinned versions (Python 3.11, numpy 2.4.6, 
     - bootstrap and mistakes: bootstrap seed 42 reproducible and paired; synthetic test-mistake selection
     - saved artifacts: structure, recomputation from predictions, consistency with config
     - leakage and reruns: isolated rerun (byte-identical; no test file opened; T fitted on the 229 calibration logits only); end-to-end review-every-enquiry path; no `freeze`; unchanged Stage 2 artifacts
+  - G-FREEZE: freeze record and payload definition; 8 tampering cases (T, threshold, inputs, model, clustering model, development row, manifest, missing record); refusal of refreeze and of canonical Stage 2–4 writes; CLI `all` only verifies; official test subset (exact 12-category filter, raw texts/labels unchanged) and audit; test-row schemas, counts and recomputation; review outcomes, bootstrap (independent replication) and mistakes; verify mode writes nothing; a mismatch raises and is not overwritten; no test content is opened without a valid freeze; SW-02 with permuted test labels (frozen files, decisions and development results unchanged; predictions identical); documentation-only wording update
   - Stage 4:
     - formulas: hand-calculated H and MI (zero terms omitted; checked against scipy/scikit-learn); ARI permutation invariance
     - shuffle test: 100 shuffles, seed 42 reproducible, counts preserved, percentiles correct
@@ -154,13 +175,7 @@ Bit-identical reproduction needs the pinned versions (Python 3.11, numpy 2.4.6, 
 - **Stage 3 limitations:** T and t come from 229 calibration messages (8 wrong at t = 0.7); calibration scores are in-sample for T/t; small classes are noisy. The five design choices (`saved_rule` rows, Route ID with rounded T, long-format metrics, no text in predictions, confidence-ordered mistakes) were approved by the student; rationale in DEC-35(k).
 - **Deferred review finding (G-FREEZE):** the independent ChatGPT review noted that three test helpers copy the canonical `config.json` and then call `write_determined` on the copy: `test_write_determined_preserves_inputs_bytes`, the `fresh_run` fixture and `_protected_root` (all in `checks/test_models.py`). Once G-FREEZE writes `determined.freeze` into the canonical config, `write_determined` will reject those copies with `OverwriteError`, and the tests will fail. This is deliberately **deferred to the G-FREEZE implementation**. The fix belongs there: for example, build the temporary config from `inputs` plus a non-frozen `determined`, or strip `freeze` from the copy before rewriting it.
 - **Overwrite protection (DEC-34, now active):** Stage 3 recorded `determined.calibration` and a Route temperature, so `run_stage2` refuses to write the canonical `models/`, `results/` or `config.json`. Reproducibility runs use separate output folders with `update_config=False`. Stage 3 itself (DEC-35(g)) refuses canonical writes after `freeze`, and a canonical rerun must reproduce the recorded T and rule. Stage 4 (DEC-36(k)) likewise refuses canonical writes after `freeze`, and its reruns must reproduce the recorded default and assignments. G-FREEZE must use the key `freeze`. Stage 4's rerun guard now runs before any write (final-audit fix).
-- **G-FREEZE test adaptations (complete list, verified in the Stage 4 final audit).** Once `determined.freeze` exists, these checks will fail by design and must be adapted as part of G-FREEZE (for example, by building temporary configs from `inputs` plus a non-frozen `determined`, or by asserting the frozen state instead of its absence):
-  - (1)–(3) `checks/test_models.py`: `test_write_determined_preserves_inputs_bytes`, the `fresh_run` fixture, `_protected_root` (they copy the canonical config and call `write_determined`; the original review finding).
-  - (4) `checks/test_calibration.py::test_config_inputs_and_stage2_view_unchanged_by_stage3` (asserts `freeze` is absent).
-  - (5) `checks/test_calibration.py` `stage3_rerun` fixture (copies the canonical config and reruns Stage 3 with `update_config=True`; `check_stage3_writable` will refuse).
-  - (6) `checks/test_clustering.py` `stage4_rerun` fixture (same pattern for Stage 4).
-  - (7) `checks/test_clustering.py::test_frozen_decisions_unchanged` (asserts `freeze` is absent).
-  - Not affected: the synthetic guard tests that build their own configs, and `test_review_every_enquiry_path_end_to_end` (separate folders, `update_config=False`).
+- **G-FREEZE test adaptations (done):** the seven documented items run against explicitly isolated, non-frozen temporary configs (`checks/conftest.py::nonfrozen_config_text`) or assert that the freeze is present and verified. Three development-row structure tests that the Stage 4 audit missed, and three consequences of authorised changes, were also adapted (PROJECT_STATUS "Known issues"). Production protections were not relaxed.
 - Stage 2: selected C at the top of the grid for both methods; encoder loading contacts the Hugging Face Hub even when cached; MiniLM embeddings vary by about 1e-7 with batch composition (DEC-33).
 - Open decisions: SPEC §24a (proposed DEC-13; AMB-06/07; agent AMBs; LLM provider). AMB-10 → DEC-36 and AMB-11 → DEC-37 (Stage 4, approved); AMB-19 → DEC-35.
 
@@ -173,14 +188,13 @@ Bit-identical reproduction needs the pinned versions (Python 3.11, numpy 2.4.6, 
 - **Undefined statistics** stay undefined, never 0 (DEC-25).
 
 ## 9. Next steps
-1. **Close Stage 4:** approved in principle and audited (PROJECT_STATUS "Stage 4 final audit"); the student commits and pushes.
-2. **G-FREEZE: NOT started; do not start without separate explicit approval.** Its tasks:
-   - record the frozen hash in `determined.freeze`
-   - prepare the test set and audit test duplicates (report-only)
-   - score the four entries on test (test rows in `metrics.csv` / `predictions.csv` / `calibration.csv`)
-   - run `bootstrap_text_models` (original logits) on test → `results/bootstrap.csv`; save ten test mistakes with `misclassified_examples` → `results/test_mistakes.csv`
-   - adapt the seven G-FREEZE test items listed in §7
-3. **Do not** open or score the official test set before G-FREEZE. Stages 5–8: not started.
+1. **G-FREEZE commit:** approved in principle; the student commits and pushes. A change to any frozen decision now needs a documented decision and a full rerun (DEC-24); the threshold is never re-chosen from test results (REV-05).
+2. **Stage 5 — Streamlit app: NOT started; needs explicit approval.** All results the app needs are saved, so it loads files only:
+   - development and test rows in `metrics.csv` / `predictions.csv` / `calibration.csv`
+   - `review_outcomes.csv`, `bootstrap*.csv`, `test_mistakes.csv`
+   - the clustering files
+   - `data/processed/*.csv`, joined with predictions on `source_id`
+3. Stages 6–8: not started. Stage 6 must enforce DEC-39 in the tool data-access layer.
 
 ## 10. Instructions for a new developer or AI session
 1. Read `CLAUDE.md`, then this file, `PROJECT_STATUS.md`, `SPEC.md` (especially §23–§24a) and `ROADMAP.md`. Get the course PDF from the student or the course site.

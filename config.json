@@ -76,7 +76,7 @@
     }
   },
   "determined": {
-    "_note": "Written by train_evaluate.py as decisions are made (Stages 2-4, G-FREEZE). Determined: Stage 2 (classification), Stage 3 (calibration: T and review rule), Stage 4 (clustering default); not yet determined: G-FREEZE.",
+    "_note": "Written by train_evaluate.py as decisions are made (Stages 2-4, G-FREEZE). Determined: Stage 2 (classification), Stage 3 (calibration: T and review rule), Stage 4 (clustering default), G-FREEZE.",
     "classification": {
       "stage": 2,
       "category_order": [
@@ -359,9 +359,9 @@
         "k": 12,
         "seed": 0,
         "run_id": "kmeans_k12_s0",
-        "justification": "Chosen 2026-11-26 after inspecting all six settings (pending independent review). K-means k=12 is the most stable setting (ARI 0.896 / 0.876 / 0.961, mean 0.911; next best Gaussian mixture k=12, 0.839, whose seed 2 disagrees at 0.759), has no empty groups (sizes 33-116), and its groups read as support themes: 9 of 12 have one recorded category for >= 85 % of members (activation, change PIN, PIN blocked, expiry, linking, US delivery time, declined payment, unrecognised payment), and the mixed ones are interpretable (a card-security group of compromised / lost / unrecognised enquiries; a 'where is my card / find my card' group). Its observed MI (1.859 nats) is far above the shuffled reference (mean 0.059, 97.5th pct 0.073). k=18 has slightly higher MI (1.919 K-means, 1.943 mixture) but lower stability (0.771, 0.672) and splits themes (e.g. PIN blocked into two groups); MI tends to grow with k, so it was not the deciding criterion. k=6 merges distinct themes (change PIN with PIN blocked; declined with unrecognised payments) and is less stable (0.768, 0.658)."
+        "justification": "Chosen 2026-11-26 after inspecting all six settings (reviewed and approved by the student on 2026-11-26). K-means k=12 is the most stable setting (ARI 0.896 / 0.876 / 0.961, mean 0.911; next best Gaussian mixture k=12, 0.839, whose seed 2 disagrees at 0.759), has no empty groups (sizes 33-116), and its groups read as support themes: 9 of 12 have one recorded category for >= 85 % of members (activation, change PIN, PIN blocked, expiry, linking, US delivery time, declined payment, unrecognised payment), and the mixed ones are interpretable (a card-security group of compromised / lost / unrecognised enquiries; a 'where is my card / find my card' group). Its observed MI (1.859 nats) is far above the shuffled reference (mean 0.059, 97.5th pct 0.073). k=18 has slightly higher MI (1.919 K-means, 1.943 mixture) but lower stability (0.771, 0.672) and splits themes (e.g. PIN blocked into two groups); MI tends to grow with k, so it was not the deciding criterion. k=6 merges distinct themes (change PIN with PIN blocked; declined with unrecognised payments) and is less stable (0.768, 0.658)."
       },
-      "status": "pending independent review; never changed because of official test results",
+      "status": "approved by the student on 2026-11-26 after independent review; never changed because of official test results",
       "all_settings_available": "all six method/k seed-0 runs (and seeds 1-2) are saved and selectable",
       "assignments_sha256": {
         "kmeans_k6_s0": "a7f69434b72979622571f20150fb170e7546f2faa93c0d74667a6154458f9f81",
@@ -454,6 +454,17 @@
         "shuffled_mi": "results/shuffled_mi.csv",
         "cluster_groups": "results/cluster_groups.csv"
       }
+    },
+    "freeze": {
+      "stage": "G-FREEZE",
+      "created_on": "2026-11-26",
+      "approval": "explicit G-FREEZE approval by the student (2026-11-26)",
+      "manifest": "models/freeze_manifest.json",
+      "manifest_sha256": "adeb48840fd277c1082df3f17bc020fba0abf73f0335a466cf2df6c6314957d1",
+      "config_payload_sha256": "923dd1c13b9e46eae7d8e070b215f852992a2bf51ed86c22ea2fca9771fcdc92",
+      "hashed_payload": "sha256 of json.dumps({'inputs': config['inputs'], 'determined': config['determined'] without the 'freeze' key}, sort_keys=True, ensure_ascii=False, separators=(',', ':')) encoded as UTF-8",
+      "inputs_sha256": "b9856a9a9fec45d3271860926e26cea420ae919e8a439dda8b6953f6264154a3",
+      "rule": "no frozen decision, model or development result may change; reruns only to verify reproducibility (DEC-24)"
     }
   }
 }

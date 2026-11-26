@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import math
 import platform
@@ -660,6 +661,116 @@ def _nan_to_none(obj):
     return obj
 
 
+# --------------------------------------------------------------------------- shared result-row builders
+# Used by Stage 3 (development subsets) and G-FREEZE (official test) so that test rows
+# follow exactly the same schema and formatting as the development rows (DEC-35(d)).
+METRICS_COLS = ["run_id", "model_id", "model_entry", "probability_version", "temperature", "subset", "subset_role",
+                "independent_held_out", "row_type", "category", "predicted_category", "n", "n_correct", "accuracy",
+                "macro_f1", "mean_log_loss", "n_clipped", "precision", "recall", "f1", "support", "n_predicted",
+                "precision_zero_division", "recall_zero_division", "count", "description"]
+CALIBRATION_COLS = ["run_id", "model_id", "model_entry", "method", "probability_version", "temperature", "subset",
+                    "subset_role", "row_type", "n", "bin_index", "bin_lower", "bin_upper", "upper_inclusive", "count",
+                    "n_correct", "mean_confidence", "fraction_correct", "threshold", "n_accepted", "n_wrong", "n_review",
+                    "coverage", "error", "qualifies", "saved_rule", "rule_type"]
+METRICS_INT_COLS = ["n", "n_correct", "n_clipped", "support", "n_predicted", "count"]
+CALIBRATION_INT_COLS = ["n", "bin_index", "count", "n_correct", "n_accepted", "n_wrong", "n_review"]
+
+
+def prediction_cols(order: list[str]) -> list[str]:
+    return ["run_id", "model_id", "model_entry", "probability_version", "temperature", "subset", "source_id",
+            "recorded_category", "predicted_category", "correct", "confidence", "review_status",
+            *[f"p_{c}" for c in order]]
+
+
+def score_rows(common: dict, subset_role: str, independent: bool, desc: str, probs: np.ndarray, loss: float,
+               n_clip: int, y: np.ndarray, order: list[str], source_ids: np.ndarray, recorded: np.ndarray,
+               rule: dict | None) -> tuple[list[dict], pd.DataFrame, dict]:
+    """metrics.csv rows (summary, 12 category rows, 144 confusion rows) and the
+    predictions.csv frame for one model entry on one subset. ``rule`` is given only
+    for the Route entry (review status under the frozen rule)."""
+    k = len(order)
+    pred = np.argmax(probs, axis=1)
+    sc = classification_scores(y, pred, k)
+    conf = probs.max(axis=1)
+    base_row = {**common, "subset_role": subset_role, "independent_held_out": independent}
+    rows = [{**base_row, "row_type": "summary", "n": sc["n"], "n_correct": sc["n_correct"],
+             "accuracy": sc["accuracy"], "macro_f1": sc["macro_f1"], "mean_log_loss": loss,
+             "n_clipped": n_clip, "description": desc}]
+    for j, cat in enumerate(order):
+        rows.append({**base_row, "row_type": "category", "category": cat, "n": sc["n"],
+                     "n_correct": int(sc["confusion"][j, j]), "precision": sc["precision"][j],
+                     "recall": sc["recall"][j], "f1": sc["f1"][j], "support": int(sc["support"][j]),
+                     "n_predicted": int(sc["n_predicted"][j]),
+                     "precision_zero_division": bool(sc["precision_zero_division"][j]),
+                     "recall_zero_division": bool(sc["recall_zero_division"][j])})
+    for i, rec in enumerate(order):
+        for j, prd in enumerate(order):
+            rows.append({**base_row, "row_type": "confusion", "category": rec, "predicted_category": prd,
+                         "n": sc["n"], "count": int(sc["confusion"][i, j])})
+    frame = pd.DataFrame({
+        **common, "source_id": source_ids, "recorded_category": recorded,
+        "predicted_category": np.array(order, dtype=object)[pred],
+        "correct": pred == y, "confidence": conf,
+        "review_status": M.apply_review_rule(conf, rule) if rule is not None else None,
+    })
+    frame[[f"p_{c}" for c in order]] = probs
+    return rows, frame, sc
+
+
+def calibration_rows(run_id: str, subset: str, subset_role: str, method: str, base_id: str, base_entry: str,
+                     route_id: str, temperature: float, orig_probs: np.ndarray, adj_probs: np.ndarray, y: np.ndarray,
+                     thresholds: list[float], rule: dict, n_bins: int, qualifies_table: list[dict] | None) -> list[dict]:
+    """calibration.csv rows for one subset: reliability bins for the original and the
+    adjusted probabilities, five threshold rows and the saved-rule row (adjusted).
+    ``qualifies_table`` is the calibration selection table (calibration only); on every
+    other subset ``qualifies`` stays empty — thresholds are never re-selected there."""
+    n_s = len(y)
+    out = []
+    for version, mid, entry, temp, probs in (("original", base_id, base_entry, 1.0, orig_probs),
+                                             ("adjusted", route_id, ENTRY_ROUTE, temperature, adj_probs)):
+        conf = probs.max(axis=1)
+        correct = np.argmax(probs, axis=1) == y
+        common = {"run_id": run_id, "model_id": mid, "model_entry": entry, "method": method,
+                  "probability_version": version, "temperature": temp, "subset": subset, "subset_role": subset_role,
+                  "n": n_s}
+        for b in reliability_bins(conf, correct, n_bins):
+            out.append({**common, "row_type": "bin", **b})
+        if version == "adjusted":  # review outcomes use adjusted probabilities (p.13)
+            outcomes = qualifies_table if qualifies_table is not None else M.threshold_outcomes(conf, correct, thresholds)
+            for r in outcomes:
+                out.append({**common, "row_type": "threshold", "threshold": r["threshold"],
+                            "n_accepted": r["n_accepted"], "n_wrong": r["n_wrong"], "n_review": r["n_review"],
+                            "coverage": r["coverage"], "error": r["error"],
+                            "qualifies": r["qualifies"] if qualifies_table is not None else None,
+                            "saved_rule": rule["threshold"] is not None and r["threshold"] == rule["threshold"]})
+            status = M.apply_review_rule(conf, rule)
+            accepted = status == M.STATUS_AUTOMATIC
+            n_acc, n_wrong = int(accepted.sum()), int((accepted & ~correct).sum())
+            out.append({**common, "row_type": "saved_rule", "rule_type": rule["type"],
+                        "threshold": rule["threshold"], "n_accepted": n_acc, "n_wrong": n_wrong,
+                        "n_review": n_s - n_acc, "coverage": n_acc / n_s,
+                        "error": n_wrong / n_acc if n_acc else float("nan"), "saved_rule": True})
+    return out
+
+
+def _int_columns(df: pd.DataFrame, cols: list[str]) -> pd.DataFrame:
+    for c in cols:
+        df[c] = df[c].astype("Int64")  # integer columns stay integers; missing -> empty cell
+    return df
+
+
+def metrics_frame(rows: list[dict]) -> pd.DataFrame:
+    return _int_columns(pd.DataFrame(rows).reindex(columns=METRICS_COLS), METRICS_INT_COLS)
+
+
+def predictions_frame(frames: list[pd.DataFrame], order: list[str]) -> pd.DataFrame:
+    return pd.concat(frames, ignore_index=True)[prediction_cols(order)]
+
+
+def calibration_frame(rows: list[dict]) -> pd.DataFrame:
+    return _int_columns(pd.DataFrame(rows).reindex(columns=CALIBRATION_COLS), CALIBRATION_INT_COLS)
+
+
 # --------------------------------------------------------------------------- Stage 3 guards
 def check_stage3_writable(config_path: Path, cfg: dict, root: Path, results_dir: Path, out_models_dir: Path,
                           update_config: bool) -> None:
@@ -861,41 +972,18 @@ def run_stage3(
         return M.temperature_softmax(logits[method][s], 1.0), M.mean_log_loss_from_logits(logits[method][s], y[s]), 0
 
     metric_rows, pred_frames, cal_rows, summary = [], [], [], {}
-    prob_cols = [f"p_{c}" for c in order]
     for entry, mid, method, version, temp, desc in entries:
         for s in STAGE3_SUBSETS:
             probs, loss, n_clip = probs_and_loss(entry, method, s)
-            pred = np.argmax(probs, axis=1)
-            sc = classification_scores(y[s], pred, k)
-            conf = probs.max(axis=1)
             common = {"run_id": run_id, "model_id": mid, "model_entry": entry, "probability_version": version,
                       "temperature": temp, "subset": s}
+            rows, frame, sc = score_rows(common, SUBSET_ROLES[s], False, desc, probs, loss, n_clip, y[s], order,
+                                         subsets[s]["source_id"].to_numpy(), subsets[s]["category"].to_numpy(),
+                                         rule if entry == ENTRY_ROUTE else None)
+            metric_rows += rows
+            pred_frames.append(frame)
             summary[(entry, s)] = {"accuracy": sc["accuracy"], "macro_f1": sc["macro_f1"], "mean_log_loss": loss,
                                    "confusion": sc["confusion"], "n": sc["n"]}
-            base_row = {**common, "subset_role": SUBSET_ROLES[s], "independent_held_out": False}
-            metric_rows.append({**base_row, "row_type": "summary", "n": sc["n"], "n_correct": sc["n_correct"],
-                                "accuracy": sc["accuracy"], "macro_f1": sc["macro_f1"], "mean_log_loss": loss,
-                                "n_clipped": n_clip, "description": desc})
-            for j, cat in enumerate(order):
-                metric_rows.append({**base_row, "row_type": "category", "category": cat, "n": sc["n"],
-                                    "n_correct": int(sc["confusion"][j, j]), "precision": sc["precision"][j],
-                                    "recall": sc["recall"][j], "f1": sc["f1"][j], "support": int(sc["support"][j]),
-                                    "n_predicted": int(sc["n_predicted"][j]),
-                                    "precision_zero_division": bool(sc["precision_zero_division"][j]),
-                                    "recall_zero_division": bool(sc["recall_zero_division"][j])})
-            for i, rec in enumerate(order):
-                for j, prd in enumerate(order):
-                    metric_rows.append({**base_row, "row_type": "confusion", "category": rec, "predicted_category": prd,
-                                        "n": sc["n"], "count": int(sc["confusion"][i, j])})
-            frame = pd.DataFrame({
-                **common, "source_id": subsets[s]["source_id"].to_numpy(),
-                "recorded_category": subsets[s]["category"].to_numpy(),
-                "predicted_category": np.array(order, dtype=object)[pred],
-                "correct": pred == y[s], "confidence": conf,
-                "review_status": M.apply_review_rule(conf, rule) if entry == ENTRY_ROUTE else None,
-            })
-            frame[prob_cols] = probs
-            pred_frames.append(frame)
 
     # CAL-07 at the score level: Route == its base classifier in accuracy and confusion counts.
     route_entry_base = METHOD_TO_ENTRY[route_method]
@@ -907,51 +995,13 @@ def run_stage3(
     # ---- calibration.csv: reliability bins (original and adjusted), thresholds, saved rule
     base_id = base_ids[route_method]
     for s in STAGE3_SUBSETS:
-        n_s = len(y[s])
-        for version, mid, entry, temp, probs in (
-            ("original", base_id, route_entry_base, 1.0, M.temperature_softmax(logits[route_method][s], 1.0)),
-            ("adjusted", route_id, ENTRY_ROUTE, T_hat, adj_probs[s]),
-        ):
-            conf = probs.max(axis=1)
-            correct = np.argmax(probs, axis=1) == y[s]
-            common = {"run_id": run_id, "model_id": mid, "model_entry": entry, "method": route_method,
-                      "probability_version": version, "temperature": temp, "subset": s, "subset_role": SUBSET_ROLES[s],
-                      "n": n_s}
-            for b in reliability_bins(conf, correct, n_bins):
-                cal_rows.append({**common, "row_type": "bin", **b})
-            if version == "adjusted":  # review outcomes use adjusted probabilities (p.13)
-                outcomes = cal_table if s == "calibration" else M.threshold_outcomes(conf, correct, thresholds)
-                for r in outcomes:
-                    cal_rows.append({**common, "row_type": "threshold", "threshold": r["threshold"],
-                                     "n_accepted": r["n_accepted"], "n_wrong": r["n_wrong"], "n_review": r["n_review"],
-                                     "coverage": r["coverage"], "error": r["error"],
-                                     "qualifies": r["qualifies"] if s == "calibration" else None,
-                                     "saved_rule": rule["threshold"] is not None and r["threshold"] == rule["threshold"]})
-                status = M.apply_review_rule(conf, rule)
-                accepted = status == M.STATUS_AUTOMATIC
-                n_acc, n_wrong = int(accepted.sum()), int((accepted & ~correct).sum())
-                cal_rows.append({**common, "row_type": "saved_rule", "rule_type": rule["type"],
-                                 "threshold": rule["threshold"], "n_accepted": n_acc, "n_wrong": n_wrong,
-                                 "n_review": n_s - n_acc, "coverage": n_acc / n_s,
-                                 "error": n_wrong / n_acc if n_acc else float("nan"), "saved_rule": True})
+        cal_rows += calibration_rows(run_id, s, SUBSET_ROLES[s], route_method, base_id, route_entry_base, route_id, T_hat,
+                                     M.temperature_softmax(logits[route_method][s], 1.0), adj_probs[s], y[s],
+                                     thresholds, rule, n_bins, cal_table if s == "calibration" else None)
 
-    metrics_cols = ["run_id", "model_id", "model_entry", "probability_version", "temperature", "subset", "subset_role",
-                    "independent_held_out", "row_type", "category", "predicted_category", "n", "n_correct", "accuracy",
-                    "macro_f1", "mean_log_loss", "n_clipped", "precision", "recall", "f1", "support", "n_predicted",
-                    "precision_zero_division", "recall_zero_division", "count", "description"]
-    pred_cols = ["run_id", "model_id", "model_entry", "probability_version", "temperature", "subset", "source_id",
-                 "recorded_category", "predicted_category", "correct", "confidence", "review_status", *prob_cols]
-    cal_cols = ["run_id", "model_id", "model_entry", "method", "probability_version", "temperature", "subset",
-                "subset_role", "row_type", "n", "bin_index", "bin_lower", "bin_upper", "upper_inclusive", "count",
-                "n_correct", "mean_confidence", "fraction_correct", "threshold", "n_accepted", "n_wrong", "n_review",
-                "coverage", "error", "qualifies", "saved_rule", "rule_type"]
-    metrics_df = pd.DataFrame(metric_rows).reindex(columns=metrics_cols)
-    pred_df = pd.concat(pred_frames, ignore_index=True)[pred_cols]
-    cal_df = pd.DataFrame(cal_rows).reindex(columns=cal_cols)
-    for df_, int_cols in ((metrics_df, ["n", "n_correct", "n_clipped", "support", "n_predicted", "count"]),
-                          (cal_df, ["n", "bin_index", "count", "n_correct", "n_accepted", "n_wrong", "n_review"])):
-        for c in int_cols:
-            df_[c] = df_[c].astype("Int64")  # integer columns stay integers; missing -> empty cell
+    metrics_df = metrics_frame(metric_rows)
+    pred_df = predictions_frame(pred_frames, order)
+    cal_df = calibration_frame(cal_rows)
 
     # ---- persistence ---------------------------------------------------------
     results_dir.mkdir(parents=True, exist_ok=True)
@@ -1061,8 +1111,14 @@ STAGE4_OUTPUT_FILES = (CLUSTERS_FILE, CLUSTERING_RESULTS_FILE, CLUSTERING_RUNS_F
 SEED_PAIRS = ((0, 1), (0, 2), (1, 2))
 # AMB-11 / DEC-37: default chosen after inspecting the actual Stage 4 results (see SPEC DEC-37).
 STAGE4_DEFAULT: tuple[str, int] | None = (M.METHOD_KMEANS, 12)
+# Wording before the student's approval; G-FREEZE replaces it once in config.json and the
+# clustering registry (documentation-only; the decision itself is unchanged, DEC-38(c)).
+STAGE4_PENDING_JUSTIFICATION_PHRASE = "(pending independent review)"
+STAGE4_APPROVED_JUSTIFICATION_PHRASE = "(reviewed and approved by the student on 2026-11-26)"
+STAGE4_PENDING_STATUS = "pending independent review; never changed because of official test results"
+STAGE4_APPROVED_STATUS = "approved by the student on 2026-11-26 after independent review; never changed because of official test results"
 STAGE4_DEFAULT_JUSTIFICATION = (
-    "Chosen 2026-11-26 after inspecting all six settings (pending independent review). K-means k=12 is the most "
+    "Chosen 2026-11-26 after inspecting all six settings (reviewed and approved by the student on 2026-11-26). K-means k=12 is the most "
     "stable setting (ARI 0.896 / 0.876 / 0.961, mean 0.911; next best Gaussian mixture k=12, 0.839, whose seed 2 "
     "disagrees at 0.759), has no empty groups (sizes 33-116), and its groups read as support themes: 9 of 12 have "
     "one recorded category for >= 85 % of members (activation, change PIN, PIN blocked, expiry, linking, US "
@@ -1443,7 +1499,7 @@ def run_stage4(
         "methods": methods, "k_values": k_values, "seeds": seeds,
         "kmeans": M.KMEANS_SETTINGS, "gaussian_mixture": M.GMM_SETTINGS,
         "default": default_rec,
-        "status": "pending independent review; never changed because of official test results",
+        "status": STAGE4_APPROVED_STATUS,
         "all_settings_available": "all six method/k seed-0 runs (and seeds 1-2) are saved and selectable",
         "assignments_sha256": assignment_sha,
         "quality_summary": [{k2: r[k2] for k2 in ("method", "k", "ari_mean", "mi_observed", "mi_shuffled_mean",
@@ -1469,13 +1525,589 @@ def run_stage4(
             "determined": clustering_det, "registry": cluster_registry, "timings": timings}
 
 
+
+# =========================================================================== G-FREEZE
+# --------------------------------------------------------------------------- freeze record and manifest (DEC-38)
+FREEZE_MANIFEST_FILE = "freeze_manifest.json"  # models/freeze_manifest.json
+TEST_SUBSET = "test"
+TEST_SUBSET_ROLE = "official_test_held_out"
+TEST_FILE = "test.csv"  # data/processed/test.csv (12-category filter of the raw test file only)
+TEST_MANIFEST_FILE = "test_manifest.json"  # data/processed/test_manifest.json
+TEST_AUDIT_FILE = "test_duplicate_audit.csv"
+REVIEW_OUTCOMES_FILE = "review_outcomes.csv"
+BOOTSTRAP_FILE = "bootstrap.csv"
+BOOTSTRAP_RESAMPLES_FILE = "bootstrap_resamples.csv"
+TEST_MISTAKES_FILE = "test_mistakes.csv"
+DEV_RESULT_FILES = (METRICS_FILE, PREDICTIONS_FILE, CALIBRATION_FILE)  # development rows frozen as byte prefixes
+TEST_OUTPUT_RESULT_FILES = (TEST_AUDIT_FILE, REVIEW_OUTCOMES_FILE, BOOTSTRAP_FILE, BOOTSTRAP_RESAMPLES_FILE, TEST_MISTAKES_FILE)
+# DEC-39 (student requirement, 2026-11-26): the Stage 6 agent must never read official test
+# messages or test-derived results. Its data-access layer must refuse, before opening, every
+# path below and every row with subset == "test" in the shared result files (DEC-26).
+# checks/test_gfreeze.py keeps this list complete.
+TEST_DERIVED_FILES = (
+    "data/raw/test.csv", f"data/processed/{TEST_FILE}", f"data/processed/{TEST_MANIFEST_FILE}",
+    *(f"results/{n}" for n in TEST_OUTPUT_RESULT_FILES),
+)
+TEST_ROWS_IN_SHARED_FILES = {f"results/{n}": "subset == 'test'" for n in (*DEV_RESULT_FILES, REVIEW_OUTCOMES_FILE)}
+FREEZE_PAYLOAD_DEFINITION = (
+    "sha256 of json.dumps({'inputs': config['inputs'], 'determined': config['determined'] without the 'freeze' key}, "
+    "sort_keys=True, ensure_ascii=False, separators=(',', ':')) encoded as UTF-8")
+
+
+class FreezeError(RuntimeError):
+    """The frozen state is missing, inconsistent or has been modified (DEC-38)."""
+
+
+class ReproducibilityError(RuntimeError):
+    """A rerun after G-FREEZE did not reproduce the saved results; nothing was overwritten (DEC-24)."""
+
+
+def config_payload_sha256(cfg: dict) -> str:
+    det = {k: v for k, v in cfg["determined"].items() if k != FREEZE_KEY}
+    payload = json.dumps({"inputs": cfg["inputs"], "determined": det}, sort_keys=True, ensure_ascii=False,
+                         separators=(",", ":"))
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def inputs_sha256(cfg: dict) -> str:
+    return hashlib.sha256(json.dumps(cfg["inputs"], sort_keys=True).encode()).hexdigest()
+
+
+def frozen_files(cfg: dict, root: Path) -> list[str]:
+    """Repository-relative files whose bytes are frozen (the three development result
+    files are frozen separately as byte prefixes, because test rows are appended)."""
+    paths = cfg["inputs"]["paths"]
+    rel = lambda p: _rel(p, root)  # noqa: E731
+    out = {paths["intents"], paths["raw_manifest"]}
+    proc = D.repo_path(paths["processed_dir"], root)
+    out |= {rel(p) for p in proc.iterdir() if p.is_file() and not p.name.startswith("test")}
+    mdir = D.repo_path(paths["models_dir"], root)
+    out |= {rel(p) for p in mdir.iterdir() if p.is_file() and p.name != FREEZE_MANIFEST_FILE}
+    out |= {rel(p) for p in (mdir / CLUSTER_DIR).iterdir() if p.is_file()}
+    rdir = D.repo_path(paths["results_dir"], root)
+    out |= {rel(rdir / n) for n in (SELECTION_SCORES_FILE, BASELINE_SCORES_FILE, *STAGE4_OUTPUT_FILES)}
+    out |= {rel(p) for p in (rdir / "stage1a").iterdir() if p.is_file()}
+    return sorted(out)
+
+
+def _verify_prefreeze(cfg: dict, root: Path) -> dict:
+    """Check that every decision to be frozen is internally consistent and that no
+    official test evaluation exists yet. Returns the decision summary."""
+    inputs, det, paths = cfg["inputs"], cfg["determined"], cfg["inputs"]["paths"]
+    order = list(D.load_intents(D.repo_path(paths["intents"], root))["category_order"])
+    if order != inputs["category_order"] or len(order) != 12 or "card_arrival" not in order:
+        raise FreezeError("category order is inconsistent")
+    proc = D.repo_path(paths["processed_dir"], root)
+    split = json.loads((proc / "split_manifest.json").read_text(encoding="utf-8"))
+    for rel_path, digest in split["files"].items():
+        if _sha256_file(root / rel_path) != digest:
+            raise FreezeError(f"{rel_path} differs from the frozen split manifest")
+    models_dir = D.repo_path(paths["models_dir"], root)
+    registry = load_registry(models_dir)
+    det2 = _verify_stage2_inputs(cfg, registry, order)
+    for key in ARTIFACT_FILES:
+        load_model(models_dir, key, order)  # hash- and order-checked
+    route = json.loads((models_dir / ROUTE_FILE).read_text(encoding="utf-8"))
+    cal = det["calibration"]
+    t = cal["temperature"]
+    if not (t == det2["route_classifier"]["temperature"] == route["temperature"] == cal["temperature_fit"]["temperature"]):
+        raise FreezeError("temperature differs between config.json and route_classifier.json")
+    if cal["review_rule"] != route["review_rule"] or route["base_sha256"] != registry["models"][det2["route_classifier"]["method"]]["sha256"]:
+        raise FreezeError("review rule or Route base model differs between config.json and route_classifier.json")
+    rdir = D.repo_path(paths["results_dir"], root)
+    if (proc / TEST_FILE).exists() or any((rdir / n).exists() for n in TEST_OUTPUT_RESULT_FILES):
+        raise FreezeError("official test artifacts already exist before the freeze")
+    for name in DEV_RESULT_FILES:
+        df = pd.read_csv(rdir / name, usecols=["run_id", "subset"])
+        if set(df["subset"]) != set(DEV_SUBSETS) or set(df["run_id"]) != {route["run_id"]}:
+            raise FreezeError(f"{name} does not hold exactly the Stage 3 development rows")
+    clu = det["clustering"]
+    creg = json.loads((models_dir / CLUSTER_DIR / CLUSTER_REGISTRY_FILE).read_text(encoding="utf-8"))
+    if _sha256_file(root / creg["pca"]["artifact"]) != creg["pca"]["sha256"] or creg["pca"]["sha256"] != clu["pca"]["sha256"]:
+        raise FreezeError("PCA artifact differs from the clustering registry/config")
+    for r in creg["runs"]:
+        if _sha256_file(models_dir / CLUSTER_DIR / f"{r['run_id']}.joblib") != r["sha256"]:
+            raise FreezeError(f"{r['run_id']} differs from the clustering registry")
+    if creg["assignments_sha256"] != clu["assignments_sha256"]:
+        raise FreezeError("clustering assignment hashes differ between registry and config")
+    d0, d1 = dict(creg["default"]), dict(clu["default"])
+    d0.pop("justification"), d1.pop("justification")
+    if d0 != d1 or (d1["method"], d1["k"]) != tuple(STAGE4_DEFAULT):
+        raise FreezeError("clustering default differs between registry, config and code")
+    return {
+        "category_order": order,
+        "split": {"seed": inputs["split"]["seed"], "assignment_sha256": split["assignment_sha256"]},
+        "selected_C": det2["selected_C"],
+        "models": {key: {"model_id": registry["models"][key]["model_id"], "sha256": registry["models"][key]["sha256"]}
+                   for key in ARTIFACT_FILES},
+        "route_classifier": {"method": det2["route_classifier"]["method"], "base_model_id": det2["route_classifier"]["base_model_id"],
+                             "route_model_id": cal["route_model_id"], "temperature": t},
+        "review_rule": {k: cal["review_rule"][k] for k in ("type", "threshold", "min_accepted", "max_error")},
+        "clustering": {"pca_sha256": clu["pca"]["sha256"], "default": d1, "kmeans": clu["kmeans"],
+                       "gaussian_mixture": clu["gaussian_mixture"]},
+        "seeds": inputs["seeds"],
+        "encoder": {"model_name": inputs["classifiers"]["encoder_model"], "revision": inputs["classifiers"]["encoder_revision"]},
+    }
+
+
+def _apply_clustering_approval_wording(config_path: Path, cfg: dict, cluster_dir: Path, root: Path) -> list[str]:
+    """Student-approved, documentation-only update (DEC-38(c)): replace the
+    'pending independent review' wording of the clustering decision by the approval
+    wording in config.json and the clustering registry. Every decision field must be
+    unchanged and the new texts must equal the code constants used by Stage 4 reruns."""
+    changed = []
+    det = json.loads(json.dumps(cfg["determined"]))
+    clu = det["clustering"]
+    if clu["status"] == STAGE4_PENDING_STATUS:
+        clu["status"] = STAGE4_APPROVED_STATUS
+        changed.append("config.json determined.clustering.status")
+    if STAGE4_PENDING_JUSTIFICATION_PHRASE in clu["default"]["justification"]:
+        clu["default"]["justification"] = clu["default"]["justification"].replace(
+            STAGE4_PENDING_JUSTIFICATION_PHRASE, STAGE4_APPROVED_JUSTIFICATION_PHRASE)
+        changed.append("config.json determined.clustering.default.justification")
+    if clu["status"] != STAGE4_APPROVED_STATUS or clu["default"]["justification"] != STAGE4_DEFAULT_JUSTIFICATION:
+        raise FreezeError("clustering wording does not match the approved code constants; refusing to freeze")
+    reg_path = cluster_dir / CLUSTER_REGISTRY_FILE
+    reg = json.loads(reg_path.read_text(encoding="utf-8"))
+    if STAGE4_PENDING_JUSTIFICATION_PHRASE in reg["default"]["justification"]:
+        new_reg = json.loads(json.dumps(reg))
+        new_reg["default"]["justification"] = STAGE4_DEFAULT_JUSTIFICATION
+        check = json.loads(json.dumps(new_reg))
+        check["default"]["justification"] = reg["default"]["justification"]
+        if check != reg:
+            raise FreezeError("registry wording update would change more than the justification text")
+        reg_path.write_text(json.dumps(new_reg, indent=2, ensure_ascii=False, allow_nan=False) + "\n",
+                            encoding="utf-8", newline="\n")
+        changed.append(_rel(reg_path, root) + " default.justification")
+    elif reg["default"]["justification"] != STAGE4_DEFAULT_JUSTIFICATION:
+        raise FreezeError("clustering registry justification does not match the approved code constant")
+    if changed and any(c.startswith("config.json") for c in changed):
+        before = json.loads(json.dumps(cfg["determined"]))
+        after = json.loads(json.dumps(det))
+        after["clustering"]["status"], after["clustering"]["default"]["justification"] = \
+            before["clustering"]["status"], before["clustering"]["default"]["justification"]
+        if after != before:
+            raise FreezeError("config wording update would change more than the two approval texts")
+        write_determined(config_path, det)
+    return changed
+
+
+def run_freeze(config_path: Path, root: Path = REPO_ROOT, verbose: bool = True) -> dict:
+    """G-FREEZE step 1 (``--stage freeze``): verify all decisions, apply the approved
+    clustering wording, write ``models/freeze_manifest.json`` and ``determined.freeze``,
+    then verify. Refuses if a freeze already exists. Opens no official test content."""
+    log = print if verbose else (lambda *a, **k: None)
+    config_path = Path(config_path)
+    cfg = D.load_config(config_path)
+    if FREEZE_KEY in cfg["determined"]:
+        raise FreezeError("G-FREEZE is already recorded; use --stage verify")
+    decisions = _verify_prefreeze(cfg, root)
+    models_dir = D.repo_path(cfg["inputs"]["paths"]["models_dir"], root)
+    wording = _apply_clustering_approval_wording(config_path, cfg, models_dir / CLUSTER_DIR, root)
+    cfg = D.load_config(config_path)
+    rdir = D.repo_path(cfg["inputs"]["paths"]["results_dir"], root)
+    prefixes = {}
+    for name in DEV_RESULT_FILES:
+        data = (rdir / name).read_bytes()
+        prefixes[_rel(rdir / name, root)] = {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+                                             "rows": data.count(b"\n") - 1}
+    created = __import__("datetime").date.today().isoformat()
+    # The final determined section (with the regenerated _note) is hashed; only 'freeze' is excluded.
+    det = json.loads(json.dumps(cfg["determined"]))
+    det["_note"] = determined_note({**det, FREEZE_KEY: {}})
+    det = {"_note": det.pop("_note"), **det}
+    cfg = {**cfg, "determined": det}
+    manifest = {
+        "schema": 1, "stage": "G-FREEZE", "created_on": created,
+        "config_payload": {"definition": FREEZE_PAYLOAD_DEFINITION, "sha256": config_payload_sha256(cfg)},
+        "inputs_sha256": inputs_sha256(cfg),
+        "files": {f: _sha256_file(root / f) for f in frozen_files(cfg, root)},
+        "development_result_prefixes": prefixes,
+        "decisions": decisions,
+        "approved_wording_update": wording,
+        "rules": {
+            "verification": "verify_freeze() recomputes the config payload hash, the manifest hash, every file hash and the development-result prefixes before any official test content is opened",
+            "test_evaluation": "canonical official-test outputs are written once; every later run must reproduce them byte-for-byte or raise ReproducibilityError without writing (DEC-24)",
+            "overwrites": "Stages 2-4 refuse canonical writes and write_determined refuses any change once 'freeze' exists",
+        },
+        "library_versions": library_versions(), "platform": f"{platform.system()} {platform.machine()}",
+    }
+    mpath = models_dir / FREEZE_MANIFEST_FILE
+    mpath.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    det[FREEZE_KEY] = {
+        "stage": "G-FREEZE", "created_on": created,
+        "approval": "explicit G-FREEZE approval by the student (2026-11-26)",
+        "manifest": _rel(mpath, root), "manifest_sha256": _sha256_file(mpath),
+        "config_payload_sha256": manifest["config_payload"]["sha256"], "hashed_payload": FREEZE_PAYLOAD_DEFINITION,
+        "inputs_sha256": manifest["inputs_sha256"],
+        "rule": "no frozen decision, model or development result may change; reruns only to verify reproducibility (DEC-24)",
+    }
+    write_determined(config_path, det)
+    verify_freeze(config_path, root)
+    log(f"[freeze] frozen: payload {manifest['config_payload']['sha256'][:12]}…, {len(manifest['files'])} files, "
+        f"{len(prefixes)} development-result prefixes; wording updated: {wording}")
+    return manifest
+
+
+def verify_freeze(config_path: Path, root: Path = REPO_ROOT) -> dict:
+    """Raise FreezeError unless config.json, the manifest, every frozen file and every
+    development-result prefix match the recorded hashes. Returns the manifest."""
+    cfg = D.load_config(config_path)
+    rec = cfg["determined"].get(FREEZE_KEY)
+    if not rec:
+        raise FreezeError("config.json has no G-FREEZE record; run --stage freeze first")
+    errors = []
+    mpath = root / rec["manifest"]
+    if not mpath.exists() or _sha256_file(mpath) != rec["manifest_sha256"]:
+        raise FreezeError(f"freeze manifest {rec['manifest']} is missing or modified")
+    manifest = json.loads(mpath.read_text(encoding="utf-8"))
+    payload = config_payload_sha256(cfg)
+    if payload != rec["config_payload_sha256"] or payload != manifest["config_payload"]["sha256"]:
+        errors.append("config.json frozen payload (inputs + determined without 'freeze') changed")
+    if inputs_sha256(cfg) != rec["inputs_sha256"]:
+        errors.append("config.json inputs changed")
+    for f, digest in manifest["files"].items():
+        if not (root / f).exists() or _sha256_file(root / f) != digest:
+            errors.append(f"{f} changed or missing")
+    for f, info in manifest["development_result_prefixes"].items():
+        data = (root / f).read_bytes() if (root / f).exists() else b""
+        if hashlib.sha256(data[: info["bytes"]]).hexdigest() != info["sha256"]:
+            errors.append(f"{f}: development rows changed")
+    if errors:
+        raise FreezeError("frozen state verification failed:\n  " + "\n  ".join(errors))
+    return manifest
+
+
+# --------------------------------------------------------------------------- official test evaluation
+def _csv_bytes(df: pd.DataFrame, header: bool = True) -> bytes:
+    return df.to_csv(index=False, header=header, encoding="utf-8", lineterminator="\n").encode("utf-8")
+
+
+def _json_bytes(obj) -> bytes:
+    return (json.dumps(_nan_to_none(obj), indent=2, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8")
+
+
+def _duplicate_audit(test: pd.DataFrame, train_all: pd.DataFrame, dev: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
+    """DEC-19 (report-only): within-test normalised duplicates and test messages whose
+    normalised text also occurs in train.csv (all 77 categories) or in the development
+    subsets. Nothing is removed or changed."""
+    key = test["text"].map(D.normalize_text)
+    tkey = train_all["text"].map(D.normalize_text)
+    dkey = dev["text"].map(D.normalize_text)
+    grp = key.map(key.value_counts())
+    labels_per_key = test.groupby(key)["category"].nunique()
+    train_by_key = train_all.groupby(tkey).agg(ids=("source_id", list), cats=("category", list))
+    dev_by_key = dev.groupby(dkey).agg(ids=("source_id", list), subsets=("subset", list))
+    rows = []
+    for i, r in test.iterrows():
+        k = key[i]
+        tr = train_by_key.loc[k] if k in train_by_key.index else None
+        dv = dev_by_key.loc[k] if k in dev_by_key.index else None
+        if grp[i] < 2 and tr is None:
+            continue
+        rows.append({
+            "source_id": r["source_id"], "category": r["category"],
+            "within_test_group_size": int(grp[i]), "within_test_conflict": bool(labels_per_key[k] > 1),
+            "train_matches": 0 if tr is None else len(tr["ids"]),
+            "train_match_ids": "" if tr is None else ";".join(tr["ids"]),
+            "train_match_categories": "" if tr is None else ";".join(sorted(set(tr["cats"]))),
+            "train_label_agrees": None if tr is None else bool(set(tr["cats"]) == {r["category"]}),
+            "development_match_ids": "" if dv is None else ";".join(dv["ids"]),
+            "development_subsets": "" if dv is None else ";".join(sorted(set(dv["subsets"]))),
+        })
+    audit = pd.DataFrame(rows, columns=["source_id", "category", "within_test_group_size", "within_test_conflict",
+                                        "train_matches", "train_match_ids", "train_match_categories",
+                                        "train_label_agrees", "development_match_ids", "development_subsets"])
+    within = audit[audit["within_test_group_size"] > 1]
+    overlap = audit[audit["train_matches"] > 0]
+    summary = {
+        "normalisation": "DEC-03 (lower-case, trim, collapse whitespace; punctuation kept)",
+        "within_test_duplicate_messages": int(len(within)),
+        "within_test_duplicate_groups": int(key[grp > 1].nunique()),
+        "within_test_conflicting_groups": int(key[(grp > 1) & key.map(labels_per_key).gt(1)].nunique()),
+        "test_messages_matching_train_csv": int(len(overlap)),
+        "test_messages_matching_train_with_other_label": int((overlap["train_label_agrees"] == False).sum()),  # noqa: E712
+        "test_messages_matching_development_subsets": int((audit["development_match_ids"] != "").sum()),
+        "action": "report only (DEC-19): no test message removed or changed; no model changed",
+    }
+    return audit, summary
+
+
+def run_test_evaluation(config_path: Path, root: Path = REPO_ROOT, mode: str = "auto",
+                        test_frame: pd.DataFrame | None = None, verbose: bool = True) -> dict:
+    """G-FREEZE step 2 (``--stage test``). Verifies the freeze BEFORE opening any test
+    content, prepares the 12-category test subset, audits duplicates (report-only),
+    evaluates the four frozen entries, the frozen review rule and the paired bootstrap,
+    and selects the ten test mistakes. Nothing is fitted or tuned.
+
+    mode="auto": write the outputs if none exist yet; otherwise behave like "verify".
+    mode="verify": recompute and compare byte-for-byte with the saved outputs; raise
+    ReproducibilityError on any difference; never write.
+    ``test_frame`` replaces the prepared test subset (isolated leakage checks only)."""
+    if mode not in ("auto", "verify"):
+        raise ValueError("mode must be 'auto' or 'verify'")
+    log = print if verbose else (lambda *a, **k: None)
+    manifest = verify_freeze(config_path, root)  # before any official test content is opened
+    cfg = D.load_config(config_path)
+    inputs, det, paths = cfg["inputs"], cfg["determined"], cfg["inputs"]["paths"]
+    order = list(D.load_intents(D.repo_path(paths["intents"], root))["category_order"])
+    models_dir = D.repo_path(paths["models_dir"], root)
+    results_dir = D.repo_path(paths["results_dir"], root)
+    processed_dir = D.repo_path(paths["processed_dir"], root)
+    raw_dir = D.repo_path(paths["raw_dir"], root)
+    raw_manifest = D.repo_path(paths["raw_manifest"], root)
+
+    # ---- official test subset: 12-category filter only (DATA-06, DEC-19, DEC-30) ----
+    D.verify_raw_files(raw_dir, raw_manifest, names={"train.csv", "test.csv", "categories.json"})
+    categories = D.load_categories(raw_dir / "categories.json")
+    n_raw = None
+    if test_frame is None:
+        n_raw = int(D.verify_test_structure(raw_dir / "test.csv", categories)["rows"])
+        test = D.prepare_test(raw_dir / "test.csv", order, categories)
+    else:
+        test = test_frame[["source_id", "source_file", "source_row", "category", "text"]].reset_index(drop=True)
+    if not test["source_id"].is_unique or not test["source_id"].str.startswith("test-").all():
+        raise D.DataIntegrityError("test source IDs must be unique test-NNNNN identifiers")
+    if not set(test["category"]) <= set(order) or (test["text"].str.strip() == "").any() or len(test) == 0:
+        raise D.DataIntegrityError("prepared test subset is invalid")
+    test = test.assign(subset=TEST_SUBSET)
+    y = M.encode_labels(test["category"], order)
+    texts = test["text"].tolist()
+    test_csv = _csv_bytes(test)
+
+    # ---- duplicate audit (report-only) ---------------------------------------
+    train_all = D.load_raw_csv(raw_dir / "train.csv", "train")
+    split = json.loads((processed_dir / "split_manifest.json").read_text(encoding="utf-8"))
+    dev = pd.concat([load_subset(processed_dir, s, DEV_SUBSETS, split, root) for s in DEV_SUBSETS], ignore_index=True)
+    audit, audit_summary = _duplicate_audit(test, train_all, dev)
+
+    # ---- frozen models (loaded, hash-checked; nothing is refitted) ------------
+    registry = load_registry(models_dir)
+    route_rec = json.loads((models_dir / ROUTE_FILE).read_text(encoding="utf-8"))
+    baseline = load_model(models_dir, "baseline", order)
+    clfs = {m: load_model(models_dir, m, order) for m in M.METHOD_PREFERENCE}
+    encoder = M.FrozenEncoder(clfs[M.METHOD_MINILM].encoder_config)
+    if encoder.weights_sha256 != registry["models"][M.METHOD_MINILM]["encoder"]["weights_sha256"]:
+        raise M.ModelError("encoder weights differ from the frozen ones")
+    emb = encoder.encode(texts)
+    M.check_unit_norm(emb)
+    logits = {M.METHOD_TFIDF: clfs[M.METHOD_TFIDF].logits(texts),
+              M.METHOD_MINILM: clfs[M.METHOD_MINILM].logits_from_embeddings(emb)}
+    base_probs = baseline.predict_proba(texts)
+    route_method = det["classification"]["route_classifier"]["method"]
+    T_frozen = float(det["calibration"]["temperature"])
+    rule = {"type": det["calibration"]["review_rule"]["type"], "threshold": det["calibration"]["review_rule"]["threshold"]}
+    adj = M.temperature_softmax(logits[route_method], T_frozen)
+    if not np.array_equal(np.argmax(adj, axis=1), np.argmax(logits[route_method], axis=1)):
+        raise M.ModelError("temperature scaling changed a predicted category on test")
+    run_id = "test-" + hashlib.sha256(json.dumps({"freeze_payload": manifest["config_payload"]["sha256"],
+                                                  "test_sha256": hashlib.sha256(test_csv).hexdigest()},
+                                                 sort_keys=True).encode()).hexdigest()[:12]
+
+    # ---- metrics / predictions (same schema as Stage 3) ------------------------
+    base_ids = {m: registry["models"][m]["model_id"] for m in M.METHOD_PREFERENCE}
+    entries = [
+        (ENTRY_BASELINE, registry["models"]["baseline"]["model_id"], "original", None, M.model_description("baseline"),
+         base_probs, *M.mean_log_loss_from_probs(base_probs, y)),
+        (ENTRY_TFIDF, base_ids[M.METHOD_TFIDF], "original", 1.0, M.model_description(M.METHOD_TFIDF, clfs[M.METHOD_TFIDF].C),
+         M.temperature_softmax(logits[M.METHOD_TFIDF], 1.0), M.mean_log_loss_from_logits(logits[M.METHOD_TFIDF], y), 0),
+        (ENTRY_ENCODER, base_ids[M.METHOD_MINILM], "original", 1.0, M.model_description(M.METHOD_MINILM, clfs[M.METHOD_MINILM].C),
+         M.temperature_softmax(logits[M.METHOD_MINILM], 1.0), M.mean_log_loss_from_logits(logits[M.METHOD_MINILM], y), 0),
+        (ENTRY_ROUTE, route_rec["route_model_id"], "adjusted", T_frozen, route_rec["description"],
+         adj, M.temperature_log_loss(logits[route_method], y, T_frozen), 0),
+    ]
+    metric_rows, frames, scores = [], {}, {}
+    for entry, mid, version, temp, desc, probs, loss, n_clip in entries:
+        M.check_probabilities(probs)
+        common = {"run_id": run_id, "model_id": mid, "model_entry": entry, "probability_version": version,
+                  "temperature": temp, "subset": TEST_SUBSET}
+        rows, frame, sc = score_rows(common, TEST_SUBSET_ROLE, True, desc, probs, loss, n_clip, y, order,
+                                     test["source_id"].to_numpy(), test["category"].to_numpy(),
+                                     rule if entry == ENTRY_ROUTE else None)
+        metric_rows += rows
+        frames[entry] = frame
+        scores[entry] = {"model_id": mid, "n": sc["n"], "accuracy": sc["accuracy"], "macro_f1": sc["macro_f1"],
+                         "mean_log_loss": loss, "confusion": sc["confusion"], "f1": sc["f1"],
+                         "precision": sc["precision"], "recall": sc["recall"]}
+    base_entry = METHOD_TO_ENTRY[route_method]
+    if scores[ENTRY_ROUTE]["accuracy"] != scores[base_entry]["accuracy"] or \
+            not np.array_equal(scores[ENTRY_ROUTE]["confusion"], scores[base_entry]["confusion"]):
+        raise M.ModelError("temperature scaling changed accuracy or confusion counts on test")
+    cal_rows = calibration_rows(run_id, TEST_SUBSET, TEST_SUBSET_ROLE, route_method, base_ids[route_method], base_entry,
+                                route_rec["route_model_id"], T_frozen, M.temperature_softmax(logits[route_method], 1.0),
+                                adj, y, [float(t) for t in inputs["review_rule"]["thresholds"]], rule,
+                                int(inputs["reliability_bins"]), None)
+    appended = {
+        METRICS_FILE: _csv_bytes(metrics_frame(metric_rows), header=False),
+        PREDICTIONS_FILE: _csv_bytes(predictions_frame([frames[e] for e in (ENTRY_BASELINE, ENTRY_TFIDF, ENTRY_ENCODER, ENTRY_ROUTE)], order), header=False),
+        CALIBRATION_FILE: _csv_bytes(calibration_frame(cal_rows), header=False),
+    }
+    expected_headers = {METRICS_FILE: METRICS_COLS, PREDICTIONS_FILE: prediction_cols(order), CALIBRATION_FILE: CALIBRATION_COLS}
+
+    # ---- review outcomes under the frozen rule: development (saved) and test ----
+    dev_pred = pd.read_csv(io.BytesIO((results_dir / PREDICTIONS_FILE).read_bytes()[
+        : manifest["development_result_prefixes"][_rel(results_dir / PREDICTIONS_FILE, root)]["bytes"]]))
+    review_rows = []
+    for subset, fr in [*((s, dev_pred[(dev_pred["model_entry"] == ENTRY_ROUTE) & (dev_pred["subset"] == s)]) for s in DEV_SUBSETS),
+                       (TEST_SUBSET, frames[ENTRY_ROUTE])]:
+        acc = (fr["review_status"] == M.STATUS_AUTOMATIC).to_numpy()
+        cor = fr["correct"].to_numpy(dtype=bool)
+        n, na, nw = len(fr), int(acc.sum()), int((acc & ~cor).sum())
+        review_rows.append({
+            "subset": subset, "run_id": fr["run_id"].iloc[0], "model_id": fr["model_id"].iloc[0],
+            "rule_type": rule["type"], "threshold": rule["threshold"], "n": n, "n_auto_routed": na,
+            "n_review_required": n - na, "n_correct_auto": na - nw, "n_wrong_auto": nw,
+            "coverage": na / n, "error_auto": nw / na if na else float("nan"),
+            "accuracy_auto": (na - nw) / na if na else float("nan"),
+            "n_classifier_mistakes": int((~cor).sum()), "n_mistakes_caught_by_review": int((~acc & ~cor).sum()),
+            "n_correct_sent_to_review": int((~acc & cor).sum()),
+            "error_auto_le_max_error": (nw / na <= float(inputs["review_rule"]["max_error"])) if na else None,
+            "role": "rule selected here (in-sample)" if subset == "calibration" else
+                    ("independent held-out evaluation" if subset == TEST_SUBSET else "frozen rule applied (reporting only)"),
+        })
+    review_df = pd.DataFrame(review_rows)
+
+    # ---- paired bootstrap (original probabilities, BOOT-01..04) ---------------
+    boot = bootstrap_text_models(logits[M.METHOD_TFIDF], logits[M.METHOD_MINILM], y, inputs)
+    boot_df = pd.DataFrame([{
+        "run_id": run_id, "subset": TEST_SUBSET, "model_id_tfidf": base_ids[M.METHOD_TFIDF], "C_tfidf": clfs[M.METHOD_TFIDF].C,
+        "model_id_encoder": base_ids[M.METHOD_MINILM], "C_encoder": clfs[M.METHOD_MINILM].C, "n": boot["n"],
+        "mean_loss_tfidf": boot["mean_loss_a"], "mean_loss_encoder": boot["mean_loss_b"], "delta": boot["delta"],
+        "interval_lower": boot["interval_lower"], "interval_upper": boot["interval_upper"],
+        "percentile_lower": boot["percentiles"][0], "percentile_upper": boot["percentiles"][1],
+        "resamples": boot["resamples"], "seed": boot["seed"], "probabilities": boot["probabilities"],
+        "sign_convention": boot["sign_convention"], "direction": boot["direction"],
+        "scope": "fixed trained models; resamples test messages only; does not measure retraining variation",
+    }])
+    boot_res_df = pd.DataFrame({"run_id": run_id, "resample_index": np.arange(boot["resamples"]),
+                                "mean_difference": boot["resampled_means"]})
+
+    # ---- ten official test mistakes of the Route classifier (EVAL-07) ---------
+    route_fr = frames[ENTRY_ROUTE].assign(text=test["text"].to_numpy(),
+                                          p_recorded=adj[np.arange(len(y)), y])
+    mistakes = misclassified_examples(route_fr, limit=10).reset_index(drop=True)
+    mistakes_df = pd.DataFrame({
+        "run_id": run_id, "model_id": mistakes["model_id"], "rank": np.arange(1, len(mistakes) + 1),
+        "source_id": mistakes["source_id"], "recorded_category": mistakes["recorded_category"],
+        "predicted_category": mistakes["predicted_category"], "confidence": mistakes["confidence"],
+        "p_recorded_category": mistakes["p_recorded"], "review_status": mistakes["review_status"], "text": mistakes["text"],
+    })
+
+    counts = test["category"].value_counts().reindex(order, fill_value=0)
+    test_manifest = {
+        "source": {"file": "data/raw/test.csv", "sha256": next(e["sha256"] for e in json.loads(raw_manifest.read_text(encoding="utf-8"))["files"] if e["name"] == "test.csv")},
+        "filter": "rows whose recorded category is one of the 12 frozen categories (DATA-06); texts, labels and source IDs unchanged; nothing removed, corrected, rebalanced or resampled",
+        "label_override": test_frame is not None,
+        "n_raw_rows": n_raw,
+        "n_test": int(len(test)), "per_category": dict(zip(order, counts.astype(int).tolist())),
+        "test_csv_sha256": hashlib.sha256(test_csv).hexdigest(),
+        "duplicate_audit": audit_summary,
+        "run_id": run_id, "freeze_manifest_sha256": det[FREEZE_KEY]["manifest_sha256"],
+    }
+    outputs = {
+        _rel(processed_dir / TEST_FILE, root): test_csv,
+        _rel(processed_dir / TEST_MANIFEST_FILE, root): _json_bytes(test_manifest),
+        _rel(results_dir / TEST_AUDIT_FILE, root): _csv_bytes(audit),
+        _rel(results_dir / REVIEW_OUTCOMES_FILE, root): _csv_bytes(review_df),
+        _rel(results_dir / BOOTSTRAP_FILE, root): _csv_bytes(boot_df),
+        _rel(results_dir / BOOTSTRAP_RESAMPLES_FILE, root): _csv_bytes(boot_res_df),
+        _rel(results_dir / TEST_MISTAKES_FILE, root): _csv_bytes(mistakes_df),
+    }
+
+    # ---- write once, otherwise verify byte-for-byte (DEC-24) ----------------
+    prefixes = manifest["development_result_prefixes"]
+    present = {rel: (root / rel).exists() for rel in outputs}
+    tails = {}
+    for name in DEV_RESULT_FILES:
+        rel = _rel(results_dir / name, root)
+        data = (root / rel).read_bytes()
+        header = data.split(b"\n", 1)[0].decode("utf-8")
+        if header != ",".join(expected_headers[name]):
+            raise D.DataIntegrityError(f"{name}: header differs from the documented schema")
+        tails[name] = data[prefixes[rel]["bytes"]:]
+    n_present = sum(present.values()) + sum(bool(t) for t in tails.values())
+    n_total = len(outputs) + len(DEV_RESULT_FILES)
+    if n_present == 0 and mode == "auto":
+        for rel, data in outputs.items():
+            (root / rel).write_bytes(data)
+        for name in DEV_RESULT_FILES:
+            with open(results_dir / name, "ab") as fh:
+                fh.write(appended[name])
+        status = "written"
+        verify_freeze(config_path, root)
+    elif n_present == n_total:
+        mism = [rel for rel, data in outputs.items() if (root / rel).read_bytes() != data]
+        mism += [name for name in DEV_RESULT_FILES if tails[name] != appended[name]]
+        if mism:
+            raise ReproducibilityError(f"rerun did not reproduce the saved official test results: {mism}; nothing was overwritten")
+        status = "reproduced"
+    elif n_present == 0:
+        raise FreezeError("no official test evaluation exists to verify")
+    else:
+        raise ReproducibilityError(f"partial official test outputs ({n_present}/{n_total}); refusing to write")
+    log(f"[test] {status}: n={len(test)} run_id={run_id}; " + "; ".join(
+        f"{e} acc={scores[e]['accuracy']:.4f} macroF1={scores[e]['macro_f1']:.4f} logloss={scores[e]['mean_log_loss']:.4f}"
+        for e in scores))
+    return {"status": status, "run_id": run_id, "n": len(test), "scores": scores, "review": review_df, "bootstrap": boot,
+            "mistakes": mistakes_df, "audit": audit, "audit_summary": audit_summary, "test_manifest": test_manifest,
+            "outputs": outputs, "appended": appended, "frames": frames, "logits": logits, "y": y, "test": test}
+
+
+def verify_frozen_reproducibility(config_path: Path, root: Path = REPO_ROOT, verbose: bool = True) -> dict:
+    """DEC-24 reproducibility verification (``--stage verify``; also ``--stage all``
+    after G-FREEZE): verify the freeze, recompute the official test evaluation and
+    compare it byte-for-byte, and rerun Stages 3 and 4 into temporary folders and
+    compare them with the frozen development results. Never writes canonical files."""
+    import tempfile
+
+    log = print if verbose else (lambda *a, **k: None)
+    manifest = verify_freeze(config_path, root)
+    test = run_test_evaluation(config_path, root, mode="verify", verbose=False)
+    cfg = D.load_config(config_path)
+    paths = cfg["inputs"]["paths"]
+    rdir, mdir = D.repo_path(paths["results_dir"], root), D.repo_path(paths["models_dir"], root)
+    mism = []
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        run_stage3(config_path, root=root, results_dir=tmp / "r3", out_models_dir=tmp / "m3", update_config=False, verbose=False)
+        for name in DEV_RESULT_FILES:
+            info = manifest["development_result_prefixes"][_rel(rdir / name, root)]
+            if (tmp / "r3" / name).read_bytes() != (rdir / name).read_bytes()[: info["bytes"]]:
+                mism.append(f"stage3:{name}")
+        if (tmp / "m3" / ROUTE_FILE).read_bytes() != (mdir / ROUTE_FILE).read_bytes():
+            mism.append(f"stage3:{ROUTE_FILE}")
+        run_stage4(config_path, root=root, results_dir=tmp / "r4", cluster_dir=tmp / "c4", update_config=False, verbose=False)
+        for name in (CLUSTERS_FILE, CLUSTERING_RESULTS_FILE, SHUFFLED_MI_FILE, CLUSTER_GROUPS_FILE):
+            if (tmp / "r4" / name).read_bytes() != (rdir / name).read_bytes():
+                mism.append(f"stage4:{name}")
+        a, b = pd.read_csv(tmp / "r4" / CLUSTERING_RUNS_FILE), pd.read_csv(rdir / CLUSTERING_RUNS_FILE)
+        if not a.drop(columns="artifact").equals(b.drop(columns="artifact")):
+            mism.append(f"stage4:{CLUSTERING_RUNS_FILE}")
+        for p in (mdir / CLUSTER_DIR).glob("*.joblib"):
+            if (tmp / "c4" / p.name).read_bytes() != p.read_bytes():
+                mism.append(f"stage4:{p.name}")
+        ra = json.loads((tmp / "c4" / CLUSTER_REGISTRY_FILE).read_text(encoding="utf-8"))
+        rb = json.loads((mdir / CLUSTER_DIR / CLUSTER_REGISTRY_FILE).read_text(encoding="utf-8"))
+        for reg in (ra, rb):  # artifact paths depend on the output folder only
+            reg["pca"].pop("artifact"), [r.pop("artifact") for r in reg["runs"]]
+        if ra != rb:
+            mism.append(f"stage4:{CLUSTER_REGISTRY_FILE}")
+    if mism:
+        raise ReproducibilityError(f"frozen reproducibility verification failed: {mism}; nothing was overwritten")
+    verify_freeze(config_path, root)
+    log(f"[verify] freeze verified; official test evaluation reproduced ({test['run_id']}); Stage 3 and Stage 4 "
+        "reruns reproduce the frozen development results")
+    return {"test": test, "manifest": manifest}
+
 # --------------------------------------------------------------------------- CLI
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--config", type=Path, default=REPO_ROOT / "config.json")
-    ap.add_argument("--stage", choices=["2", "3", "4", "all"], default="all",
+    ap.add_argument("--stage", choices=["2", "3", "4", "freeze", "test", "verify", "all"], default="all",
                     help="'2' classifiers + selection; '3' temperature, review rule and development evaluation; "
-                         "'4' PCA + clustering + group quality; 'all' runs every implemented stage (2, 3, 4)")
+                         "'4' PCA + clustering + group quality; 'freeze' record G-FREEZE (once); 'test' frozen official "
+                         "test evaluation (written once, then verified); 'verify' DEC-24 reproducibility verification; "
+                         "'all' runs Stages 2-4 before G-FREEZE and the reproducibility verification after it")
     args = ap.parse_args(argv)
     if args.stage == "2":
         run_stage2(args.config)
@@ -1483,8 +2115,20 @@ def main(argv: list[str] | None = None) -> None:
         run_stage3(args.config)
     elif args.stage == "4":
         run_stage4(args.config)
+    elif args.stage == "freeze":
+        run_freeze(args.config)
+    elif args.stage == "test":
+        run_test_evaluation(args.config)
+    elif args.stage == "verify":
+        verify_frozen_reproducibility(args.config)
     else:
-        later = downstream_decisions(D.load_config(args.config)["determined"])  # includes 'freeze'
+        det = D.load_config(args.config)["determined"]
+        if FREEZE_KEY in det:
+            print("[all] G-FREEZE is recorded: no training or decision step runs. Verifying the frozen state and "
+                  "reproducibility (DEC-24).")
+            verify_frozen_reproducibility(args.config)
+            return
+        later = downstream_decisions(det)  # includes 'freeze'
         if later:
             print(f"[all] Stage 2 skipped: its canonical artifacts are protected because later decisions exist "
                   f"({later}; DEC-34). Stage 3 reuses the saved Stage 2 models after checking their hashes.")

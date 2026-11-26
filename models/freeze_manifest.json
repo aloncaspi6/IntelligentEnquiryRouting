@@ -1,0 +1,184 @@
+{
+  "schema": 1,
+  "stage": "G-FREEZE",
+  "created_on": "2026-11-26",
+  "config_payload": {
+    "definition": "sha256 of json.dumps({'inputs': config['inputs'], 'determined': config['determined'] without the 'freeze' key}, sort_keys=True, ensure_ascii=False, separators=(',', ':')) encoded as UTF-8",
+    "sha256": "923dd1c13b9e46eae7d8e070b215f852992a2bf51ed86c22ea2fca9771fcdc92"
+  },
+  "inputs_sha256": "b9856a9a9fec45d3271860926e26cea420ae919e8a439dda8b6953f6264154a3",
+  "files": {
+    "data/intents.json": "28b22c7e5b8642c3b583811b2871892a11b7b29d34d863fc8f08625b712381b3",
+    "data/processed/calibration.csv": "a95858eb79d297273b167e6b8166a88fe668960dabf4b8f97de251c6b2368345",
+    "data/processed/excluded_conflicts.csv": "16b73fd77e60d45912d30d048bada5a35a93c96cc5872c636c8c812af26a3c6b",
+    "data/processed/exclusion_impact.csv": "443cf785b395f92a837989738970f689f6d7489898d8255e0d73f37294edf9d9",
+    "data/processed/fit.csv": "458f8e8abf6b507230a63a38562538aaf3afba558bc0b88088914b802d25c538",
+    "data/processed/selection.csv": "47ee3f00189eac19e954a4ad4746049614192ecbf38a9ff385de926f501cd104",
+    "data/processed/split_counts.csv": "bf867d9fd416298911f1d11da741c6a6f5ce30f9d2cd7d72dd91aa69967d48bb",
+    "data/processed/split_manifest.json": "e9e5d916b056bf79f9ce43e81014d510e92ce6bdcd4e41aabb96ed29d41c1cca",
+    "data/raw_manifest.json": "2806170d0683ac7a9348b67a26e67bc435d185647f3e4895686106109ba64115",
+    "models/baseline_freq.joblib": "1dcdf81652fad61d7f7d63b2d6d1cdce3aead0ade697213eefb3b13ed0177e30",
+    "models/clustering/clustering_registry.json": "7cc0dbb2896fb4d0796e825f2fa481f4cb2617c87a9648d4a96ebb2c73d93605",
+    "models/clustering/gaussian_mixture_k12_s0.joblib": "901dc496698faa206843f9d82b344e611c0631ef2fd0e03a22350cec38c9c406",
+    "models/clustering/gaussian_mixture_k12_s1.joblib": "e606583944395c970b8e35327b6bc2f5b23ecadeca8a597d72edacec9feb2f2a",
+    "models/clustering/gaussian_mixture_k12_s2.joblib": "bd9aafcc1cb12394e43c8a117707437e32ebfa6b0404ea6c79c39cd34fb05f9b",
+    "models/clustering/gaussian_mixture_k18_s0.joblib": "74ab6794a4b934b255411be4f55a083c013b4158a73ccbcedadd1f862a5960ea",
+    "models/clustering/gaussian_mixture_k18_s1.joblib": "4db6bc446365f1e0989b0a6ca37159308bfb642f321a489a654d738b961fbdd8",
+    "models/clustering/gaussian_mixture_k18_s2.joblib": "ca8c2c789da674dc0e1d1545a624136559e8a9fae55209688d67603803c14499",
+    "models/clustering/gaussian_mixture_k6_s0.joblib": "1ba42246e0d842d592b5ad3dc278292787622fa5159b9d83a0d9b9f6b4e6670d",
+    "models/clustering/gaussian_mixture_k6_s1.joblib": "d1d82529ef67c0a8c6b61550eaf1a6e4c66c2ebcc35cf0b93295b602e296565a",
+    "models/clustering/gaussian_mixture_k6_s2.joblib": "2830e110be364fb5a5074c9dd7f97a0abff63440a407d4948b0636deb08b3cef",
+    "models/clustering/kmeans_k12_s0.joblib": "7c871c580072e5ff864ee7061d3c7ae1dd91f208a914afe2c310bfea4958286e",
+    "models/clustering/kmeans_k12_s1.joblib": "a9caa9431441079ec51fe84ff2ddb518a07f02f07b61a22990c35548a95d641f",
+    "models/clustering/kmeans_k12_s2.joblib": "f66118ab4f61e6271cffd4be5cfa55b62d42d8767ee881428021dc5cf70ca641",
+    "models/clustering/kmeans_k18_s0.joblib": "326aa4f6a0110f5ba0601b4cec0524f21501cd1dda5b23ad45f262c186c4a831",
+    "models/clustering/kmeans_k18_s1.joblib": "0325661793dcba6a551699d76c5ddccf3f88bd968954917b0f4d7a788db3880e",
+    "models/clustering/kmeans_k18_s2.joblib": "b0b0c5643429cae7d5f400aa3294d5a6b682effd49678568ab472b2431633236",
+    "models/clustering/kmeans_k6_s0.joblib": "cb690b64a6a46c624f8d2cf98d20527e857740bc463165d091dccafd93db5ea5",
+    "models/clustering/kmeans_k6_s1.joblib": "6e759471098544f1e48a1fc07d3f2a01ba1e634d4171b6fb513943c67a08d406",
+    "models/clustering/kmeans_k6_s2.joblib": "3d3b893b937f6db4a153d04ad954621d96ea0c33b01cc06bb23eee8871f65c96",
+    "models/clustering/pca.joblib": "cb9a20da00d7f35177666e4b914684253fdd6eeb16d19171cd8ee0fa87a35390",
+    "models/minilm_lr.joblib": "d3b53162c41f8cc4a2fc3382bed669b36e98a9e0a4f1934121276e0fb88f608a",
+    "models/model_registry.json": "56dc83736565f7b07ea25d7d36558b0ec419b4b69f73338aefde2c8c8917334f",
+    "models/route_classifier.json": "d67f9e1f52667b7907953f712687f69264b0c673682f00a026ed8f8481dc90db",
+    "models/tfidf_lr.joblib": "4a133e89298a3df2e2bc5cd99026f059c10ebda79a64a99adcfca13f4af799f5",
+    "results/baseline_selection_score.csv": "cc77cf0d7d3373bdc4dcdadc0fa56d8ae52f11ac957bd4e1ef59a7f945af6318",
+    "results/cluster_groups.csv": "14ce1ee8d74752ff625bf421111a88333519fe8f030243aba602ec83344334bc",
+    "results/clustering_results.csv": "0cb8a0690d6f05f7f0bb75e5d5c6cbdf98038ba408cbde7c082d66e24466c81f",
+    "results/clustering_runs.csv": "81e9195ee1d8e2193c75db22ff07f64882f1e716e10d02ceac7b8f172fd5e790",
+    "results/clusters.csv": "f5dc1c879fd7b26150baf719d20a15516617d7521ff89cd67b1d1fefc4856113",
+    "results/selection_scores.csv": "e8b74472549ae9ff5f8efda1b982058bcd4e87d4d7dd7d4036f81296cb903107",
+    "results/shuffled_mi.csv": "24642f5eb1837ee3cc576a0f65b588250153d3bc6c89712bee2a61956d7c779b",
+    "results/stage1a/train_category_summary.csv": "e7ac4b3dc10d4d0681049e18f3fa719c1efa8f4ae70a7b1119378857412ebd7e",
+    "results/stage1a/train_conflict_groups.csv": "fafefc99367debade941798c739db512815e80af610c6c7ab85759ebc222d485",
+    "results/stage1a/train_duplicate_rows.csv": "4c0aa3c48ccf95452b5cdb958f5c461f3767e227603cecc6c94c37a44f6df3b7",
+    "results/stage1a/train_overview.json": "3011ac909f294e8d86819e0adb8691a0aee279cbc9e8e119211b6a3ddbf77db8"
+  },
+  "development_result_prefixes": {
+    "results/metrics.csv": {
+      "bytes": 328569,
+      "sha256": "760c6ce6d31766659fd709f3b25952e65e4e6e6e552884e7f8c828f6f202458d",
+      "rows": 1884
+    },
+    "results/predictions.csv": {
+      "bytes": 2420947,
+      "sha256": "ba74ec8e8f962c01d4789cc2186f9613e8bef6682c18b437666ebcb78527cb05",
+      "rows": 6120
+    },
+    "results/calibration.csv": {
+      "bytes": 14710,
+      "sha256": "195376b1b32d4259fa6994272abfeab487b1223d7644d33b47e06246c8b4984f",
+      "rows": 78
+    }
+  },
+  "decisions": {
+    "category_order": [
+      "card_arrival",
+      "card_delivery_estimate",
+      "activate_my_card",
+      "card_linking",
+      "card_not_working",
+      "declined_card_payment",
+      "card_payment_not_recognised",
+      "compromised_card",
+      "lost_or_stolen_card",
+      "pin_blocked",
+      "change_pin",
+      "card_about_to_expire"
+    ],
+    "split": {
+      "seed": 42,
+      "assignment_sha256": "d8372da22aa22a7fa54645701eef7049b63f4575106dc2f2511be8007cb568a4"
+    },
+    "selected_C": {
+      "tfidf": 10,
+      "minilm": 10
+    },
+    "models": {
+      "baseline": {
+        "model_id": "baseline_freq",
+        "sha256": "1dcdf81652fad61d7f7d63b2d6d1cdce3aead0ade697213eefb3b13ed0177e30"
+      },
+      "tfidf": {
+        "model_id": "tfidf_lr_C10",
+        "sha256": "4a133e89298a3df2e2bc5cd99026f059c10ebda79a64a99adcfca13f4af799f5"
+      },
+      "minilm": {
+        "model_id": "minilm_lr_C10",
+        "sha256": "d3b53162c41f8cc4a2fc3382bed669b36e98a9e0a4f1934121276e0fb88f608a"
+      }
+    },
+    "route_classifier": {
+      "method": "minilm",
+      "base_model_id": "minilm_lr_C10",
+      "route_model_id": "route_minilm_lr_C10_T0.7652",
+      "temperature": 0.7651891597215025
+    },
+    "review_rule": {
+      "type": "threshold",
+      "threshold": 0.7,
+      "min_accepted": 20,
+      "max_error": 0.05
+    },
+    "clustering": {
+      "pca_sha256": "cb9a20da00d7f35177666e4b914684253fdd6eeb16d19171cd8ee0fa87a35390",
+      "default": {
+        "method": "kmeans",
+        "k": 12,
+        "seed": 0,
+        "run_id": "kmeans_k12_s0"
+      },
+      "kmeans": {
+        "n_init": 10,
+        "max_iter": 300,
+        "tol": 0.0001,
+        "init": "k-means++",
+        "algorithm": "lloyd"
+      },
+      "gaussian_mixture": {
+        "covariance_type": "diag",
+        "reg_covar": 1e-06,
+        "n_init": 5,
+        "max_iter": 300,
+        "tol": 0.001,
+        "init_params": "kmeans"
+      }
+    },
+    "seeds": {
+      "split": 42,
+      "bootstrap": 42,
+      "mi_shuffle": 42,
+      "clustering": [
+        0,
+        1,
+        2
+      ]
+    },
+    "encoder": {
+      "model_name": "sentence-transformers/all-MiniLM-L6-v2",
+      "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+    }
+  },
+  "approved_wording_update": [
+    "config.json determined.clustering.status",
+    "config.json determined.clustering.default.justification",
+    "models/clustering/clustering_registry.json default.justification"
+  ],
+  "rules": {
+    "verification": "verify_freeze() recomputes the config payload hash, the manifest hash, every file hash and the development-result prefixes before any official test content is opened",
+    "test_evaluation": "canonical official-test outputs are written once; every later run must reproduce them byte-for-byte or raise ReproducibilityError without writing (DEC-24)",
+    "overwrites": "Stages 2-4 refuse canonical writes and write_determined refuses any change once 'freeze' exists"
+  },
+  "library_versions": {
+    "python": "3.11.5",
+    "numpy": "2.4.6",
+    "pandas": "3.1.1",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.9.1",
+    "joblib": "1.6.0",
+    "torch": "2.15.0",
+    "transformers": "5.24.1",
+    "sentence-transformers": "6.3.0"
+  },
+  "platform": "Darwin arm64"
+}

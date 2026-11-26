@@ -32,6 +32,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 import data as D
 import models as M
 import train_evaluate as T
+from conftest import nonfrozen_config_text
 
 ROOT = D.REPO_ROOT
 PROCESSED = ROOT / "data" / "processed"
@@ -314,8 +315,10 @@ def test_load_subset_rejects_calibration_and_test_before_opening(monkeypatch) ->
 
 
 def test_write_determined_preserves_inputs_bytes(tmp_path) -> None:
+    """G-FREEZE adaptation (1): operates on an explicitly non-frozen copy (the frozen
+    canonical config is rejected by design; see test_frozen_config_cannot_be_rewritten)."""
     cfg = tmp_path / "config.json"
-    cfg.write_text(CONFIG.read_text(encoding="utf-8"), encoding="utf-8")
+    cfg.write_text(nonfrozen_config_text(CONFIG), encoding="utf-8")
     before = cfg.read_text(encoding="utf-8")
     T.write_determined(cfg, {"_note": "x", "classification": {"selected_C": {"tfidf": 1}}})
     after = cfg.read_text(encoding="utf-8")
@@ -385,7 +388,9 @@ def fresh_run(tmp_path_factory):
     for rel in ("data/intents.json", "data/processed/fit.csv", "data/processed/selection.csv",
                 "data/processed/split_manifest.json", "config.json"):
         (root / rel).write_bytes((ROOT / rel).read_bytes())
-    T.write_determined(root / "config.json", _simulate_downstream(D.load_config(CONFIG)["determined"]))
+    # G-FREEZE adaptation (2): start from an explicitly non-frozen copy, then simulate later decisions
+    (root / "config.json").write_text(nonfrozen_config_text(CONFIG), encoding="utf-8")
+    T.write_determined(root / "config.json", _simulate_downstream(D.load_config(root / "config.json")["determined"]))
     config_before = (root / "config.json").read_bytes()
     opened: list[str] = []
     real_open = builtins.open
@@ -627,7 +632,7 @@ def _protected_root(tmp_path: Path, determined: dict | None) -> Path:
     root = tmp_path / "proj"
     (root / "models").mkdir(parents=True)
     (root / "results").mkdir()
-    (root / "config.json").write_bytes(CONFIG.read_bytes())
+    (root / "config.json").write_text(nonfrozen_config_text(CONFIG), encoding="utf-8")  # G-FREEZE adaptation (3)
     if determined is not None:
         T.write_determined(root / "config.json", determined)
     for name in (*T.ARTIFACT_FILES.values(), T.REGISTRY_FILE):
@@ -642,7 +647,7 @@ def _snapshot(*dirs: Path) -> dict:
 
 
 def _later(kind: str) -> dict:
-    det = D.load_config(CONFIG)["determined"]
+    det = json.loads(nonfrozen_config_text(CONFIG))["determined"]  # non-frozen base; 'freeze' is added explicitly below
     if kind == "calibration":
         return _simulate_downstream(det)
     if kind == "temperature_only":

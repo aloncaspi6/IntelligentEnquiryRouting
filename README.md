@@ -4,21 +4,22 @@ A Python/Streamlit application that classifies banking customer enquiries into 1
 
 Final project for **Foundations of Data Science — Final Project, Option A ("Customer-Enquiry Routing App")**.
 
-> **Status (2026-11-26):** Stages 0–3 are complete, independently reviewed, approved and committed (latest commit `493c912`). **Stage 4 (clustering) is implemented and approved in principle by the student (final audit done; not yet committed).** The three classifiers are trained on the fit subset; C and the Route classifier were chosen on selection; T and the review threshold were fitted on calibration; the message groups are fitted on the fit subset only. **No official test evaluation, application screens or LLM agent exist yet** (the G-FREEZE gate and Stages 5–8 have not started). See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/HANDOFF.md](docs/HANDOFF.md).
+> **Status (2026-11-26):** Stages 0–4 are complete, reviewed, approved and committed (latest commit `9845393`). **G-FREEZE is completed and approved in principle by the student (all decisions frozen and hash-verified, then the official test set evaluated once); not yet committed.** The three classifiers are trained on the fit subset; C and the Route classifier were chosen on selection; T and the review threshold were fitted on calibration; the message groups are fitted on the fit subset only. **No application screens or LLM agent exist yet** (Stages 5–8 have not started). See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## Implemented vs planned
 
 | Implemented and tested | Planned (not implemented) |
 |---|---|
-| Reproducible, checksum-verified BANKING77 download (`data.py download` / `verify`) | Frozen official test evaluation (G-FREEZE): test rows, bootstrap result, ten test mistakes |
+| Reproducible, checksum-verified BANKING77 download (`data.py download` / `verify`) | |
 | Training-only exploration (`data.py explore`, `results/stage1a/`) | Streamlit app with five screens (Stage 5) |
 | Frozen 12 categories (`data/intents.json`) and `config.json` inputs | LLM analysis agent (Stage 6); agent tests, report, video (Stages 7–8) |
 | Duplicate/conflict handling and the grouped stratified 70/15/15 split (`data.py prepare`, `data/processed/`) | |
 | Stage 2 classifiers (`models.py`, `train_evaluate.py --stage 2`): frequency baseline, TF-IDF + LR, frozen MiniLM + LR; six selection scores; saved models in `models/` | |
 | Stage 3 (`train_evaluate.py --stage 3`, approved and committed): temperature scaling on calibration, review threshold, `metrics.csv` / `predictions.csv` / `calibration.csv` for fit/selection/calibration; paired-bootstrap and test-mistake functions (tested on synthetic data, not yet run on test) | |
 | Stage 4 (`train_evaluate.py --stage 4`, approved in principle): one shared PCA (20 dims) on fit embeddings; K-means and diagonal Gaussian mixture for k = 6/12/18 × seeds 0/1/2; representatives; ARI stability, entropy/mutual information, 100-shuffle test; default K-means k = 12 | |
-| Overwrite protection for canonical artifacts once later decisions exist or after G-FREEZE (DEC-34, DEC-35, DEC-36) | |
-| 179 automated checks (`checks/`) | |
+| G-FREEZE (`--stage freeze` / `test` / `verify`, approved in principle): hash-verified freeze record and manifest; official test subset (480) with duplicate audit; test rows for all four models; frozen review rule on test; paired bootstrap; ten test mistakes; reproducibility verification | |
+| Overwrite protection for canonical artifacts once later decisions exist or after G-FREEZE (DEC-34, DEC-35, DEC-36, DEC-38) | |
+| 202 automated checks (`checks/`) | |
 
 ## Purpose
 
@@ -112,15 +113,41 @@ Notes:
 - **`.env`:** copy `.env.example` to `.env` only when the LLM agent is implemented (Stage 6); never commit `.env`.
 - **VS Code:** "Python: Select Interpreter" → `.venv`. This is recommended, not required by the checks.
 
-### Training and evaluation (Stages 2–4 implemented)
+### Training and evaluation (Stages 2–4 and G-FREEZE implemented)
+
+All decisions are now frozen (G-FREEZE), so the canonical pipeline no longer trains anything:
 
 ```bash
-python train_evaluate.py --config config.json --stage 3   # Stage 3: temperature, review rule, development evaluation
-python train_evaluate.py --config config.json --stage 4   # Stage 4: PCA, 18 clustering runs, group quality
-python train_evaluate.py --config config.json             # every implemented stage: Stage 2 (skipped while protected, see below), then Stages 3 and 4
-python train_evaluate.py --config config.json --stage 2   # Stage 2 only; refused now that Stage 3 decisions exist (DEC-34)
+python train_evaluate.py --config config.json                 # after G-FREEZE: verify the freeze, reproduce the official test
+                                                              # evaluation and rerun Stages 3-4 in temporary folders (DEC-24); writes nothing
+python train_evaluate.py --config config.json --stage verify  # the same verification, explicitly
+python train_evaluate.py --config config.json --stage test    # frozen official test evaluation: written once, later runs must reproduce it
 python -m pytest checks
 ```
+
+Before the freeze, the stages were run as `--stage 2`, `--stage 3` and `--stage 4`, then `--stage freeze` and `--stage test`. After the freeze, canonical Stage 2–4 runs, a second freeze and any rewrite of the test results are refused. Reproducibility runs use separate output folders (`update_config=False`).
+
+**G-FREEZE (approved in principle).** `--stage freeze` verified every decision and wrote `config.json` `determined.freeze`: a hash of `inputs` + `determined` without `freeze`, and of [models/freeze_manifest.json](models/freeze_manifest.json). The manifest lists the hashes of 45 frozen files and the development blocks of the result files. `--stage test` verifies the freeze before opening any test message. It filters the official test file to the 12 categories (480 messages, 40 per category), audits duplicates (report-only: 3 test messages duplicate development messages), and evaluates the four frozen models without refitting anything.
+
+**Official test results (n = 480):**
+
+| Model | Accuracy | Macro-F1 | Log-loss |
+|---|---|---|---|
+| Baseline | 0.0833 | 0.0128 | 2.5082 |
+| TF-IDF, C = 10 | 0.9375 | 0.9373 | 0.3879 |
+| MiniLM, C = 10 | 0.9437 | 0.9437 | 0.2290 |
+| **Route** (MiniLM, T = 0.7652) | **0.9437** | **0.9437** | **0.1878** |
+
+- **Frozen review rule t = 0.7:** 439 of 480 auto-routed, 12 of them wrong. Error is 2.73 % (≤ 5 %) and coverage 91.5 %; on calibration it was 3.79 % and 92.1 %. One held-out sample does not guarantee future error.
+- **Paired bootstrap (TF-IDF loss minus encoder loss, original probabilities, 1,000 resamples, seed 42):** Δ = 0.159, interval [0.122, 0.199], which supports lower encoder loss.
+- Files:
+  - [results/review_outcomes.csv](results/review_outcomes.csv)
+  - [results/bootstrap.csv](results/bootstrap.csv)
+  - [results/test_mistakes.csv](results/test_mistakes.csv)
+  - [results/test_duplicate_audit.csv](results/test_duplicate_audit.csv)
+  - [data/processed/test.csv](data/processed/test.csv)
+  - test rows in the three Stage 3 CSVs (`subset = test`)
+- Notes for the report: [docs/gfreeze_test_notes.md](docs/gfreeze_test_notes.md).
 
 Stage 2 reads only `data/processed/fit.csv` and `selection.csv`. It writes `models/` (baseline, retained TF-IDF and MiniLM models, `model_registry.json`), `results/selection_scores.csv` and `results/baseline_selection_score.csv`, and fills `config.json` `determined.classification`. The first run downloads the pinned encoder (about 90 MB) into the Hugging Face cache. On the reference machine a run takes about 5 s and reproduces the saved files byte-identically. Once later-stage decisions exist in `config.json` `determined` (or after G-FREEZE), writing the canonical `models/`, `results/` or `config.json` is refused. Reproducibility runs must then use separate output directories without updating the config: `python -c "import train_evaluate as T; T.run_stage2('config.json', models_dir='/tmp/s2/models', results_dir='/tmp/s2/results', update_config=False)"`.
 
@@ -144,7 +171,7 @@ Stage 4 reads only `data/processed/fit.csv`. It recomputes the frozen MiniLM emb
 
 It also records `config.json` `determined.clustering`. It runs single-threaded for bit-reproducible results (about 5 s).
 
-**Stage 4 results (approved in principle; fit subset only):**
+**Stage 4 results (approved; fit subset only):**
 - PCA keeps 69.0 % of the variance; all 18 runs converged with no empty groups.
 - Mean seed-pair ARI: K-means 0.768 / **0.911** / 0.771, mixture 0.658 / 0.839 / 0.672 (k = 6 / 12 / 18).
 - Observed mutual information exceeds all 100 shuffled values in every setting. MI grows with k, so it was not used alone to rank settings. The shuffle range is a permutation reference for this sample, not a confidence interval.
@@ -206,11 +233,13 @@ requirements.txt   pinned dependencies
 config.json        fixed input settings (`inputs`) and determined settings (`determined`: Stage 2 `classification`, Stage 3 `calibration`, Stage 4 `clustering`)
 data.py            dataset download, integrity checks, duplicate/conflict analysis, exploration, split
 models.py          baseline, TF-IDF + LR, frozen MiniLM + LR, stable log-loss, selection rules, temperature scaling, review rule, PCA + clustering
-train_evaluate.py  pipeline (`--stage 2`: training + selection; `--stage 3`: calibration + development evaluation; `--stage 4`: clustering + group quality)
+train_evaluate.py  pipeline (`--stage 2`: training + selection; `--stage 3`: calibration + development evaluation; `--stage 4`: clustering + group quality; `--stage freeze/test/verify`: G-FREEZE)
 models/            saved Stage 2 models + model_registry.json; route_classifier.json (T + review rule, Stage 3); clustering/ (PCA, 18 runs, registry, Stage 4)
 results/selection_scores.csv, results/baseline_selection_score.csv   Stage 2 selection scores
 results/metrics.csv, results/predictions.csv, results/calibration.csv  Stage 3 development evaluation
 results/clusters.csv, clustering_results.csv, clustering_runs.csv, shuffled_mi.csv, cluster_groups.csv  Stage 4 clustering
+results/review_outcomes.csv, bootstrap.csv, bootstrap_resamples.csv, test_mistakes.csv, test_duplicate_audit.csv  G-FREEZE
+models/freeze_manifest.json  G-FREEZE manifest; data/processed/test.csv + test_manifest.json  official test subset
 data/intents.json  frozen 12 categories and their order
 data/processed/    fit/selection/calibration subsets, split manifest and count tables
 data/raw_manifest.json  dataset source, licence, checksums (raw files themselves are git-ignored)
@@ -223,7 +252,7 @@ Planned directories (created when needed): `prompts/`.
 
 ## Deliverables (to be linked here as they are produced)
 
-`report.pdf` · 3-minute demonstration video · [`intents.json`](data/intents.json) · [`config.json`](config.json) · [`metrics.csv`](results/metrics.csv) · [`predictions.csv`](results/predictions.csv) · [`calibration.csv`](results/calibration.csv) (development subsets so far; test rows at G-FREEZE) · [`clusters.csv`](results/clusters.csv) · [`clustering_results.csv`](results/clustering_results.csv) · [`shuffled_mi.csv`](results/shuffled_mi.csv) · `prompts/analysis_agent.txt` · `agent_tests.json` · `agent_traces.jsonl` · `agent_results.csv` · [`ai_log.md`](ai_log.md)
+`report.pdf` · 3-minute demonstration video · [`intents.json`](data/intents.json) · [`config.json`](config.json) · [`metrics.csv`](results/metrics.csv) · [`predictions.csv`](results/predictions.csv) · [`calibration.csv`](results/calibration.csv) (development and official test rows) · [`bootstrap.csv`](results/bootstrap.csv) · [`test_mistakes.csv`](results/test_mistakes.csv) · [`clusters.csv`](results/clusters.csv) · [`clustering_results.csv`](results/clustering_results.csv) · [`shuffled_mi.csv`](results/shuffled_mi.csv) · `prompts/analysis_agent.txt` · `agent_tests.json` · `agent_traces.jsonl` · `agent_results.csv` · [`ai_log.md`](ai_log.md)
 
 ## References
 

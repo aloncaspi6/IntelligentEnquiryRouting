@@ -1,0 +1,482 @@
+source_id,source_file,source_row,category,text,subset
+test-00000,test.csv,0,card_arrival,How do I locate my card?,test
+test-00001,test.csv,1,card_arrival,"I still have not received my new card, I ordered over a week ago.",test
+test-00002,test.csv,2,card_arrival,I ordered a card but it has not arrived. Help please!,test
+test-00003,test.csv,3,card_arrival,Is there a way to know when my card will arrive?,test
+test-00004,test.csv,4,card_arrival,My card has not arrived yet.,test
+test-00005,test.csv,5,card_arrival,When will I get my card?,test
+test-00006,test.csv,6,card_arrival,Do you know if there is a tracking number for the new card you sent me?,test
+test-00007,test.csv,7,card_arrival,i have not received my card,test
+test-00008,test.csv,8,card_arrival,still waiting on that card,test
+test-00009,test.csv,9,card_arrival,Is it normal to have to wait over a week for my new card?,test
+test-00010,test.csv,10,card_arrival,How do I track my card?,test
+test-00011,test.csv,11,card_arrival,How long does a card delivery take?,test
+test-00012,test.csv,12,card_arrival,I still don't have my card after 2 weeks.  What should I do?,test
+test-00013,test.csv,13,card_arrival,still waiting on my new card,test
+test-00014,test.csv,14,card_arrival,I am still waiting for my card after 1 week.  Is this ok?,test
+test-00015,test.csv,15,card_arrival,"I have been waiting longer than expected for my bank card, could you provide information on when it will arrive?",test
+test-00016,test.csv,16,card_arrival,I've been waiting longer than expected for my card.,test
+test-00017,test.csv,17,card_arrival,Why hasn't my card been delivered?,test
+test-00018,test.csv,18,card_arrival,Where is my new card? I have been waiting a week!,test
+test-00019,test.csv,19,card_arrival,My card still hasn't arrived after 2 weeks. Is it lost?,test
+test-00020,test.csv,20,card_arrival,"I did not get my card yet, is it lost?",test
+test-00021,test.csv,21,card_arrival,Status of the card I ordered.,test
+test-00022,test.csv,22,card_arrival,How long should my new card take to arrive?,test
+test-00023,test.csv,23,card_arrival,I ordered my card 2 weeks ago and it still isn't here? What do I do?,test
+test-00024,test.csv,24,card_arrival,"My card has not arrived yet, where is it?",test
+test-00025,test.csv,25,card_arrival,What is the tracking number for my card that was mailed?,test
+test-00026,test.csv,26,card_arrival,I think something went wrong with my card delivery as I haven't received it yet.,test
+test-00027,test.csv,27,card_arrival,"I'm still waiting for delivery of my new card, why is it taking so long?",test
+test-00028,test.csv,28,card_arrival,"I ordered a card a week ago, and it's still not here. What do I do?",test
+test-00029,test.csv,29,card_arrival,i want to track the card you sent,test
+test-00030,test.csv,30,card_arrival,My card hasn't arrived yet.,test
+test-00031,test.csv,31,card_arrival,I was expecting my new card and am wondering why I haven't received it yet?,test
+test-00032,test.csv,32,card_arrival,How do I know when my card will arrive?,test
+test-00033,test.csv,33,card_arrival,I'm still waiting on my card to be delivered.,test
+test-00034,test.csv,34,card_arrival,Does the card you sent have a way to track to it?,test
+test-00035,test.csv,35,card_arrival,I ordered a card and I still haven't received it. It's been two weeks. What can I do?,test
+test-00036,test.csv,36,card_arrival,"I'm starting to think my card is lost because it still hasn't arrived, can you help?",test
+test-00037,test.csv,37,card_arrival,Is there tracking info available?,test
+test-00038,test.csv,38,card_arrival,What is the tracking number for the card you sent?,test
+test-00039,test.csv,39,card_arrival,Where is the tracking number for the card you sent me?,test
+test-00040,test.csv,40,card_linking,Why won't my card show up on the app?,test
+test-00041,test.csv,41,card_linking,I would like to reactivate my card.,test
+test-00042,test.csv,42,card_linking,Where do I link the new card?,test
+test-00043,test.csv,43,card_linking,"I have received my card, can you help me put it in the app?",test
+test-00044,test.csv,44,card_linking,How do I link a card that I already have?,test
+test-00045,test.csv,45,card_linking,"I received my new card, but I don't see it in the app anywhere.  What do I do?",test
+test-00046,test.csv,46,card_linking,How do I re-add a card to the app?,test
+test-00047,test.csv,47,card_linking,How do I add the card to my account?,test
+test-00048,test.csv,48,card_linking,Can I put my old card back into the system? I just found it/,test
+test-00049,test.csv,49,card_linking,"I have one of your cards already, how do I link it?",test
+test-00050,test.csv,50,card_linking,How do I link a new card?,test
+test-00051,test.csv,51,card_linking,Can I link an existing card?,test
+test-00052,test.csv,52,card_linking,How do I link one your card if I have one already?,test
+test-00053,test.csv,53,card_linking,How do I add a card to the app?,test
+test-00054,test.csv,54,card_linking,Can I link my new card?,test
+test-00055,test.csv,55,card_linking,"Hello, I found the card I misplaced and I need to reactive it, how do I do that?",test
+test-00056,test.csv,56,card_linking,Can you tell me how to link one of your cards that I already have?,test
+test-00057,test.csv,57,card_linking,How do I view the card I received in the app?,test
+test-00058,test.csv,58,card_linking,Where on the website do I go to link my card?,test
+test-00059,test.csv,59,card_linking,"I found my card, can I add it to the app?",test
+test-00060,test.csv,60,card_linking,How do I link to my credit card with you?,test
+test-00061,test.csv,61,card_linking,I've received my card so now I need to know how to sync it to the app.,test
+test-00062,test.csv,62,card_linking,"I found my card, I would like to reactivate it.",test
+test-00063,test.csv,63,card_linking,How do I link this new card?,test
+test-00064,test.csv,64,card_linking,Can I reactivate my lost card that I found this morning in my jacket pocket?,test
+test-00065,test.csv,65,card_linking,how do I link an already existing card?,test
+test-00066,test.csv,66,card_linking,The app doesn't show the card I received.,test
+test-00067,test.csv,67,card_linking,how do I link a card I already have?,test
+test-00068,test.csv,68,card_linking,I would like to link my card. How do I do it?,test
+test-00069,test.csv,69,card_linking,Can you please show me where I can find the location to link my card?,test
+test-00070,test.csv,70,card_linking,Where do I go if I want to link my new card?,test
+test-00071,test.csv,71,card_linking,Is there a way to make my old card usable with the app?,test
+test-00072,test.csv,72,card_linking,Can I reactivate a card I thought I lost?,test
+test-00073,test.csv,73,card_linking,How do I link my card,test
+test-00074,test.csv,74,card_linking,Where do I need to go in the app to enter my card info?,test
+test-00075,test.csv,75,card_linking,I have found my lost or stolen card. Is there a way I can link the card with my account through my app again?,test
+test-00076,test.csv,76,card_linking,"Could you help me reactivate my card? It was previously lost, but I found it this morning in my jacket.",test
+test-00077,test.csv,77,card_linking,"I already have one of your cards, how do I link them?",test
+test-00078,test.csv,78,card_linking,How do I link my replacement card?,test
+test-00079,test.csv,79,card_linking,Can I link another card to my account?,test
+test-00280,test.csv,280,card_delivery_estimate,I need my card now!,test
+test-00281,test.csv,281,card_delivery_estimate,my card was not in the mail again can you advise?,test
+test-00282,test.csv,282,card_delivery_estimate,i need my card quick,test
+test-00283,test.csv,283,card_delivery_estimate,How long will it take to get to me?,test
+test-00284,test.csv,284,card_delivery_estimate,I'm just wondering when my card will get here.,test
+test-00285,test.csv,285,card_delivery_estimate,Can you get me my card fast?,test
+test-00286,test.csv,286,card_delivery_estimate,How long will it take to deliver something to US?,test
+test-00287,test.csv,287,card_delivery_estimate,"I live in the US, how long will it take for delivery?",test
+test-00288,test.csv,288,card_delivery_estimate,When can I expect my card to be delivered to the US?,test
+test-00289,test.csv,289,card_delivery_estimate,I need my card quickly,test
+test-00290,test.csv,290,card_delivery_estimate,Does delivery to the US take long?,test
+test-00291,test.csv,291,card_delivery_estimate,How long will it take to arrive?,test
+test-00292,test.csv,292,card_delivery_estimate,Can I have my card delivered on a specific day?,test
+test-00293,test.csv,293,card_delivery_estimate,What is the difference between standard and express delivery?,test
+test-00294,test.csv,294,card_delivery_estimate,Can it be delivered by a specific date?,test
+test-00295,test.csv,295,card_delivery_estimate,May I choose when it's delivered?,test
+test-00296,test.csv,296,card_delivery_estimate,I need it delivered on a certain date.,test
+test-00297,test.csv,297,card_delivery_estimate,When should I expect my card?,test
+test-00298,test.csv,298,card_delivery_estimate,How long does it take to get my card? Can I choose when to receive it?,test
+test-00299,test.csv,299,card_delivery_estimate,How long will it take for the card to arrive?,test
+test-00300,test.csv,300,card_delivery_estimate,How fast can you deliver?,test
+test-00301,test.csv,301,card_delivery_estimate,"Ordered awhile back, what is the ETA in the US?",test
+test-00302,test.csv,302,card_delivery_estimate,How long should I expect for the card to arrive?,test
+test-00303,test.csv,303,card_delivery_estimate,Whats the delivery time to the United States?,test
+test-00304,test.csv,304,card_delivery_estimate,When will the card arrive?,test
+test-00305,test.csv,305,card_delivery_estimate,Send my card as soon as you are able to.,test
+test-00306,test.csv,306,card_delivery_estimate,When are cards delivered?,test
+test-00307,test.csv,307,card_delivery_estimate,How long does shipping take to get to a US destination?,test
+test-00308,test.csv,308,card_delivery_estimate,Can I get my card expedited?,test
+test-00309,test.csv,309,card_delivery_estimate,How long until my card is delivered?,test
+test-00310,test.csv,310,card_delivery_estimate,I need my card to come as soon as possible.,test
+test-00311,test.csv,311,card_delivery_estimate,When can I expect to receive my new card?,test
+test-00312,test.csv,312,card_delivery_estimate,I am waiting for my card to arrive.,test
+test-00313,test.csv,313,card_delivery_estimate,I need my card as soon as possible.,test
+test-00314,test.csv,314,card_delivery_estimate,I need it delivered by Saturday.,test
+test-00315,test.csv,315,card_delivery_estimate,What's the U.S. Delivery time?,test
+test-00316,test.csv,316,card_delivery_estimate,When will my card arrive?,test
+test-00317,test.csv,317,card_delivery_estimate,can I choose a date for delivery?,test
+test-00318,test.csv,318,card_delivery_estimate,Can I make sure my card is delivered on a specific day?,test
+test-00319,test.csv,319,card_delivery_estimate,Can I have it be delivered at a certain time?,test
+test-00360,test.csv,360,card_not_working,I've tried my card a bunch of times and it never worked.,test
+test-00361,test.csv,361,card_not_working,I can't get my card to work.,test
+test-00362,test.csv,362,card_not_working,My card appears to be broken how can I fix it?,test
+test-00363,test.csv,363,card_not_working,How do I know why my card isn't working?,test
+test-00364,test.csv,364,card_not_working,My card broke.,test
+test-00365,test.csv,365,card_not_working,My card won't work.,test
+test-00366,test.csv,366,card_not_working,Why is my card not working?,test
+test-00367,test.csv,367,card_not_working,Can you please identify the problem with my bank card?,test
+test-00368,test.csv,368,card_not_working,How do I unblock my card using the app?,test
+test-00369,test.csv,369,card_not_working,My card does not work,test
+test-00370,test.csv,370,card_not_working,How can I get my physical card to work?,test
+test-00371,test.csv,371,card_not_working,Can someone assist me by explaining why my card is not working?,test
+test-00372,test.csv,372,card_not_working,Help me.  My card doesn't work.,test
+test-00373,test.csv,373,card_not_working,Can a card stop working?,test
+test-00374,test.csv,374,card_not_working,I think my card is broken,test
+test-00375,test.csv,375,card_not_working,Why isn't my card working?,test
+test-00376,test.csv,376,card_not_working,My card isn't working anymore.,test
+test-00377,test.csv,377,card_not_working,My card was declined today when eating and I need to know what's wrong.,test
+test-00378,test.csv,378,card_not_working,My card doesn't work.,test
+test-00379,test.csv,379,card_not_working,How can I resolve a problem where my card won't go through at all?,test
+test-00380,test.csv,380,card_not_working,My actual card isn't working.,test
+test-00381,test.csv,381,card_not_working,Is my card broken?,test
+test-00382,test.csv,382,card_not_working,I broke my card,test
+test-00383,test.csv,383,card_not_working,My card stopped working,test
+test-00384,test.csv,384,card_not_working,"My card is broke, what do I do?",test
+test-00385,test.csv,385,card_not_working,"I tried using my card today and it's not working, can you help me?",test
+test-00386,test.csv,386,card_not_working,My card stopped working when I use it,test
+test-00387,test.csv,387,card_not_working,I can't use my card.,test
+test-00388,test.csv,388,card_not_working,Need help with my card. It's not working.,test
+test-00389,test.csv,389,card_not_working,I cannot use my card.,test
+test-00390,test.csv,390,card_not_working,The card I've got seems to be broken.,test
+test-00391,test.csv,391,card_not_working,My card isn't working,test
+test-00392,test.csv,392,card_not_working,My card suddenly quit working.,test
+test-00393,test.csv,393,card_not_working,I have tried to use my card several times and it does not work.,test
+test-00394,test.csv,394,card_not_working,The card I have doesn't work.,test
+test-00395,test.csv,395,card_not_working,My card doesn't accept any transaction at all. What's wrong??,test
+test-00396,test.csv,396,card_not_working,How can i check if my card is working?,test
+test-00397,test.csv,397,card_not_working,Nothing goes through on my card.,test
+test-00398,test.csv,398,card_not_working,How do I find out why my card won't work?,test
+test-00399,test.csv,399,card_not_working,"Could it be that I deactivated my card, its not working?",test
+test-00440,test.csv,440,lost_or_stolen_card,"My entire gym bag, including my wallet, was stolen out of my locker today. Everything in my wallet is gone - how do I block the card to make it can't be used?",test
+test-00441,test.csv,441,lost_or_stolen_card,I can't find my card and think it may have been stolen.,test
+test-00442,test.csv,442,lost_or_stolen_card,"Someone stole my card. I need to report it stolen. I made a police report already, but how do I report it with you?",test
+test-00443,test.csv,443,lost_or_stolen_card,"I cant find my card, it's gone.",test
+test-00444,test.csv,444,lost_or_stolen_card,My card is lost! What can I do?,test
+test-00445,test.csv,445,lost_or_stolen_card,I lost my card,test
+test-00446,test.csv,446,lost_or_stolen_card,Oh no!  I lost my card!  Help!,test
+test-00447,test.csv,447,lost_or_stolen_card,"I believe my card has been stolen, what can I do about this situation? It's urgent.",test
+test-00448,test.csv,448,lost_or_stolen_card,Help! Someone stole my card!,test
+test-00449,test.csv,449,lost_or_stolen_card,Help.  I have a stolen card!,test
+test-00450,test.csv,450,lost_or_stolen_card,"card is lost, please help",test
+test-00451,test.csv,451,lost_or_stolen_card,How do I report my card stolen?,test
+test-00452,test.csv,452,lost_or_stolen_card,My card is gone I think it was stolen,test
+test-00453,test.csv,453,lost_or_stolen_card,Is a copy of the police report necessary for completing the report process?,test
+test-00454,test.csv,454,lost_or_stolen_card,I lost my wallet today with all my credit cards. Will you please block the card and send a replacement?,test
+test-00455,test.csv,455,lost_or_stolen_card,How do I deal with a stolen card?,test
+test-00456,test.csv,456,lost_or_stolen_card,Can you freeze my card it was stolen,test
+test-00457,test.csv,457,lost_or_stolen_card,Help!  I can't find my card.,test
+test-00458,test.csv,458,lost_or_stolen_card,What should I do if I lost my card?,test
+test-00459,test.csv,459,lost_or_stolen_card,I need help with a lost card,test
+test-00460,test.csv,460,lost_or_stolen_card,I think my card was stolen.,test
+test-00461,test.csv,461,lost_or_stolen_card,"Someone stole my wallet earlier today, not sure exactly when, probably on Piccadilly circus. Can you check if there were any attempts to use the card and obviously block it?",test
+test-00462,test.csv,462,lost_or_stolen_card,I think I lost my card . I dont know how long it has been missing. Can you see if maybe someone else has been using it?,test
+test-00463,test.csv,463,lost_or_stolen_card,How can I freeze a stolen card?,test
+test-00464,test.csv,464,lost_or_stolen_card,What should I do if my card is missing?,test
+test-00465,test.csv,465,lost_or_stolen_card,My bags were stolen. I need a new card but need to cancel the stolen one.,test
+test-00466,test.csv,466,lost_or_stolen_card,Somehow I am missing my card.  What should I do?,test
+test-00467,test.csv,467,lost_or_stolen_card,My card was taken from me,test
+test-00468,test.csv,468,lost_or_stolen_card,My card got lost.,test
+test-00469,test.csv,469,lost_or_stolen_card,Some idiot stole my card.,test
+test-00470,test.csv,470,lost_or_stolen_card,How do I report my card lost or stolen?,test
+test-00471,test.csv,471,lost_or_stolen_card,My card is lost! What do I do now?,test
+test-00472,test.csv,472,lost_or_stolen_card,I'm in Spain and my stuff has been stolen. My card was with it and I need a new one shipped and the old one frozen.,test
+test-00473,test.csv,473,lost_or_stolen_card,I believe my credit card was stolen.,test
+test-00474,test.csv,474,lost_or_stolen_card,How do I report a stolen card?,test
+test-00475,test.csv,475,lost_or_stolen_card,"Somebody has stolen my card, I need help please.",test
+test-00476,test.csv,476,lost_or_stolen_card,I cannot find my credit card.,test
+test-00477,test.csv,477,lost_or_stolen_card,Are you able to locate my card?,test
+test-00478,test.csv,478,lost_or_stolen_card,My card got stolen!,test
+test-00479,test.csv,479,lost_or_stolen_card,Help me please!  My card was stolen!,test
+test-00520,test.csv,520,pin_blocked,How do I get my PIN unlocked?,test
+test-00521,test.csv,521,pin_blocked,Where can I view my PIN?,test
+test-00522,test.csv,522,pin_blocked,Will you reinstate my PIN?,test
+test-00523,test.csv,523,pin_blocked,I accidentally blocked my PIN. How do I reset it?,test
+test-00524,test.csv,524,pin_blocked,How do I unblock my pin after entering it wrong too many times?,test
+test-00525,test.csv,525,pin_blocked,I used the wrong ping too many times and now the account is blocked.  How do I unblock?,test
+test-00526,test.csv,526,pin_blocked,I need help because I drunken blocked my card?,test
+test-00527,test.csv,527,pin_blocked,"How do I reset my PIN, I can't seem to use my card?",test
+test-00528,test.csv,528,pin_blocked,"When I put the wrong pin too much, I got blocked, so can you help me unblock my pin",test
+test-00529,test.csv,529,pin_blocked,"My pin was blocked, how do I make it so I can use it?",test
+test-00530,test.csv,530,pin_blocked,How many tries do I have to enter my pin before I'm blocked?,test
+test-00531,test.csv,531,pin_blocked,What should I do if I've tried to enter my PIN too often?,test
+test-00532,test.csv,532,pin_blocked,I have exceeded the number of times I can try my PIN,test
+test-00533,test.csv,533,pin_blocked,How can I unblock a blocked pin number for my account?,test
+test-00534,test.csv,534,pin_blocked,What do I do if the bank machine won't accept my PIN attempts anymore?,test
+test-00535,test.csv,535,pin_blocked,Can you unlock my pin? I think I entered the wrong pin too many times.,test
+test-00536,test.csv,536,pin_blocked,How do I deal with a blocked PIN?,test
+test-00537,test.csv,537,pin_blocked,"I attempted to use my card while I was intoxicated, and I failed to input my PIN, and the machine kept my card. How soon can I have it back?",test
+test-00538,test.csv,538,pin_blocked,Can I unblock my card using the app?,test
+test-00539,test.csv,539,pin_blocked,I'v exhausted all the of times I can try my PIN,test
+test-00540,test.csv,540,pin_blocked,How can I unlock my pin from too many tries?,test
+test-00541,test.csv,541,pin_blocked,Help! I forgot my PIN and have been locked out of using my card.,test
+test-00542,test.csv,542,pin_blocked,"My account is blocked, how do I log in now",test
+test-00543,test.csv,543,pin_blocked,Why did I get blocked?,test
+test-00544,test.csv,544,pin_blocked,Are you able to unblock my pin?,test
+test-00545,test.csv,545,pin_blocked,Can you assist me with unblocking my PIN? I put it in wrong too many times.,test
+test-00546,test.csv,546,pin_blocked,I entered the wrong pin too many times and now I am blocked.  Help me unblock!,test
+test-00547,test.csv,547,pin_blocked,"My pins seems to be blocked, can you unblock it please",test
+test-00548,test.csv,548,pin_blocked,Can you unblock my pin after too many wrong pin attempts?,test
+test-00549,test.csv,549,pin_blocked,What can you do to unblock my pin?,test
+test-00550,test.csv,550,pin_blocked,"My PIN is blocked, what do I do?",test
+test-00551,test.csv,551,pin_blocked,Can I reactivate my PIN?,test
+test-00552,test.csv,552,pin_blocked,How do I reset my PIN?,test
+test-00553,test.csv,553,pin_blocked,Can I unblock my pin?,test
+test-00554,test.csv,554,pin_blocked,How do I unblock my PIN?,test
+test-00555,test.csv,555,pin_blocked,"My card's frozen, what can I do?",test
+test-00556,test.csv,556,pin_blocked,How can I unlock the pin?,test
+test-00557,test.csv,557,pin_blocked,"Since my pin is blocked, would you help me unblock it?",test
+test-00558,test.csv,558,pin_blocked,My PIN is not working and I need assistance.,test
+test-00559,test.csv,559,pin_blocked,"
+Where can I get my PIN unblocked?",test
+test-01080,test.csv,1080,card_payment_not_recognised,I have a strange payment in my statement,test
+test-01081,test.csv,1081,card_payment_not_recognised,There is a charge on my card that I did not make,test
+test-01082,test.csv,1082,card_payment_not_recognised,I saw a payment i did not do,test
+test-01083,test.csv,1083,card_payment_not_recognised,There is a payment that is not mine in the app.  Please advise/,test
+test-01084,test.csv,1084,card_payment_not_recognised,An unauthorized payment is in my app,test
+test-01085,test.csv,1085,card_payment_not_recognised,I did not make this card payment.,test
+test-01086,test.csv,1086,card_payment_not_recognised,What should I do if I see a payment I didn't make?,test
+test-01087,test.csv,1087,card_payment_not_recognised,I found an unauthorized card payment,test
+test-01088,test.csv,1088,card_payment_not_recognised,there is a transaction on my account that i didnt make,test
+test-01089,test.csv,1089,card_payment_not_recognised,I don't recall making that payment?,test
+test-01090,test.csv,1090,card_payment_not_recognised,There are some payments with my card that I don't know where they are coming from. Just checked today and it's been since a couple days as well! What to I do? Can I revert this retrospectively? My card needs to be frozen immediately as well!,test
+test-01091,test.csv,1091,card_payment_not_recognised,Has someone accessed my card there are payments I did not make that are showing up on the app.,test
+test-01092,test.csv,1092,card_payment_not_recognised,There are some strange charges on my card that I didn't make from a few days ago.  Is my card stolen and if so should I cancel it?  Will I get refunded the charges?,test
+test-01093,test.csv,1093,card_payment_not_recognised,Why would there be a payment on my account I don't recognize?,test
+test-01094,test.csv,1094,card_payment_not_recognised,I have a payment I didn't do,test
+test-01095,test.csv,1095,card_payment_not_recognised,There is a payment that is not mine.,test
+test-01096,test.csv,1096,card_payment_not_recognised,Can you freeze my account?  I just saw there are transactions on my account that I don't recognize.  How can I fix this?,test
+test-01097,test.csv,1097,card_payment_not_recognised,There is a card payment I do not recognise.,test
+test-01098,test.csv,1098,card_payment_not_recognised,I don't recognise a card payment,test
+test-01099,test.csv,1099,card_payment_not_recognised,Payment i did not do,test
+test-01100,test.csv,1100,card_payment_not_recognised,"Please put a freeze on my card,  I am worried there has been some payments on it and I don't know what for.",test
+test-01101,test.csv,1101,card_payment_not_recognised,I think my statement has a fraudulent charge,test
+test-01102,test.csv,1102,card_payment_not_recognised,"I'm concerned about a payment that has recently been made on my card.  I do not recognize the name that the transaction went to, can you help me?",test
+test-01103,test.csv,1103,card_payment_not_recognised,What should I do to get transactions off of my account if I didn't make them?  My card must have been compromised and I need to freeze it asap!,test
+test-01104,test.csv,1104,card_payment_not_recognised,I have a payment listed in error.,test
+test-01105,test.csv,1105,card_payment_not_recognised,What can I do about some payments on my card I didn't make.  Please put a freeze on my card till we can figure this out.,test
+test-01106,test.csv,1106,card_payment_not_recognised,I'm not familiar with a card payment.,test
+test-01107,test.csv,1107,card_payment_not_recognised,I have an unauthorized transaction on my statement,test
+test-01108,test.csv,1108,card_payment_not_recognised,There is a payment in the App that is not mine.,test
+test-01109,test.csv,1109,card_payment_not_recognised,I don't know where this transaction came from?,test
+test-01110,test.csv,1110,card_payment_not_recognised,I see a charge on my account that I don't recall making. I feel like my account may have been compromised.,test
+test-01111,test.csv,1111,card_payment_not_recognised,"I know I didn't make this payment showing up on my card, I don't remember this person at all.",test
+test-01112,test.csv,1112,card_payment_not_recognised,Somebody used my card to make a purchase,test
+test-01113,test.csv,1113,card_payment_not_recognised,There's a recent charge on my card that I know I didn't make because I've never seen the name before. Can we investigate this?,test
+test-01114,test.csv,1114,card_payment_not_recognised,Some of my card payments look different than where I purchased products from. Why is that?,test
+test-01115,test.csv,1115,card_payment_not_recognised,There is a strange payment on my statement. What should I do?,test
+test-01116,test.csv,1116,card_payment_not_recognised,I think there has been a purchase made that wasn't by me.,test
+test-01117,test.csv,1117,card_payment_not_recognised,There is a fraudulent charge on my statement.,test
+test-01118,test.csv,1118,card_payment_not_recognised,What is the payment in my account that I did not do?,test
+test-01119,test.csv,1119,card_payment_not_recognised,In my statement there is a payment that is I do not recognize,test
+test-01400,test.csv,1400,compromised_card,I think someone is using my card to make transactions I don't remember.,test
+test-01401,test.csv,1401,compromised_card,someone is using my account,test
+test-01402,test.csv,1402,compromised_card,Someone I don't know has used my card without permission.,test
+test-01403,test.csv,1403,compromised_card,My card was used without my permission.,test
+test-01404,test.csv,1404,compromised_card,Can I freeze my card right now?,test
+test-01405,test.csv,1405,compromised_card,Freeze my account it's been hacked.,test
+test-01406,test.csv,1406,compromised_card,"There are transactions I didn't make, someone else must have used my card.",test
+test-01407,test.csv,1407,compromised_card,Can you freeze my card because someone used it while I was out of town. I did not make these purchases.,test
+test-01408,test.csv,1408,compromised_card,Someone is using my account to do online shopping! Please freeze it asap,test
+test-01409,test.csv,1409,compromised_card,Someone else may be using my card.  There are transactions I don't recognize.,test
+test-01410,test.csv,1410,compromised_card,What do I do to stop unauthorized transactions on my card? I was never in the place from which the transactions on my bill were made and I never made them. Please help!,test
+test-01411,test.csv,1411,compromised_card,What do I do if I think my card was improperly used?,test
+test-01412,test.csv,1412,compromised_card,How can I stop fraud on my account right now?,test
+test-01413,test.csv,1413,compromised_card,"I think my identity has been stolen, can you check on unauthorized charges?",test
+test-01414,test.csv,1414,compromised_card,I think someone else is using my card.  There are transactions I didn't make.,test
+test-01415,test.csv,1415,compromised_card,"I don't recognize some of the transactions on my card, I think someone must have gotten my card info and used it.",test
+test-01416,test.csv,1416,compromised_card,Can I use app to freeze account and dispute fraud?,test
+test-01417,test.csv,1417,compromised_card,My card is being used online to make a bunch of purchases! Someone else is using it fraudulently. Can you help me freeze it?,test
+test-01418,test.csv,1418,compromised_card,"Someone has my card number, freeze my account.",test
+test-01419,test.csv,1419,compromised_card,"I see random purchases to my account, was it hacked?",test
+test-01420,test.csv,1420,compromised_card,It seems someone used my card! There are a few transactions from a small town in the middle of nowhere that I definitely have not made! Please prevent them from using it immediately!,test
+test-01421,test.csv,1421,compromised_card,How do I freeze my card using the app?,test
+test-01422,test.csv,1422,compromised_card,My card has been compromised,test
+test-01423,test.csv,1423,compromised_card,What should I do if I think that someone else may be using my card.,test
+test-01424,test.csv,1424,compromised_card,"The transactions showing up are strange, I think my card was used without me knowing.",test
+test-01425,test.csv,1425,compromised_card,How do I freeze my account?,test
+test-01426,test.csv,1426,compromised_card,"I'm not certain, but someone may be using my card.",test
+test-01427,test.csv,1427,compromised_card,How do I freeze my card? I think someone is using it to make a bunch of online transactions.,test
+test-01428,test.csv,1428,compromised_card,I think someone got my card details and used it because there are transactions i don't recognize. What do I do now?,test
+test-01429,test.csv,1429,compromised_card,Someone else used my card!,test
+test-01430,test.csv,1430,compromised_card,I believe someone is using my card without my agreement!,test
+test-01431,test.csv,1431,compromised_card,"If I feel someone has my card information, can I get a new card?",test
+test-01432,test.csv,1432,compromised_card,"There are a few transaction that I don't recognize, I think someone managed to get my card details and use it.",test
+test-01433,test.csv,1433,compromised_card,I think someone has access to my card numbers that shouldn't.,test
+test-01434,test.csv,1434,compromised_card,I think my child used my card while I wasn't home.,test
+test-01435,test.csv,1435,compromised_card,What do I do if I think someone managed to get my card information?,test
+test-01436,test.csv,1436,compromised_card,I think someone copied the numbers on my card and is using them.,test
+test-01437,test.csv,1437,compromised_card,What should I do if I think someone is using my card.,test
+test-01438,test.csv,1438,compromised_card,Can I use app to freeze my card and dispute fraud?,test
+test-01439,test.csv,1439,compromised_card,"Someone else is using my card, freeze it.",test
+test-01800,test.csv,1800,declined_card_payment,My credit card was declined.,test
+test-01801,test.csv,1801,declined_card_payment,The new card that was just sent to me was declined multiple times yesterday when I tried to use it at a restaurant to pay for my dinner.  I am really disappointed  and embarrassed that my card was denied when I tried to use it to pay for my friend's birthday dinner.,test
+test-01802,test.csv,1802,declined_card_payment,Why was my card payment declined?,test
+test-01803,test.csv,1803,declined_card_payment,I was trying to purchase something at the store today and my card has been declined.  Why has this happened?,test
+test-01804,test.csv,1804,declined_card_payment,"My payment has been declined, I thought this issue was fixed!",test
+test-01805,test.csv,1805,declined_card_payment,My card was declined in a shop,test
+test-01806,test.csv,1806,declined_card_payment,Why did it decline my payment?,test
+test-01807,test.csv,1807,declined_card_payment,My card declined,test
+test-01808,test.csv,1808,declined_card_payment,Can you look at my account ans see why my card was declined,test
+test-01809,test.csv,1809,declined_card_payment,"I was out today looking forward to pay with my new card, turns out the payment just kept getting declined. This is really sad, what's going on?",test
+test-01810,test.csv,1810,declined_card_payment,Why was a transaction on my card declined?,test
+test-01811,test.csv,1811,declined_card_payment,My new card keeps getting declined. I was very excited to use it for the first time today. Why is this doing this?,test
+test-01812,test.csv,1812,declined_card_payment,"My latest payment was declined, I was told everything was back to working order. What happened?",test
+test-01813,test.csv,1813,declined_card_payment,I know I have enough funds in my account but my card payment hasn't worked for some reason. What do I do?,test
+test-01814,test.csv,1814,declined_card_payment,Why doesn't the card payment work,test
+test-01815,test.csv,1815,declined_card_payment,I'm really stuck. I don't know why but my card payment has not gone through.,test
+test-01816,test.csv,1816,declined_card_payment,"I have a card payment that was declined, but why?",test
+test-01817,test.csv,1817,declined_card_payment,Do you know why my card payment did not work?,test
+test-01818,test.csv,1818,declined_card_payment,Something is wrong with my payment account since it has been declined,test
+test-01819,test.csv,1819,declined_card_payment,Why are you declining my payment? Everything was fine.,test
+test-01820,test.csv,1820,declined_card_payment,I don't know why my payment didn't work.,test
+test-01821,test.csv,1821,declined_card_payment,My card payment did not work.,test
+test-01822,test.csv,1822,declined_card_payment,Why is my debit card being declined when I have money?,test
+test-01823,test.csv,1823,declined_card_payment,My card was not accepted.,test
+test-01824,test.csv,1824,declined_card_payment,I have no idea why my card payment did not work.,test
+test-01825,test.csv,1825,declined_card_payment,"My card payment didn't work, can you help?",test
+test-01826,test.csv,1826,declined_card_payment,"My card was rejected at the store for some reason, can you look into this for me?",test
+test-01827,test.csv,1827,declined_card_payment,Please explain why my card was declined?,test
+test-01828,test.csv,1828,declined_card_payment,"Hello, I am facing the issue with my new card as payments are declining again and again. Please help me in this issue.",test
+test-01829,test.csv,1829,declined_card_payment,Do you know why my card payment is declined?,test
+test-01830,test.csv,1830,declined_card_payment,Why was my Payment declined,test
+test-01831,test.csv,1831,declined_card_payment,They declined my card payment.,test
+test-01832,test.csv,1832,declined_card_payment,Why has my card payment been declined?,test
+test-01833,test.csv,1833,declined_card_payment,"I finally got my new card and was very excited to use it today. However, my payment kept declining. What is happening?",test
+test-01834,test.csv,1834,declined_card_payment,My card payment did not complete.,test
+test-01835,test.csv,1835,declined_card_payment,My card didn't work in one of the shops.,test
+test-01836,test.csv,1836,declined_card_payment,Card payment declined?,test
+test-01837,test.csv,1837,declined_card_payment,"I tried using my card and it kept getting declined, Why?",test
+test-01838,test.csv,1838,declined_card_payment,How do you fix  my card payment?,test
+test-01839,test.csv,1839,declined_card_payment,Why do you keep declining my payment? I tried several times already with this card and it's just not working,test
+test-02120,test.csv,2120,change_pin,What kind of cash machines would allow me to change my PIN?,test
+test-02121,test.csv,2121,change_pin,Where do I change my PIN?,test
+test-02122,test.csv,2122,change_pin,Is the bank the only place I can change my PIN>,test
+test-02123,test.csv,2123,change_pin,"If I am overseas, how do I change my pin?",test
+test-02124,test.csv,2124,change_pin,Can i change my PIN at the ATM?,test
+test-02125,test.csv,2125,change_pin,How might  I change my PIN?,test
+test-02126,test.csv,2126,change_pin,I would like to change my PIN but I am not currently in the country.,test
+test-02127,test.csv,2127,change_pin,I would like to change my card PIN.,test
+test-02128,test.csv,2128,change_pin,I want to set a new PIN,test
+test-02129,test.csv,2129,change_pin,"I desperately need to change my PIN, but I'm overseas on vacation right now. How can I do this?",test
+test-02130,test.csv,2130,change_pin,I need a new Pin how do I go about that?,test
+test-02131,test.csv,2131,change_pin,Is there a location near me that i can change my PIN?,test
+test-02132,test.csv,2132,change_pin,In what ATM can I change my pin?,test
+test-02133,test.csv,2133,change_pin,I'd like to make a new PIN selection.,test
+test-02134,test.csv,2134,change_pin,How do I set a new pin?,test
+test-02135,test.csv,2135,change_pin,How do I update my PIN to a new number?,test
+test-02136,test.csv,2136,change_pin,How can I change my Tholepin ?,test
+test-02137,test.csv,2137,change_pin,My new pin needs to be set.,test
+test-02138,test.csv,2138,change_pin,I want to choose a different PIN.,test
+test-02139,test.csv,2139,change_pin,I would like to change my pin.,test
+test-02140,test.csv,2140,change_pin,Am I able to change my PIN at any cash machines?,test
+test-02141,test.csv,2141,change_pin,I am travelling for two more weeks but really need to change my PIN asap. What do I do?,test
+test-02142,test.csv,2142,change_pin,I need to change my PIN. Can I do that at a cash machine?,test
+test-02143,test.csv,2143,change_pin,Do cash machines let me change my pin?,test
+test-02144,test.csv,2144,change_pin,How do I change my PIN?,test
+test-02145,test.csv,2145,change_pin,I need to change my PIN.,test
+test-02146,test.csv,2146,change_pin,May I receive a different card pin,test
+test-02147,test.csv,2147,change_pin,What do I need to do to change my PIN?,test
+test-02148,test.csv,2148,change_pin,Help me set up a new PIN?,test
+test-02149,test.csv,2149,change_pin,Which cash machines will allow me to change my PIN?,test
+test-02150,test.csv,2150,change_pin,"I am in Austria right now. I need to change my PIN ASAP, so can I still do this from here?",test
+test-02151,test.csv,2151,change_pin,Where can I find instructions to change my PIN?,test
+test-02152,test.csv,2152,change_pin,I need to change my pin but I am on the road.,test
+test-02153,test.csv,2153,change_pin,How do I update the PIN on my account?,test
+test-02154,test.csv,2154,change_pin,I need a new PIN.,test
+test-02155,test.csv,2155,change_pin,Show me how to change my pin?,test
+test-02156,test.csv,2156,change_pin,Please tell me which cash machines will allow me to change my pin.,test
+test-02157,test.csv,2157,change_pin,What steps do I need to take to change my card PIN?,test
+test-02158,test.csv,2158,change_pin,How to change the PIN on my card?,test
+test-02159,test.csv,2159,change_pin,How can I change the PIN?  Do I have to go to a real bank?,test
+test-02840,test.csv,2840,activate_my_card,Could you please activate my card,test
+test-02841,test.csv,2841,activate_my_card,I need to activate my card can you do that now?,test
+test-02842,test.csv,2842,activate_my_card,What do I need to do to activate my new card?,test
+test-02843,test.csv,2843,activate_my_card,Tell me how to go about activating my new card?,test
+test-02844,test.csv,2844,activate_my_card,How can I activate my card so I can start using it?,test
+test-02845,test.csv,2845,activate_my_card,How long will it take to activate my new card?,test
+test-02846,test.csv,2846,activate_my_card,What's the right way to activate my card?,test
+test-02847,test.csv,2847,activate_my_card,"I received my new card, how is it activated?",test
+test-02848,test.csv,2848,activate_my_card,Is there a way my new card can be renewed?,test
+test-02849,test.csv,2849,activate_my_card,How do I activate a card I received?,test
+test-02850,test.csv,2850,activate_my_card,Why can't I activate my card?,test
+test-02851,test.csv,2851,activate_my_card,What is the process of card activation?,test
+test-02852,test.csv,2852,activate_my_card,WHAT CAN I DO AFTER THE CARD MISSING,test
+test-02853,test.csv,2853,activate_my_card,I got my new card where do I go to activate it?,test
+test-02854,test.csv,2854,activate_my_card,Would like to use my card and need to activate it first.  Can you help me do this?,test
+test-02855,test.csv,2855,activate_my_card,I need help activating my new card.,test
+test-02856,test.csv,2856,activate_my_card,how to activate card?,test
+test-02857,test.csv,2857,activate_my_card,"Please, activate my card",test
+test-02858,test.csv,2858,activate_my_card,I tried activating my bill of fare and it didn't workplace,test
+test-02859,test.csv,2859,activate_my_card,"I just got my card and want to use it, how do I activate my card?",test
+test-02860,test.csv,2860,activate_my_card,I have a new card and I want to activate it,test
+test-02861,test.csv,2861,activate_my_card,Assist me please with card activation.,test
+test-02862,test.csv,2862,activate_my_card,I need help with activating my card,test
+test-02863,test.csv,2863,activate_my_card,How can I start using my card?,test
+test-02864,test.csv,2864,activate_my_card,Activating my card,test
+test-02865,test.csv,2865,activate_my_card,When will my card be activated?,test
+test-02866,test.csv,2866,activate_my_card,How can I activate my card>,test
+test-02867,test.csv,2867,activate_my_card,What are the steps in order to activate my new card?,test
+test-02868,test.csv,2868,activate_my_card,How do I go about activating my new card?,test
+test-02869,test.csv,2869,activate_my_card,What is the activation process on my new card?,test
+test-02870,test.csv,2870,activate_my_card,I would like to get help from someone with activating my card.,test
+test-02871,test.csv,2871,activate_my_card,What is the process for activating my card?,test
+test-02872,test.csv,2872,activate_my_card,How do I use my new card?,test
+test-02873,test.csv,2873,activate_my_card,I got my new card but I am not sure if it need s activated and how?,test
+test-02874,test.csv,2874,activate_my_card,What are the steps to activating a new card?,test
+test-02875,test.csv,2875,activate_my_card,"I would like to activate my card to use now, can you help me?",test
+test-02876,test.csv,2876,activate_my_card,How do I activate a new card?,test
+test-02877,test.csv,2877,activate_my_card,I just got this card & I don't know how to activate it.,test
+test-02878,test.csv,2878,activate_my_card,I got my new card. How do I activate it?,test
+test-02879,test.csv,2879,activate_my_card,What do I need to do to activate my card?,test
+test-02920,test.csv,2920,card_about_to_expire,Am I able to order a new card and have it sent to me in China?,test
+test-02921,test.csv,2921,card_about_to_expire,Will you be able to send the new card to China?,test
+test-02922,test.csv,2922,card_about_to_expire,When my card expires what happens to my account?,test
+test-02923,test.csv,2923,card_about_to_expire,What do I do when my card expires?,test
+test-02924,test.csv,2924,card_about_to_expire,The expiration date on my card is coming up,test
+test-02925,test.csv,2925,card_about_to_expire,"My card's expiring, what happens now?",test
+test-02926,test.csv,2926,card_about_to_expire,My card is about to expire. What do I need to do?,test
+test-02927,test.csv,2927,card_about_to_expire,how long and how much does it cost for new card,test
+test-02928,test.csv,2928,card_about_to_expire,What do I do if my card is expiring soon?,test
+test-02929,test.csv,2929,card_about_to_expire,How much does it cost to get a new card?  Mine is almost expired.  How fast does it come?,test
+test-02930,test.csv,2930,card_about_to_expire,"Since my card is about to expire, what do I do to get a new one?",test
+test-02931,test.csv,2931,card_about_to_expire,My card is about to expire and I need to know how much it costs and how long it takes to get a new one.,test
+test-02932,test.csv,2932,card_about_to_expire,When my card expires do you send a new card?,test
+test-02933,test.csv,2933,card_about_to_expire,What is the next step if my card is about to expire.,test
+test-02934,test.csv,2934,card_about_to_expire,"Once my card expires, what should I do?",test
+test-02935,test.csv,2935,card_about_to_expire,"I need a new card, my current card is nearly expired.",test
+test-02936,test.csv,2936,card_about_to_expire,"It appears my card expires next month, can I order a new one?",test
+test-02937,test.csv,2937,card_about_to_expire,My card is about to expire. How much does it cost to order a new one and how fast will I get it?,test
+test-02938,test.csv,2938,card_about_to_expire,What do I do when my card is about to expire?,test
+test-02939,test.csv,2939,card_about_to_expire,"I will need to get a new card soon, how do I order?",test
+test-02940,test.csv,2940,card_about_to_expire,going to need a new card what are the fees and time it takes,test
+test-02941,test.csv,2941,card_about_to_expire,Will I need to order a new card since mine expires next month?,test
+test-02942,test.csv,2942,card_about_to_expire,"When my card expires, will I get a new one mailed to me?",test
+test-02943,test.csv,2943,card_about_to_expire,Do you have to order a new card before your current card expires?,test
+test-02944,test.csv,2944,card_about_to_expire,"Since my card is about to expire, I need a new one.",test
+test-02945,test.csv,2945,card_about_to_expire,My card is very close to expiring. When can I order a new one and how do I do so?,test
+test-02946,test.csv,2946,card_about_to_expire,"I need to order a  new card, mine is about to expire and I need to know how much it will cost and how long until I receive it.",test
+test-02947,test.csv,2947,card_about_to_expire,How do I order a new card before It expires?,test
+test-02948,test.csv,2948,card_about_to_expire,Can I receive a new card while I am in China?,test
+test-02949,test.csv,2949,card_about_to_expire,"Next month my card will expire, do I need to order a new one?",test
+test-02950,test.csv,2950,card_about_to_expire,The expiration date of my card is approaching .,test
+test-02951,test.csv,2951,card_about_to_expire,"How can I get a new card ASAP to replace an old, soon to expire one?",test
+test-02952,test.csv,2952,card_about_to_expire,I need a new card since my old one is about to expire.,test
+test-02953,test.csv,2953,card_about_to_expire,My card is about to expire.,test
+test-02954,test.csv,2954,card_about_to_expire,"My card is expiring shortly.  How much will it cost for a replacement, and how soon can I get it?",test
+test-02955,test.csv,2955,card_about_to_expire,What would the price be for an expired card replacement and how long will it take me to get it?,test
+test-02956,test.csv,2956,card_about_to_expire,"in china, need new card",test
+test-02957,test.csv,2957,card_about_to_expire,"If my card is about to expire, do I need to order a new one?",test
+test-02958,test.csv,2958,card_about_to_expire,My card is about to expire. How do I get a new one?,test
+test-02959,test.csv,2959,card_about_to_expire,I need to know the cost and when I will receive a new card to replace an old one.,test

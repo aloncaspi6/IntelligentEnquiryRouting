@@ -1,0 +1,11 @@
+run_id,model_id,rank,source_id,recorded_category,predicted_category,confidence,p_recorded_category,review_status,text
+test-06de1b2430ad,route_minilm_lr_C10_T0.7652,1,test-01103,card_payment_not_recognised,compromised_card,0.9896637729474594,0.007402626345619939,automatic_route,What should I do to get transactions off of my account if I didn't make them?  My card must have been compromised and I need to freeze it asap!
+test-06de1b2430ad,route_minilm_lr_C10_T0.7652,2,test-00555,pin_blocked,card_not_working,0.9360952649673363,0.002888282528295033,automatic_route,"My card's frozen, what can I do?"
+test-06de1b2430ad,route_minilm_lr_C10_T0.7652,3,test-00011,card_arrival,card_delivery_estimate,0.9101562539602738,0.08733307477925684,automatic_route,How long does a card delivery take?
+test-06de1b2430ad,route_minilm_lr_C10_T0.7652,4,test-00005,card_arrival,card_delivery_estimate,0.8689132588338193,0.12729896180161074,automatic_route,When will I get my card?
+test-06de1b2430ad,route_minilm_lr_C10_T0.7652,5,test-00551,pin_blocked,change_pin,0.8675496113440645,0.10574385159704823,automatic_route,Can I reactivate my PIN?
+test-06de1b2430ad,route_minilm_lr_C10_T0.7652,6,test-00281,card_delivery_estimate,card_arrival,0.8468541521866979,0.007326761202772523,automatic_route,my card was not in the mail again can you advise?
+test-06de1b2430ad,route_minilm_lr_C10_T0.7652,7,test-00312,card_delivery_estimate,card_arrival,0.8057481609981297,0.18877466499623743,automatic_route,I am waiting for my card to arrive.
+test-06de1b2430ad,route_minilm_lr_C10_T0.7652,8,test-00522,pin_blocked,change_pin,0.7856309077913567,0.19606860541569934,automatic_route,Will you reinstate my PIN?
+test-06de1b2430ad,route_minilm_lr_C10_T0.7652,9,test-01096,card_payment_not_recognised,compromised_card,0.7789463633135929,0.19511739838263673,automatic_route,Can you freeze my account?  I just saw there are transactions on my account that I don't recognize.  How can I fix this?
+test-06de1b2430ad,route_minilm_lr_C10_T0.7652,10,test-00311,card_delivery_estimate,card_arrival,0.7245243313285497,0.2600542465392898,automatic_route,When can I expect to receive my new card?

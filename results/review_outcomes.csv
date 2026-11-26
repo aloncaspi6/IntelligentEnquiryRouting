@@ -1,0 +1,5 @@
+subset,run_id,model_id,rule_type,threshold,n,n_auto_routed,n_review_required,n_correct_auto,n_wrong_auto,coverage,error_auto,accuracy_auto,n_classifier_mistakes,n_mistakes_caught_by_review,n_correct_sent_to_review,error_auto_le_max_error,role
+fit,dev-a4ac9cfe8fe4,route_minilm_lr_C10_T0.7652,threshold,0.7,1071,1028,43,1026,2,0.9598506069094305,0.0019455252918287938,0.9980544747081712,14,12,31,True,frozen rule applied (reporting only)
+selection,dev-a4ac9cfe8fe4,route_minilm_lr_C10_T0.7652,threshold,0.7,230,211,19,204,7,0.9173913043478261,0.03317535545023697,0.966824644549763,16,9,10,True,frozen rule applied (reporting only)
+calibration,dev-a4ac9cfe8fe4,route_minilm_lr_C10_T0.7652,threshold,0.7,229,211,18,203,8,0.9213973799126638,0.037914691943127965,0.9620853080568721,17,9,9,True,rule selected here (in-sample)
+test,test-06de1b2430ad,route_minilm_lr_C10_T0.7652,threshold,0.7,480,439,41,427,12,0.9145833333333333,0.02733485193621868,0.9726651480637813,27,15,26,True,independent held-out evaluation

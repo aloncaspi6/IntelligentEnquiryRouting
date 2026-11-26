@@ -31,6 +31,7 @@ from sklearn.metrics import f1_score, precision_recall_fscore_support
 import data as D
 import models as M
 import train_evaluate as T
+from conftest import nonfrozen_config_text
 
 ROOT = D.REPO_ROOT
 PROCESSED = ROOT / "data" / "processed"
@@ -468,14 +469,32 @@ def saved():
     if not (PROCESSED_PRESENT and STAGE2_PRESENT and STAGE3_PRESENT):
         pytest.skip("needs Stage 3 outputs")
     cfg = D.load_config(CONFIG)
+    # After G-FREEZE the three result files also hold official test rows (appended after the
+    # frozen development bytes). The Stage 3 checks below apply, unchanged, to the
+    # development rows; test rows are checked in test_gfreeze.py.
+    dev = lambda df: df[df["subset"].isin(SUBSET_N)].reset_index(drop=True)  # noqa: E731
     return {
         "cfg": cfg, "cal_det": cfg["determined"]["calibration"],
         "route": json.loads((MODELS / T.ROUTE_FILE).read_text(encoding="utf-8")),
         "registry": T.load_registry(MODELS),
-        "metrics": pd.read_csv(RESULTS / T.METRICS_FILE),
-        "predictions": pd.read_csv(RESULTS / T.PREDICTIONS_FILE),
-        "calibration": pd.read_csv(RESULTS / T.CALIBRATION_FILE),
+        "metrics": dev(pd.read_csv(RESULTS / T.METRICS_FILE)),
+        "predictions": dev(pd.read_csv(RESULTS / T.PREDICTIONS_FILE)),
+        "calibration": dev(pd.read_csv(RESULTS / T.CALIBRATION_FILE)),
     }
+
+
+@needs_stage3
+def test_development_rows_precede_any_test_rows_unchanged() -> None:
+    """The development rows are the exact frozen byte prefix of each result file; any
+    later rows are official test rows only (appended at G-FREEZE)."""
+    for name in T.STAGE3_OUTPUT_FILES:
+        df = pd.read_csv(RESULTS / name)
+        is_dev = df["subset"].isin(SUBSET_N).to_numpy()
+        n_dev = int(is_dev.sum())
+        assert is_dev[:n_dev].all() and not is_dev[n_dev:].any(), name  # development block first, contiguous
+        assert set(df["subset"][n_dev:]) <= {"test"}, name
+        if n_dev < len(df):
+            assert T.FREEZE_KEY in D.load_config(CONFIG)["determined"], name  # test rows only after G-FREEZE
 
 
 def test_stage1_and_stage2_artifacts_unchanged() -> None:
@@ -656,13 +675,17 @@ def test_config_inputs_and_stage2_view_unchanged_by_stage3(saved) -> None:
     cfg = saved["cfg"]
     assert hashlib.sha256(json.dumps(cfg["inputs"], sort_keys=True).encode()).hexdigest() == \
         "b9856a9a9fec45d3271860926e26cea420ae919e8a439dda8b6953f6264154a3"
-    assert T.FREEZE_KEY not in cfg["determined"]  # G-FREEZE not started (adapt at G-FREEZE, like the deferred fixtures)
-    # Stage-independent (Stage 4 review): Stage 2/3 keys present; the only other key allowed
-    # before G-FREEZE is the later-stage 'clustering' decision.
+    # G-FREEZE adaptation (4): 'freeze' absent before G-FREEZE; once present it must verify.
     keys = set(cfg["determined"])
-    assert {"_note", "classification", "calibration"} <= keys <= {"_note", "classification", "calibration", "clustering"}
+    assert {"_note", "classification", "calibration"} <= keys <= {"_note", "classification", "calibration", "clustering", T.FREEZE_KEY}
+    # The Stage 3 record itself is frozen and historical: it was written before any test evaluation.
     assert cfg["determined"]["calibration"]["evaluation"]["official_test"].startswith("not evaluated")
-    assert not (PROCESSED / "test.csv").exists()  # official test not prepared
+    if T.FREEZE_KEY in cfg["determined"]:
+        T.verify_freeze(CONFIG)  # frozen payload, manifest, files and development prefixes unchanged
+        manifest = json.loads((PROCESSED / "test_manifest.json").read_text(encoding="utf-8"))
+        assert manifest["freeze_manifest_sha256"] == cfg["determined"][T.FREEZE_KEY]["manifest_sha256"]
+    else:
+        assert not (PROCESSED / "test.csv").exists()  # official test not prepared before G-FREEZE
 
 
 # ===================================================================== isolated reruns (leakage + reproducibility)
@@ -674,6 +697,7 @@ def _isolated_root(base: Path) -> Path:
     for rel in ("data/intents.json", "data/processed/fit.csv", "data/processed/selection.csv",
                 "data/processed/calibration.csv", "data/processed/split_manifest.json", "config.json"):
         (root / rel).write_bytes((ROOT / rel).read_bytes())
+    (root / "config.json").write_text(nonfrozen_config_text(CONFIG), encoding="utf-8")  # G-FREEZE adaptation (5)
     for name in (*T.ARTIFACT_FILES.values(), T.REGISTRY_FILE):
         (root / "models" / name).write_bytes((MODELS / name).read_bytes())
     return root
@@ -745,10 +769,15 @@ def test_stage3_rerun_reproduces_saved_outputs(stage3_rerun, saved) -> None:
     same_env = saved["route"]["library_versions"] == T.library_versions() and \
         saved["registry"]["platform"] == f"{platform.system()} {platform.machine()}"
     if same_env:  # reference platform: byte-identical outputs and config
-        for name in T.STAGE3_OUTPUT_FILES:
-            assert (root / "results" / name).read_bytes() == (RESULTS / name).read_bytes(), name
+        for name in T.STAGE3_OUTPUT_FILES:  # equals the frozen development block (test rows follow it after G-FREEZE)
+            fresh_bytes, saved_bytes = (root / "results" / name).read_bytes(), (RESULTS / name).read_bytes()
+            assert saved_bytes[: len(fresh_bytes)] == fresh_bytes, name
+            if len(saved_bytes) > len(fresh_bytes):  # anything after the development block is official test rows
+                cols = fresh_bytes.split(b"\n", 1)[0].decode("utf-8").split(",")
+                tail = pd.read_csv(io.BytesIO(saved_bytes[len(fresh_bytes):]), header=None, names=cols)
+                assert set(tail["subset"]) == {"test"}, name
         assert (root / "models" / T.ROUTE_FILE).read_bytes() == (MODELS / T.ROUTE_FILE).read_bytes()
-        assert (root / "config.json").read_bytes() == CONFIG.read_bytes()
+        assert (root / "config.json").read_text(encoding="utf-8") == nonfrozen_config_text(CONFIG)
     for name in (*T.ARTIFACT_FILES.values(), T.REGISTRY_FILE):  # Stage 2 inputs untouched by the run
         assert (root / "models" / name).read_bytes() == (MODELS / name).read_bytes()
 

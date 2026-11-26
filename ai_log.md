@@ -14,11 +14,11 @@ Required by the project specification (PDF p.23, SPEC.md SW-08..SW-10).
 | Category | Required | Logged | Entries |
 |---|---|---|---|
 | Design | 2 | 2 | #1, #2 |
-| Implementation | 2 | 5 | #3, #5, #7, #10, #12 |
-| Checking / debugging | 2 | 7 | #4, #6, #8, #9, #11, #13, #14 |
+| Implementation | 2 | 6 | #3, #5, #7, #10, #12, #15 |
+| Checking / debugging | 2 | 8 | #4, #6, #8, #9, #11, #13, #14, #16 |
 | Corrected or rejected suggestion | ≥ 2 | 3 | #2 (student corrections to the AI-written spec), #6 (student corrections to AI-written tests), #9 (student corrections to the AI's Stage 2 test and missing overwrite safeguard) |
 
-_Tracker verified against the entries on 2026-11-26. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10, #11, #12, #13 and #14 are **not** counted. Only #2, #6 and #9, all student corrections of AI output, are counted._
+_Tracker verified against the entries on 2026-11-26. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10, #11, #12, #13, #14, #15 and #16 are **not** counted. Only #2, #6 and #9, all student corrections of AI output, are counted._
 
 ## Roles and review record
 
@@ -41,6 +41,8 @@ _Tracker verified against the entries on 2026-11-26. Process or tooling preferen
 | Stage 3 approved in principle (2026-11-26) | Student: "Stage 3 results reviewed and approved in principle. I approve all five design decisions … The Stage 2 serialization fix is also approved in principle. Before closing Stage 3, perform a final focused audit". Audit results: PROJECT_STATUS.md "Stage 3 final audit". Not yet committed. |
 | Stage 3 approved and committed; Stage 4 started (2026-11-26) | Student: "Stage 3 has been independently reviewed, approved, committed and pushed to GitHub. Stage 4 is now explicitly approved." Commit `493c912`. The same prompt proposed the AMB-10 settings (K-means `n_init=10`, `max_iter=300`; mixture `n_init=5`, `max_iter=300`, `reg_covar=1e-6`). **Stage 4 itself is not yet reviewed or approved.** |
 | Stage 4 approved in principle (2026-11-26) | Student: "Stage 4 results reviewed and approved in principle. I approve: DEC-36 clustering settings. Full-SVD PCA. DEC-37: K-means, k=12, seed=0 as the default. Single-threaded clustering for reproducibility. The threadpoolctl dependency pin. Generalizing the existing Stage 3 config check, provided its original guarantees remain intact. Before closing Stage 4, perform a focused final audit". Audit: PROJECT_STATUS.md "Stage 4 final audit". Not yet committed. |
+| Stage 4 approved and committed; G-FREEZE started (2026-11-26) | Student: "The student explicitly approves starting G-FREEZE. Stage 4 has been reviewed, approved, committed and pushed." Commit `9845393`. The same instruction approved updating the stale "pending independent review" clustering wording as a documentation-only change. **G-FREEZE itself is not yet reviewed or approved.** |
+| G-FREEZE approved in principle (2026-11-26) | Student: "G-FREEZE results are approved in principle. I approve DEC-38, the new result files, and including message text in test_mistakes.csv." They asked for the rehearsal chronology, confirmation of test access only after a verified freeze, manifest integrity, the historical Stage 3 note kept unchanged, and a Stage 6 restriction on test-derived data (DEC-39). Not yet committed. |
 
 ---
 
@@ -461,3 +463,74 @@ Also: while preparing the mutation check, the AI ran an unnecessary `git stash p
 
 ### Files
 `train_evaluate.py` (guard order in `run_stage4`), `checks/test_clustering.py`, documentation.
+
+---
+
+## Interaction #15 — Implementation: G-FREEZE (freeze record, frozen official test evaluation, bootstrap, mistakes)
+
+- **Date:** 2026-11-26
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Implementation
+- **Corrected / rejected suggestion:** No. The student approved the results in principle (2026-11-26).
+
+### Prompt (excerpt)
+> G-FREEZE — Frozen Official Test Evaluation. The student explicitly approves starting G-FREEZE. … The freeze record must exist and be verified before any official test content is accessed. … Avoid circular self-referencing hashes … Preserve all existing development rows and their values exactly. … Never select a new threshold using the official test results. … Adapt all seven [tests] … Do not delete these tests, reduce their original guarantees or weaken production freeze protections merely to make them pass. … Report unfavourable results as clearly as favourable results.
+
+### What the AI did (response excerpt)
+- Extracted the Stage 3 row builders into shared functions (`score_rows`, `calibration_rows`, `metrics_frame`, …), so the test rows use exactly the development schema. The Stage 3 isolated rerun stayed byte-identical.
+- `run_freeze`, `verify_freeze`: the payload hash covers `inputs` + `determined` without `freeze`, so it cannot reference itself; a separate manifest lists 45 file hashes and the development byte prefixes of the three result files. The approved wording update is applied once, before hashing, and refuses any other change.
+- `run_test_evaluation` (write once, then verify byte-for-byte), `_duplicate_audit` (report-only), `verify_frozen_reproducibility` (DEC-24), CLI `--stage freeze|test|verify`. `all` only verifies after the freeze.
+- Rehearsed the freeze on a temporary copy (no test access), froze canonically, ran a trial test evaluation on a frozen copy, then the canonical one.
+  > "[test] written: n=480 run_id=test-06de1b2430ad; … tfidf acc=0.9375 macroF1=0.9373 logloss=0.3879; encoder acc=0.9437 macroF1=0.9437 logloss=0.2290; route acc=0.9437 macroF1=0.9437 logloss=0.1878"
+- Adapted the seven documented tests with explicitly non-frozen temporary configs (`checks/conftest.py::nonfrozen_config_text`); added `checks/test_gfreeze.py` (21 checks, including SW-02 with permuted test labels).
+
+### Decision
+Student decisions given in the prompt: G-FREEZE approval, the wording update, and the frozen values to verify. AI choices for review: the freeze/manifest design and prefix tracking (DEC-38), the new result files (`review_outcomes.csv`, `bootstrap_resamples.csv`, `test_duplicate_audit.csv`), and Route mistakes with text in `test_mistakes.csv`. No decision, model or threshold was changed after the test results were seen.
+
+### Executed verification (actual output)
+- Before: HEAD `9845393` = `origin/main`, clean; 179 passed; 49 hashes recorded; no `freeze`, no test artifacts.
+- `git diff --numstat`: 0 removed lines in the three result files; HEAD bytes are an exact prefix; +628 / +1,920 / +26 rows.
+- Independent recomputation with scikit-learn and separate code: max difference 2.2e-16; bootstrap interval identical. `--stage verify` and the default command reproduce everything.
+- `pytest checks -q` → 201 passed; `pip check` clean; `git diff --check` clean.
+
+### Files
+`train_evaluate.py`, `checks/conftest.py`, `checks/test_models.py`, `checks/test_calibration.py`, `checks/test_clustering.py`, `checks/test_gfreeze.py`, `config.json` (`determined`), `models/freeze_manifest.json`, `models/clustering/clustering_registry.json` (wording), `data/processed/test.csv`, `test_manifest.json`, test rows in the three Stage 3 CSVs, the five new `results/` files, `docs/gfreeze_test_notes.md`. Not committed.
+
+### Follow-up: clarifications requested with the approval (2026-11-26)
+> "Before committing, clarify the exact chronology of the rehearsal that reported 2,960 raw test rows. Confirm that any access to real official test messages occurred only after a valid, verified freeze … Also confirm that the freeze manifest itself is integrity-checked … Ensure the Stage 6 agent will not be allowed to access official test messages or test-derived artifacts."
+
+The AI checked the session record and the code:
+- the freeze rehearsals ran on copies without the raw test file
+- the 2,960 came from the trial evaluation on a copy made after the verified canonical freeze, and `run_test_evaluation` verifies the freeze before its first raw-file access
+- the value was a reporting field only
+- `verify_freeze` checks the manifest hash before reading the manifest
+- the only pre-freeze opening of the raw test file was the permitted Stage 1A structure check in the suite
+
+Added `TEST_DERIVED_FILES` / `TEST_ROWS_IN_SHARED_FILES` and a completeness check (DEC-39). No frozen decision, model or result changed. Suite → 202 passed.
+
+---
+
+## Interaction #16 — Checking/debugging: defects found while implementing G-FREEZE
+
+- **Date:** 2026-11-26
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Checking / debugging
+- **Corrected / rejected suggestion:** No. The AI's own checks found these issues, so they are **not** counted as student corrections.
+
+### Prompt (excerpt)
+Same G-FREEZE prompt as #15: "If any genuine correctness defect is found, document it explicitly."
+
+### What happened and the fix
+| Finding (actual) | Cause | Fix |
+|---|---|---|
+| Freeze rehearsal on a temporary copy: `FreezeError: … config.json frozen payload (inputs + determined without 'freeze') changed` | `_note` was regenerated (to list G-FREEZE) after the payload had been hashed | The final `determined` (with the new `_note`) is hashed; only `freeze` is excluded. Rehearsal then verified; the canonical freeze matched it |
+| Trial test evaluation on a frozen copy: `"n_raw_rows": 2960` | Computed from the largest kept `source_row` instead of the raw row count | Taken from `verify_test_structure` (3,080). Fixed before the canonical run; the trial copy was discarded |
+| Suite after the freeze: `15 failed, 155 passed, 9 errors`, including `test_predictions_file_structure_and_validity`, `test_metrics_file_structure_and_recomputation`, `test_calibration_file_bins_thresholds_and_saved_rule` | **The Stage 4 audit's "complete" seven-item list was incomplete:** these three tests assumed development-only result files. Three more failures followed from authorised changes (frozen Stage 3 hash constants of the now-extended files, the old wording, the freeze guard preceding the rerun guard) | The fixture selects development rows (assertions unchanged); a new check verifies that the development block is unchanged and precedes the test rows; the other three were adapted as described in PROJECT_STATUS |
+| Two of my new assertions were wrong: the tail parser read `subset` by column position (wrong for `calibration.csv`), and a tamper test replaced a string (`0.9258`) that does not occur in the file, so it "DID NOT RAISE" | Test-code errors | Parse by header names; tamper a located development-row byte |
+
+### Executed verification (actual output)
+- Mutation checks: file-hash verification disabled → "2 failed"; mismatch silently overwriting → "1 failed"; both restored (`cmp`).
+- Full suite → 201 passed.
+
+### Files
+`train_evaluate.py`, `checks/test_calibration.py`, `checks/test_clustering.py`, `checks/test_gfreeze.py`.
