@@ -14,11 +14,11 @@ Required by the project specification (PDF p.23, SPEC.md SW-08..SW-10).
 | Category | Required | Logged | Entries |
 |---|---|---|---|
 | Design | 2 | 2 | #1, #2 |
-| Implementation | 2 | 4 | #3, #5, #7, #10 |
-| Checking / debugging | 2 | 5 | #4, #6, #8, #9, #11 |
+| Implementation | 2 | 5 | #3, #5, #7, #10, #12 |
+| Checking / debugging | 2 | 7 | #4, #6, #8, #9, #11, #13, #14 |
 | Corrected or rejected suggestion | ≥ 2 | 3 | #2 (student corrections to the AI-written spec), #6 (student corrections to AI-written tests), #9 (student corrections to the AI's Stage 2 test and missing overwrite safeguard) |
 
-_Tracker verified against the entries on 2026-11-26. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10 and #11 are **not** counted. Only #2, #6 and #9, all student corrections of AI output, are counted._
+_Tracker verified against the entries on 2026-11-26. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10, #11, #12, #13 and #14 are **not** counted. Only #2, #6 and #9, all student corrections of AI output, are counted._
 
 ## Roles and review record
 
@@ -39,6 +39,8 @@ _Tracker verified against the entries on 2026-11-26. Process or tooling preferen
 | Pre-Stage-3 cleanup approved | Student: "Stage 2 and the pre-Stage-3 cleanup have been independently reviewed by ChatGPT through GitHub, approved, committed and pushed." Commit `76e0547` |
 | Stage 3 started (2026-11-26) | Student: "Proceed with **Stage 3 — Calibration and Evaluation (development subsets)** … Stage 3 is explicitly approved." The same prompt fixed DEC-10's bounds (T ∈ [0.05, 20]) and DEC-11's inclusive comparisons, and asked to finalize DEC-09..DEC-12 and use `row_type` (DEC-12). |
 | Stage 3 approved in principle (2026-11-26) | Student: "Stage 3 results reviewed and approved in principle. I approve all five design decisions … The Stage 2 serialization fix is also approved in principle. Before closing Stage 3, perform a final focused audit". Audit results: PROJECT_STATUS.md "Stage 3 final audit". Not yet committed. |
+| Stage 3 approved and committed; Stage 4 started (2026-11-26) | Student: "Stage 3 has been independently reviewed, approved, committed and pushed to GitHub. Stage 4 is now explicitly approved." Commit `493c912`. The same prompt proposed the AMB-10 settings (K-means `n_init=10`, `max_iter=300`; mixture `n_init=5`, `max_iter=300`, `reg_covar=1e-6`). **Stage 4 itself is not yet reviewed or approved.** |
+| Stage 4 approved in principle (2026-11-26) | Student: "Stage 4 results reviewed and approved in principle. I approve: DEC-36 clustering settings. Full-SVD PCA. DEC-37: K-means, k=12, seed=0 as the default. Single-threaded clustering for reproducibility. The threadpoolctl dependency pin. Generalizing the existing Stage 3 config check, provided its original guarantees remain intact. Before closing Stage 4, perform a focused final audit". Audit: PROJECT_STATUS.md "Stage 4 final audit". Not yet committed. |
 
 ---
 
@@ -375,3 +377,87 @@ Same Stage 3 prompt as #10: "Run the full test suite, not only the new tests …
 
 ### Files
 `models.py` (`_interned_state`, `_canonical_copy`, both `__getstate__`), `checks/test_models.py`, `checks/test_calibration.py`.
+
+---
+
+## Interaction #12 — Implementation: Stage 4 PCA, clustering, group quality and default
+
+- **Date:** 2026-11-26
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Implementation
+- **Corrected / rejected suggestion:** No. The student approved the results and all design decisions in principle (2026-11-26).
+
+### Prompt (excerpt)
+> Proceed with Stage 4 — Clustering … Stage 4 is now explicitly approved. … Use only the 1,071 messages from the fit subset. … Fit one shared PCA transformation reducing 384 dimensions to exactly 20. … Recorded category labels must never be passed to PCA or clustering fitting functions. … Proposed fixed settings: K-means: n_init=10, max_iter=300. GMM: n_init=5, max_iter=300, reg_covar=1e-6. … Shuffle recorded category labels across the fit messages exactly 100 times. Use random seed 42. … Do not select the default solely because it has the highest mutual information. Inspect actual groups before making the decision. … Do not proceed to G-FREEZE under any circumstances without separate approval.
+
+### What the AI did (response excerpt)
+- Probed the proposed settings on synthetic data with scikit-learn 1.9.1: no warnings. Two findings: (1) the effective defaults not stated in the prompt (K-means `tol=1e-4`, mixture `tol=1e-3`, k-means initialisation) are recorded; (2) `PCA(svd_solver="auto")` chose the randomized solver with `random_state=None`, so `svd_solver="full"` is used.
+- `models.py`: `fit_pca`, `fit_kmeans`, `fit_gmm` (features only, no label argument), `cluster_assignments`, `select_representatives`. `train_evaluate.py --stage 4`: `entropy_nats`, `mutual_information_nats`, `shuffled_mutual_information`, `stability_ari`, the pipeline, `check_stage4_writable`, `determined_note` (now shared with Stage 3).
+- Ran an inspection pass without a default into scratch folders, read the seed-0 groups of all six settings (composition and representatives) and the seed-pair cross-tabulations, then recorded K-means k = 12 with a written justification (DEC-37).
+  > "[stage4] kmeans           k=12 ARI=[0.896, 0.876, 0.961] mean=0.911 MI=1.8586 shuffled=0.0589 [0.0457, 0.0727]"
+- Wrote `docs/stage4_clustering_notes.md`. Its group listings are generated from the saved CSVs by a fixed rule (most coherent, largest, most mixed).
+
+### Decision
+Student decisions given in the prompt: fit-only data, one shared PCA, the AMB-10 settings, 100 shuffles with seed 42. AI choices for review: `svd_solver="full"`; the default K-means k = 12 (DEC-37); output layout and schemas (DEC-36); single-threaded fitting (see #13).
+
+### Executed verification (actual output)
+- Before: HEAD `493c912` = `origin/main`, clean; 157 passed; 24 hashes recorded.
+- Two canonical runs → 26 Stage 4 files and `config.json` byte-identical; `--stage all` → byte-identical; all 23 Stage 1–3 artifacts byte-identical to HEAD.
+- `pytest checks -q` → 178 passed; `pip check` clean; `git diff --check` clean.
+
+### Files
+`models.py`, `train_evaluate.py`, `requirements.txt`, `checks/test_clustering.py` (new, 21 checks), `checks/test_calibration.py`, `models/clustering/*`, `results/clusters.csv`, `results/clustering_results.csv`, `results/clustering_runs.csv`, `results/shuffled_mi.csv`, `results/cluster_groups.csv`, `config.json` (`determined` only), `docs/stage4_clustering_notes.md`. Not committed.
+
+---
+
+## Interaction #13 — Checking/debugging: K-means thread nondeterminism, a vacuous comparison, and a stage-specific test
+
+- **Date:** 2026-11-26
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Checking / debugging
+- **Corrected / rejected suggestion:** No. The AI found these issues itself, so they are **not** counted as student corrections.
+
+### Prompt (excerpt)
+Same Stage 4 prompt as #12: "Run Stage 4 again to verify reproducibility. Report numerical or byte-level differences honestly if any occur. … Do not weaken or remove existing tests."
+
+### What happened and the fix
+| Symptom (actual) | Cause | Fix |
+|---|---|---|
+| Inspection run vs real run: `clusters.csv`, `clustering_runs.csv` and all nine K-means `.joblib` files differed. Labels were identical; `max |dist diff|: 1.1102230246251565e-16`; inertia differed by 2.8e-14; mixtures and PCA identical | scikit-learn's K-means sums centre updates in parallel OpenMP chunks, so the summation order varies. Synthetic probe: "default threads: identical over 8 fits: False max diff 2.220446049250313e-16"; "1 OpenMP thread: identical over 8 fits: True" | PCA and all clustering fits/assignments run under `threadpoolctl.threadpool_limits(1)` (`models.single_threaded`). `threadpoolctl==3.8.0` (already installed with scikit-learn) is pinned. The rerun guard confirmed the recorded assignments are unchanged |
+| My first "RUN2 byte-identical" check printed success while `shasum` reported "No such file or directory" | zsh does not word-split `$F`, so one nonexistent path was hashed on both sides and the diff was empty | Redone with an explicit array (26 files); the result is reported only from the valid comparison |
+| Existing `test_config_inputs_and_stage2_view_unchanged_by_stage3` failed: "Extra items in the left set: 'clustering'" | It hard-coded Stage 3's exact `determined` keys, a stage-specific snapshot (the issue class the student corrected in #9) | Generalized to "Stage 2/3 keys present; only `clustering` may be added". The `freeze` and `inputs`-hash assertions are unchanged; the `freeze` assertion is added to the deferred G-FREEZE list |
+
+### Executed verification (actual output)
+- After the fix: two canonical runs and an isolated run in a new process → byte-identical (the isolated `clustering_runs.csv` differs only in the out-of-root `artifact` path column).
+- Mutation check of the new leakage spy: passing a dummy `y` to the PCA fit → "1 failed"; restored (`cmp` identical).
+- Full suite → 178 passed.
+
+### Files
+`models.py` (`single_threaded`), `train_evaluate.py`, `requirements.txt`, `checks/test_calibration.py`.
+
+---
+
+## Interaction #14 — Checking/debugging: Stage 4 final audit (late rerun guard; incomplete G-FREEZE list)
+
+- **Date:** 2026-11-26
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Checking / debugging
+- **Corrected / rejected suggestion:** No. The audit was requested by the student, but both defects are the AI's own and were found by the AI's checks, so they are not counted as student corrections.
+
+### Prompt (excerpt)
+> Before closing Stage 4, perform a focused final audit: … 7. Review the modified Stage 3 test. Confirm that no original validation guarantee was weakened and that all test helpers requiring adaptation at G-FREEZE are documented. … 9. Verify that Stage 4 decisions cannot be silently replaced by a canonical rerun … Do not change the clustering settings, default configuration or existing frozen decisions unless you identify a genuine correctness defect. Report any such defect explicitly.
+
+### What happened and the fix
+| Finding (actual) | Cause | Fix |
+|---|---|---|
+| On a temporary copy, `run_stage4(..., default=("kmeans", 18))` raised `OverwriteError: rerun would change recorded Stage 4 decisions…`, yet reported "files changed despite refusal: 2 ['models/clustering/clustering_registry.json', 'results/clustering_results.csv']" | `_check_stage4_rerun` was called after the models and CSVs had been written (Stage 3 already checks before writing) | Guard moved before any `mkdir`/write; models are kept in memory until after it. New check `test_canonical_rerun_with_changed_default_writes_nothing`: with the guard moved back → "1 failed"; fixed → passed. Canonical rerun byte-identical (26 files) |
+| The documented G-FREEZE adaptation list named 4 items; a search for tests that copy the canonical config or assert that `freeze` is absent found 3 more (`stage3_rerun` fixture, `stage4_rerun` fixture, `test_frozen_decisions_unchanged`) | The two rerun fixtures added in Stages 3/4 use `update_config=True` on a copy of the canonical config, which the freeze guards will refuse | Documented the complete 7-item list (PROJECT_STATUS, HANDOFF, ROADMAP); the tests themselves are deferred to G-FREEZE as before |
+
+Also: while preparing the mutation check, the AI ran an unnecessary `git stash push -- train_evaluate.py`. The stash was verified identical to the working copy (`cmp`) and dropped. Nothing was lost, staged or committed.
+
+### Executed verification (actual output)
+- Independent cross-checks (scikit-learn/scipy/separate shuffle code): quality rows agree within 8.9e-16; 600/600 shuffled values reproduced; 18/18 models reproduce their assignments via the single PCA; 0 group/representative mismatches; 1,296 = 216 + 1,080.
+- `pytest checks -q` → 179 passed; `pip check` clean; `git diff --check` clean; all 23 earlier artifacts byte-identical.
+
+### Files
+`train_evaluate.py` (guard order in `run_stage4`), `checks/test_clustering.py`, documentation.

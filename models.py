@@ -7,7 +7,8 @@ are trained on integer labels 0..11 that index that order, and each fitted
 regression layer is checked to have ``classes_ == [0, 1, ..., 11]``.
 
 Stage 3 adds temperature scaling (CAL-*, DEC-10) and the human-review rule
-(RULE-*, DEC-11) at the end of this module. Clustering (Stage 4) comes later.
+(RULE-*, DEC-11); Stage 4 adds the shared PCA, K-means, Gaussian mixture and
+representative selection (CLU-*, DEC-36) at the end of this module.
 """
 
 from __future__ import annotations
@@ -668,3 +669,134 @@ def apply_review_rule(confidence, rule: dict) -> np.ndarray:
     if rule["type"] != RULE_THRESHOLD or rule.get("threshold") is None:
         raise ModelError(f"invalid review rule {rule!r}")
     return np.where(conf >= float(rule["threshold"]), STATUS_AUTOMATIC, STATUS_REVIEW).astype(object)
+
+
+# =========================================================================== Stage 4
+# --------------------------------------------------------------------------- clustering (CLU-01..07, DEC-36)
+# DEC-36 (AMB-10 resolved 2026-11-26): fixed settings, no further search.
+#   PCA: n_components from config (20), svd_solver="full" (exact, deterministic; the
+#        "auto" policy would choose the randomized solver here).
+#   K-means: n_init=10, max_iter=300, tol=1e-4 (scikit-learn default), init="k-means++",
+#        algorithm="lloyd".
+#   Gaussian mixture: covariance_type="diag", reg_covar=1e-6 (> 0), n_init=5,
+#        max_iter=300, tol=1e-3 (default), init_params="kmeans".
+# Every fitting function takes features only: recorded category labels are never
+# passed to PCA or clustering (CLU-03).
+METHOD_KMEANS = "kmeans"
+METHOD_GMM = "gaussian_mixture"
+CLUSTER_METHODS = (METHOD_KMEANS, METHOD_GMM)
+PCA_SVD_SOLVER = "full"
+KMEANS_SETTINGS = {"n_init": 10, "max_iter": 300, "tol": 1e-4, "init": "k-means++", "algorithm": "lloyd"}
+GMM_SETTINGS = {"covariance_type": "diag", "reg_covar": 1e-6, "n_init": 5, "max_iter": 300, "tol": 1e-3,
+                "init_params": "kmeans"}
+N_REPRESENTATIVES = 5
+
+
+def single_threaded():
+    """Context manager limiting OpenMP/BLAS to one thread. scikit-learn's K-means sums
+    centre updates in parallel chunks, so with several threads the summation order,
+    and hence the last bits of centres/distances/inertia, varied between identical
+    runs (max 2.2e-16, assignments unchanged; DEC-36). One thread makes Stage 4
+    outputs bit-reproducible."""
+    from threadpoolctl import threadpool_limits
+
+    return threadpool_limits(limits=1)
+
+
+def cluster_run_id(method: str, k: int, seed: int) -> str:
+    if method not in CLUSTER_METHODS:
+        raise ModelError(f"unknown clustering method {method!r}")
+    return f"{method}_k{int(k)}_s{int(seed)}"
+
+
+def fit_pca(X: np.ndarray, n_components: int):
+    """One shared PCA, fitted on the fit-subset encoder vectors only (CLU-02)."""
+    from sklearn.decomposition import PCA
+
+    X = np.asarray(X, dtype=np.float64)
+    if X.ndim != 2 or not np.all(np.isfinite(X)) or X.shape[1] < n_components:
+        raise ModelError(f"PCA input must be a finite (n, d >= {n_components}) matrix")
+    with single_threaded():
+        return PCA(n_components=int(n_components), svd_solver=PCA_SVD_SOLVER).fit(X)
+
+
+def _fit_without_warnings(est, Z: np.ndarray, what: str):
+    with warnings.catch_warnings(record=True) as caught, single_threaded():
+        warnings.simplefilter("always")
+        est.fit(Z)
+    if caught:
+        raise ModelError(f"{what}: unexpected warning while fitting: {caught[0].message}")
+    return est
+
+
+def fit_kmeans(Z: np.ndarray, k: int, seed: int):
+    """K-means on the shared PCA representation; converged iff no ConvergenceWarning
+    and n_iter_ < max_iter (scikit-learn has no converged_ flag for K-means)."""
+    from sklearn.cluster import KMeans
+
+    km = KMeans(n_clusters=int(k), random_state=int(seed), **KMEANS_SETTINGS)
+    _fit_without_warnings(km, np.asarray(Z, dtype=np.float64), f"K-means k={k} seed={seed}")
+    if int(km.n_iter_) >= KMEANS_SETTINGS["max_iter"]:
+        raise ModelError(f"K-means k={k} seed={seed} did not converge in {KMEANS_SETTINGS['max_iter']} iterations")
+    return km
+
+
+def fit_gmm(Z: np.ndarray, k: int, seed: int):
+    """Diagonal-covariance Gaussian mixture with positive reg_covar; must converge."""
+    from sklearn.mixture import GaussianMixture
+
+    gm = GaussianMixture(n_components=int(k), random_state=int(seed), **GMM_SETTINGS)
+    _fit_without_warnings(gm, np.asarray(Z, dtype=np.float64), f"Gaussian mixture k={k} seed={seed}")
+    if not bool(gm.converged_):
+        raise ModelError(f"Gaussian mixture k={k} seed={seed} did not converge")
+    return gm
+
+
+def fit_clustering(method: str, Z: np.ndarray, k: int, seed: int):
+    if method == METHOD_KMEANS:
+        return fit_kmeans(Z, k, seed)
+    if method == METHOD_GMM:
+        return fit_gmm(Z, k, seed)
+    raise ModelError(f"unknown clustering method {method!r}")
+
+
+def cluster_assignments(method: str, model, Z: np.ndarray) -> dict:
+    """Assignments and the per-message score used for representatives (CLU-04, CLU-10).
+    K-means: nearest centre; ``distance`` = Euclidean distance to the assigned centre
+    in PCA space. Gaussian mixture: most probable component; ``membership`` = the
+    n x k component-membership probabilities (not category probabilities) and
+    ``membership_assigned`` = the probability of the assigned component."""
+    Z = np.asarray(Z, dtype=np.float64)
+    if method == METHOD_KMEANS:
+        with single_threaded():
+            labels = np.asarray(model.predict(Z), dtype=np.int64)
+        dist = np.linalg.norm(Z - model.cluster_centers_[labels], axis=1)
+        return {"labels": labels, "distance": dist}
+    if method == METHOD_GMM:
+        with single_threaded():
+            proba = np.asarray(model.predict_proba(Z), dtype=np.float64)
+        labels = np.argmax(proba, axis=1).astype(np.int64)
+        return {"labels": labels, "membership": proba, "membership_assigned": proba[np.arange(len(Z)), labels]}
+    raise ModelError(f"unknown clustering method {method!r}")
+
+
+def select_representatives(labels: np.ndarray, score: np.ndarray, source_ids: Sequence[str], k: int,
+                           higher_is_better: bool, n: int = N_REPRESENTATIVES) -> dict[int, list[int]]:
+    """CLU-10: per group, the indices of up to ``n`` assigned messages ranked by score
+    (K-means: smallest distance first; mixture: highest membership probability first),
+    ties broken by source ID. Groups with fewer members return all of them; empty
+    groups return an empty list. Every group 0..k-1 is present in the result."""
+    labels = np.asarray(labels, dtype=np.int64)
+    score = np.asarray(score, dtype=np.float64)
+    ids = np.asarray(source_ids, dtype=object)
+    if not (labels.shape == score.shape == ids.shape) or labels.ndim != 1:
+        raise ModelError("labels, score and source_ids must be equal-length vectors")
+    if len(labels) and (labels.min() < 0 or labels.max() >= k):
+        raise ModelError("cluster labels must lie in 0..k-1")
+    out = {}
+    for g in range(int(k)):
+        idx = np.flatnonzero(labels == g)
+        key = [((-score[i]) if higher_is_better else score[i], ids[i]) for i in idx]
+        order = sorted(range(len(idx)), key=lambda j: key[j])
+        out[g] = [int(idx[j]) for j in order[:n]]
+    return out

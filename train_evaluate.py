@@ -26,8 +26,13 @@ three development subsets only:
     ``results/predictions.csv``, ``results/calibration.csv`` and
     ``models/route_classifier.json``; records T and the rule in ``config.json``.
 
-Neither stage opens any official test file. Clustering (Stage 4) and the frozen test
-evaluation (G-FREEZE) are not implemented. The paired bootstrap and the test-mistake
+Stage 4 (``--stage 4``) reads only ``fit.csv``: one shared PCA (20 dims) on the frozen
+MiniLM fit embeddings, K-means / diagonal Gaussian mixture for k in {6, 12, 18} x seeds
+{0, 1, 2}, representatives, ARI stability, entropy / mutual information and the
+100-shuffle test; outputs in ``models/clustering/`` and ``results/`` (DEC-36/37).
+
+No stage opens any official test file. The frozen test evaluation (G-FREEZE) is not
+implemented. The paired bootstrap and the test-mistake
 selection are implemented here and unit-tested on synthetic data only.
 """
 
@@ -1014,10 +1019,9 @@ def run_stage3(
         rc["temperature"] = T_hat
         rc["temperature_note"] = "fitted in Stage 3 on the calibration subset (see determined.calibration)"
         rc["route_model_id"] = route_id
-        determined["_note"] = ("Written by train_evaluate.py as decisions are made (Stages 2-4, G-FREEZE). "
-                               "Stage 2 (classification) and Stage 3 (calibration: T and review rule) are determined; "
-                               "Stage 4 and G-FREEZE are not.")
         determined["calibration"] = calibration_det
+        determined["_note"] = determined_note(determined)
+        determined = {"_note": determined.pop("_note"), **determined}
         write_determined(config_path, determined)
 
     timings["total_s"] = time.perf_counter() - t_start
@@ -1031,18 +1035,454 @@ def run_stage3(
     }
 
 
+def determined_note(determined: dict) -> str:
+    """``determined._note`` generated from the keys present, so that any stage's rerun
+    writes the same note (stages are independent of each other's reruns)."""
+    stages = [("classification", "Stage 2 (classification)"), ("calibration", "Stage 3 (calibration: T and review rule)"),
+              ("clustering", "Stage 4 (clustering default)"), (FREEZE_KEY, "G-FREEZE")]
+    done = [label for key, label in stages if key in determined]
+    todo = [label for key, label in stages if key not in determined]
+    note = "Written by train_evaluate.py as decisions are made (Stages 2-4, G-FREEZE). Determined: " + (", ".join(done) or "none")
+    return note + ("; not yet determined: " + ", ".join(todo) + "." if todo else ".")
+
+
+# =========================================================================== Stage 4
+# --------------------------------------------------------------------------- cluster-quality functions (CQ-02..04)
+STAGE4_SUBSETS = ("fit",)  # clustering uses fit messages only (CLU-02)
+CLUSTER_DIR = "clustering"  # models/clustering/: shared PCA, 18 runs, registry
+PCA_FILE = "pca.joblib"
+CLUSTER_REGISTRY_FILE = "clustering_registry.json"
+CLUSTERS_FILE = "clusters.csv"
+CLUSTERING_RESULTS_FILE = "clustering_results.csv"
+CLUSTERING_RUNS_FILE = "clustering_runs.csv"
+SHUFFLED_MI_FILE = "shuffled_mi.csv"
+CLUSTER_GROUPS_FILE = "cluster_groups.csv"
+STAGE4_OUTPUT_FILES = (CLUSTERS_FILE, CLUSTERING_RESULTS_FILE, CLUSTERING_RUNS_FILE, SHUFFLED_MI_FILE, CLUSTER_GROUPS_FILE)
+SEED_PAIRS = ((0, 1), (0, 2), (1, 2))
+# AMB-11 / DEC-37: default chosen after inspecting the actual Stage 4 results (see SPEC DEC-37).
+STAGE4_DEFAULT: tuple[str, int] | None = (M.METHOD_KMEANS, 12)
+STAGE4_DEFAULT_JUSTIFICATION = (
+    "Chosen 2026-11-26 after inspecting all six settings (pending independent review). K-means k=12 is the most "
+    "stable setting (ARI 0.896 / 0.876 / 0.961, mean 0.911; next best Gaussian mixture k=12, 0.839, whose seed 2 "
+    "disagrees at 0.759), has no empty groups (sizes 33-116), and its groups read as support themes: 9 of 12 have "
+    "one recorded category for >= 85 % of members (activation, change PIN, PIN blocked, expiry, linking, US "
+    "delivery time, declined payment, unrecognised payment), and the mixed ones are interpretable (a card-security "
+    "group of compromised / lost / unrecognised enquiries; a 'where is my card / find my card' group). Its observed "
+    "MI (1.859 nats) is far above the shuffled reference (mean 0.059, 97.5th pct 0.073). k=18 has slightly higher MI "
+    "(1.919 K-means, 1.943 mixture) but lower stability (0.771, 0.672) and splits themes (e.g. PIN blocked into two "
+    "groups); MI tends to grow with k, so it was not the deciding criterion. k=6 merges distinct themes (change PIN "
+    "with PIN blocked; declined with unrecognised payments) and is less stable (0.768, 0.658)."
+)
+
+
+def contingency_table(groups: np.ndarray, labels: np.ndarray, k: int, n_categories: int) -> np.ndarray:
+    """k x n_categories counts of (group, recorded category) pairs."""
+    g = np.asarray(groups, dtype=np.int64)
+    y = np.asarray(labels, dtype=np.int64)
+    if g.ndim != 1 or g.shape != y.shape or len(g) == 0:
+        raise M.ModelError("groups and labels must be equal-length non-empty vectors")
+    if g.min() < 0 or g.max() >= k or y.min() < 0 or y.max() >= n_categories:
+        raise M.ModelError("group or category index out of range")
+    c = np.zeros((int(k), int(n_categories)), dtype=np.int64)
+    np.add.at(c, (g, y), 1)
+    return c
+
+
+def entropy_nats(labels: np.ndarray, n_categories: int) -> float:
+    """CQ-03: H(Y) = -sum_y p(y) log p(y), natural log, zero terms omitted."""
+    counts = np.bincount(np.asarray(labels, dtype=np.int64), minlength=n_categories)
+    p = counts[counts > 0] / counts.sum()
+    return float(-np.sum(p * np.log(p)))
+
+
+def mutual_information_from_contingency(c: np.ndarray) -> float:
+    """CQ-03: I(G;Y) = sum_{g,y} p(g,y) log[p(g,y) / (p(g) p(y))], natural log, zero
+    terms omitted; p = counts / n."""
+    c = np.asarray(c, dtype=np.float64)
+    n = c.sum()
+    if n <= 0:
+        raise M.ModelError("empty contingency table")
+    p = c / n
+    pg = p.sum(axis=1, keepdims=True)
+    py = p.sum(axis=0, keepdims=True)
+    nz = p > 0
+    return float(np.sum(p[nz] * np.log(p[nz] / (pg @ py)[nz])))
+
+
+def mutual_information_nats(groups: np.ndarray, labels: np.ndarray, k: int, n_categories: int) -> float:
+    return mutual_information_from_contingency(contingency_table(groups, labels, k, n_categories))
+
+
+def shuffled_mutual_information(groups: np.ndarray, labels: np.ndarray, k: int, n_categories: int,
+                                n_shuffles: int = 100, seed: int = 42) -> np.ndarray:
+    """CQ-04: groups fixed; recorded labels permuted across the fit messages
+    ``n_shuffles`` times with a fresh ``numpy.random.default_rng(seed)`` (one
+    ``rng.permutation(labels)`` per shuffle, in order), MI recomputed each time.
+    A permutation preserves the category counts. Nothing is refitted."""
+    if int(n_shuffles) < 1:
+        raise M.ModelError("n_shuffles must be >= 1")
+    y = np.asarray(labels, dtype=np.int64)
+    rng = np.random.default_rng(seed)
+    return np.array([mutual_information_nats(groups, rng.permutation(y), k, n_categories)
+                     for _ in range(int(n_shuffles))])
+
+
+def stability_ari(assignments_by_seed: dict[int, np.ndarray]) -> dict[str, float]:
+    """CQ-02: adjusted Rand index for seed pairs (0,1), (0,2), (1,2) on the same fit
+    messages in the same order, and their arithmetic mean."""
+    from sklearn.metrics import adjusted_rand_score
+
+    out = {}
+    for a, b in SEED_PAIRS:
+        la, lb = np.asarray(assignments_by_seed[a]), np.asarray(assignments_by_seed[b])
+        if la.shape != lb.shape:
+            raise M.ModelError("ARI needs assignments of the same messages")
+        out[f"ari_s{a}_s{b}"] = float(adjusted_rand_score(la, lb))
+    out["ari_mean"] = float(np.mean([out[f"ari_s{a}_s{b}"] for a, b in SEED_PAIRS]))
+    return out
+
+
+# --------------------------------------------------------------------------- Stage 4 guards
+def check_stage4_writable(config_path: Path, cfg: dict, root: Path, results_dir: Path, cluster_dir: Path,
+                          update_config: bool) -> None:
+    """Refuse (before any read or write) canonical Stage 4 writes after G-FREEZE;
+    ``update_config=True`` requires the canonical output directories. Separate output
+    directories with ``update_config=False`` are always allowed (DEC-24, DEC-36)."""
+    results_dir, cluster_dir = Path(results_dir).resolve(), Path(cluster_dir).resolve()
+    paths = cfg["inputs"]["paths"]
+    canon_results = D.repo_path(paths["results_dir"], root).resolve()
+    canon_cluster = (D.repo_path(paths["models_dir"], root) / CLUSTER_DIR).resolve()
+    if update_config and (results_dir, cluster_dir) != (canon_results, canon_cluster):
+        raise OverwriteError("update_config=True requires the canonical results and models/clustering directories")
+    to_check = []
+    if update_config or results_dir == canon_results or cluster_dir == canon_cluster:
+        to_check.append((str(config_path), cfg))
+    repo_config = REPO_ROOT / "config.json"
+    if repo_config.exists() and Path(config_path).resolve() != repo_config.resolve():
+        repo_cfg = D.load_config(repo_config)
+        rp = repo_cfg["inputs"]["paths"]
+        if results_dir == D.repo_path(rp["results_dir"], REPO_ROOT).resolve() or \
+                cluster_dir == (D.repo_path(rp["models_dir"], REPO_ROOT) / CLUSTER_DIR).resolve():
+            to_check.append((str(repo_config), repo_cfg))
+    for name, c in to_check:
+        if FREEZE_KEY in c["determined"]:
+            raise OverwriteError(f"{name}: G-FREEZE is recorded; the clustering decision and canonical results cannot "
+                                 "be overwritten. Use separate output directories with update_config=False.")
+
+
+def _check_stage4_rerun(existing: dict | None, default: dict | None, assignment_sha: dict) -> None:
+    """A canonical rerun must reproduce the recorded default and every run's assignments."""
+    if not existing:
+        return
+    old_default = existing.get("default")
+    if old_default != default or existing.get("assignments_sha256") != assignment_sha:
+        raise OverwriteError("rerun would change recorded Stage 4 decisions (default or assignments); refusing to "
+                             "overwrite. Change frozen decisions only by a documented decision (DEC-24).")
+
+
+# --------------------------------------------------------------------------- Stage 4 pipeline
+def run_stage4(
+    config_path: Path,
+    root: Path = REPO_ROOT,
+    models_dir: Path | None = None,
+    results_dir: Path | None = None,
+    cluster_dir: Path | None = None,
+    update_config: bool = True,
+    default: tuple[str, int] | None = "config",
+    verbose: bool = True,
+) -> dict:
+    """Stage 4. ``models_dir`` holds the Stage 2 artifacts (read only: encoder settings
+    and registry); ``cluster_dir`` (default ``models/clustering``) receives the PCA,
+    the 18 clustering models and the registry; ``results_dir`` the five CSV files.
+    ``default`` = "config" uses STAGE4_DEFAULT; None records no default (inspection run)."""
+    t_start = time.perf_counter()
+    timings: dict[str, float] = {}
+    log = print if verbose else (lambda *a, **k: None)
+    if default == "config":
+        default = STAGE4_DEFAULT
+
+    cfg = D.load_config(config_path)
+    inputs = cfg["inputs"]
+    paths = inputs["paths"]
+    models_dir = Path(models_dir) if models_dir else D.repo_path(paths["models_dir"], root)
+    results_dir = Path(results_dir) if results_dir else D.repo_path(paths["results_dir"], root)
+    cluster_dir = Path(cluster_dir) if cluster_dir else D.repo_path(paths["models_dir"], root) / CLUSTER_DIR
+    check_stage4_writable(config_path, cfg, root, results_dir, cluster_dir, update_config)  # before any read/write
+    if update_config and default is None:
+        raise M.ModelError("the canonical config can only be updated with a chosen default (STAGE4_DEFAULT)")
+
+    clu_in = inputs["clustering"]
+    methods = list(clu_in["methods"])
+    k_values = [int(k) for k in clu_in["k_values"]]
+    seeds = [int(s) for s in inputs["seeds"]["clustering"]]
+    n_components = int(clu_in["pca_components"])
+    n_shuffles = int(clu_in["mi_shuffles"])
+    shuffle_seed = int(inputs["seeds"]["mi_shuffle"])
+    if methods != list(M.CLUSTER_METHODS) or clu_in["gmm_covariance_type"] != M.GMM_SETTINGS["covariance_type"]:
+        raise D.DataIntegrityError("config clustering methods/covariance differ from the implementation")
+    if default is not None and (default[0] not in methods or int(default[1]) not in k_values):
+        raise M.ModelError(f"default {default} is not one of the fitted method/k settings")
+
+    intents = D.load_intents(D.repo_path(paths["intents"], root))
+    order = list(intents["category_order"])
+    if order != inputs["category_order"]:
+        raise D.DataIntegrityError("config.json category_order differs from data/intents.json")
+    n_cat = len(order)
+    registry = load_registry(models_dir)
+    _verify_stage2_inputs(cfg, registry, order)
+
+    # ---- fit subset only; frozen encoder (same embeddings as Stage 2) --------
+    processed_dir = D.repo_path(paths["processed_dir"], root)
+    manifest = json.loads((processed_dir / "split_manifest.json").read_text(encoding="utf-8"))
+    fit = load_subset(processed_dir, "fit", STAGE4_SUBSETS, manifest, root)
+    source_ids = fit["source_id"].to_numpy(dtype=object)
+    if len(set(source_ids)) != len(source_ids):
+        raise D.DataIntegrityError("fit source IDs are not unique")
+    minilm = load_model(models_dir, M.METHOD_MINILM, order)
+    t = time.perf_counter()
+    encoder = M.FrozenEncoder(minilm.encoder_config)
+    timings["encoder_load_s"] = time.perf_counter() - t
+    weights_sha = registry["models"][M.METHOD_MINILM]["encoder"]["weights_sha256"]
+    if encoder.weights_sha256 != weights_sha:
+        raise M.ModelError("encoder weights differ from those used in Stage 2")
+    t = time.perf_counter()
+    E = encoder.encode(fit["text"].tolist())  # one call, batch size 32, fit file order (as in Stage 2)
+    timings["encode_fit_s"] = time.perf_counter() - t
+    if E.shape != (len(fit), int(inputs["classifiers"]["encoder_dim"])):
+        raise M.ModelError(f"unexpected embedding shape {E.shape}")
+    M.check_unit_norm(E)
+    if M.state_dict_sha256(encoder.model) != weights_sha:
+        raise M.ModelError("encoder weights changed during encoding")
+    emb_sha = _sha256_array(E)
+    same_env = registry["library_versions"] == library_versions() and \
+        registry["platform"] == f"{platform.system()} {platform.machine()}"
+    emb_matches = emb_sha == registry["embeddings_sha256_float32"]["fit"]
+    if same_env and not emb_matches:
+        raise M.ModelError("fit embeddings differ from the Stage 2 embeddings on the reference platform")
+    log(f"[stage4] fit={len(fit)} embeddings={E.shape} identical_to_stage2={emb_matches}")
+
+    # ---- one shared PCA (fit vectors only; no labels) -------------------------
+    X = M.embedding_features(E)
+    pca = M.fit_pca(X, n_components)
+    with M.single_threaded():
+        Z = pca.transform(X)
+    evr = pca.explained_variance_ratio_
+    log(f"[stage4] PCA {X.shape} -> {Z.shape}; cumulative explained variance {float(evr.sum())!r}")
+
+    # ---- 18 runs ---------------------------------------------------------------
+    y = M.encode_labels(fit["category"], order)  # used only after fitting, to describe/assess groups
+    runs, assign_frames, group_rows = [], [], []
+    labels_by, models_by = {}, {}
+    for method in methods:
+        for k in k_values:
+            for seed in seeds:
+                rid = M.cluster_run_id(method, k, seed)
+                t = time.perf_counter()
+                model = M.fit_clustering(method, Z, k, seed)
+                fit_s = time.perf_counter() - t
+                a = M.cluster_assignments(method, model, Z)
+                lab = a["labels"]
+                if method == M.METHOD_KMEANS:
+                    if not np.array_equal(lab, model.labels_):
+                        raise M.ModelError(f"{rid}: nearest-centre assignment differs from the fitted labels")
+                    score, higher = a["distance"], False
+                else:
+                    with M.single_threaded():
+                        same = np.array_equal(lab, model.predict(Z))
+                    if not same:
+                        raise M.ModelError(f"{rid}: most-probable component differs from predict()")
+                    M.check_probabilities(a["membership"], n_categories=k)
+                    score, higher = a["membership_assigned"], True
+                labels_by[(method, k, seed)] = lab
+                sizes = np.bincount(lab, minlength=k)
+                models_by[rid] = model  # saved only after the rerun guard (nothing is written before it)
+                runs.append({
+                    "run_id": rid, "method": method, "k": k, "seed": seed,
+                    "converged": True,
+                    "n_iter": int(model.n_iter_),
+                    "objective_name": "inertia" if method == M.METHOD_KMEANS else "lower_bound (mean log-likelihood bound)",
+                    "objective": float(model.inertia_ if method == M.METHOD_KMEANS else model.lower_bound_),
+                    "n_empty_groups": int((sizes == 0).sum()), "min_group_size": int(sizes.min()),
+                    "max_group_size": int(sizes.max()), "group_sizes": ";".join(map(str, sizes.tolist())),
+                    "settings": json.dumps(M.KMEANS_SETTINGS if method == M.METHOD_KMEANS else M.GMM_SETTINGS, sort_keys=True),
+                    "artifact": _rel(cluster_dir / f"{rid}.joblib", root), "sha256": None, "fit_seconds": fit_s,
+                })
+                frame = pd.DataFrame({"run_id": rid, "method": method, "k": k, "seed": seed, "source_id": source_ids,
+                                      "cluster_id": lab,
+                                      "distance_to_centre": a.get("distance"),
+                                      "membership_probability": a.get("membership_assigned")})
+                assign_frames.append(frame)
+                # group descriptions (labels used only here, after fitting)
+                cont = contingency_table(lab, y, k, n_cat)
+                reps = M.select_representatives(lab, score, source_ids, k, higher_is_better=higher)
+                for g in range(k):
+                    top = int(np.argmax(cont[g])) if sizes[g] else None
+                    group_rows.append({
+                        "row_type": "group", "run_id": rid, "method": method, "k": k, "seed": seed, "cluster_id": g,
+                        "size": int(sizes[g]), "empty": bool(sizes[g] == 0), "p_g": sizes[g] / len(lab),
+                        "top_category": order[top] if top is not None else None,
+                        "top_category_share": cont[g, top] / sizes[g] if top is not None else float("nan"),
+                        **{f"n_{c}": int(cont[g, j]) for j, c in enumerate(order)},
+                    })
+                    for rank, i in enumerate(reps[g], start=1):
+                        group_rows.append({
+                            "row_type": "representative", "run_id": rid, "method": method, "k": k, "seed": seed,
+                            "cluster_id": g, "size": int(sizes[g]), "rank": rank, "source_id": source_ids[i],
+                            "recorded_category": order[int(y[i])],
+                            "distance_to_centre": float(score[i]) if not higher else float("nan"),
+                            "membership_probability": float(score[i]) if higher else float("nan"),
+                        })
+                log(f"[stage4] {rid:<26} n_iter={int(model.n_iter_):<3} sizes={sizes.tolist()}")
+
+    # ---- quality: stability (all seeds), association + shuffle (seed 0) -------
+    H = entropy_nats(y, n_cat)
+    quality_rows, shuffle_frames = [], []
+    for method in methods:
+        for k in k_values:
+            ari = stability_ari({s: labels_by[(method, k, s)] for s in seeds})
+            lab0 = labels_by[(method, k, 0)]
+            mi = mutual_information_nats(lab0, y, k, n_cat)
+            sh = shuffled_mutual_information(lab0, y, k, n_cat, n_shuffles, shuffle_seed)
+            lo, hi = np.percentile(sh, [2.5, 97.5])
+            rid0 = M.cluster_run_id(method, k, 0)
+            sizes0 = np.bincount(lab0, minlength=k)
+            quality_rows.append({
+                "method": method, "k": k, **{f"run_id_s{s}": M.cluster_run_id(method, k, s) for s in seeds},
+                **ari, "n": len(y), "entropy_y": H, "mi_observed": mi, "mi_shuffled_mean": float(sh.mean()),
+                "mi_shuffled_p2_5": float(lo), "mi_shuffled_p97_5": float(hi), "n_shuffles": n_shuffles,
+                "shuffle_seed": shuffle_seed, "n_shuffled_ge_observed": int((sh >= mi).sum()),
+                "mi_over_entropy": mi / H, "n_empty_groups_s0": int((sizes0 == 0).sum()),
+                "min_group_size_s0": int(sizes0.min()), "max_group_size_s0": int(sizes0.max()),
+                "default": default is not None and default[0] == method and int(default[1]) == k,
+            })
+            shuffle_frames.append(pd.DataFrame({"run_id": rid0, "method": method, "k": k, "seed": 0,
+                                                "shuffle_index": np.arange(n_shuffles), "shuffle_seed": shuffle_seed,
+                                                "mi_shuffled": sh, "mi_observed": mi}))
+            log(f"[stage4] {method:<16} k={k:<2} ARI={[round(ari[f'ari_s{a}_s{b}'], 3) for a, b in SEED_PAIRS]} "
+                f"mean={ari['ari_mean']:.3f} MI={mi:.4f} shuffled={sh.mean():.4f} [{lo:.4f}, {hi:.4f}]")
+
+    # ---- rerun guard BEFORE any write (DEC-36(k)) -----------------------------------
+    assignment_sha = {rid: hashlib.sha256(np.ascontiguousarray(lab, dtype=np.int64).tobytes()).hexdigest()
+                      for rid, lab in ((M.cluster_run_id(m, k, s), l) for (m, k, s), l in labels_by.items())}
+    default_rec = None if default is None else {
+        "method": default[0], "k": int(default[1]), "seed": 0, "run_id": M.cluster_run_id(default[0], default[1], 0),
+        "justification": STAGE4_DEFAULT_JUSTIFICATION,
+    }
+    if update_config:
+        _check_stage4_rerun(cfg["determined"].get("clustering"), default_rec, assignment_sha)
+
+    # ---- persistence: models, then reload parity (saved PCA and models reproduce Z and assignments)
+    cluster_dir.mkdir(parents=True, exist_ok=True)
+    results_dir.mkdir(parents=True, exist_ok=True)
+    for r in runs:
+        path = cluster_dir / f"{r['run_id']}.joblib"
+        joblib.dump(M._canonical_copy(models_by[r["run_id"]]), path)
+        r["sha256"] = _sha256_file(path)
+    pca_path = cluster_dir / PCA_FILE
+    joblib.dump(M._canonical_copy(pca), pca_path)
+    with M.single_threaded():
+        Z_re = joblib.load(pca_path).transform(X)
+    if not np.array_equal(Z_re, Z):
+        raise M.ModelError("reloaded PCA does not reproduce the representation")
+    for r in runs:
+        re_model = joblib.load(cluster_dir / f"{r['run_id']}.joblib")
+        if not np.array_equal(M.cluster_assignments(r["method"], re_model, Z_re)["labels"], labels_by[(r["method"], r["k"], r["seed"])]):
+            raise M.ModelError(f"{r['run_id']}: reloaded model does not reproduce its assignments")
+
+    clusters_df = pd.concat(assign_frames, ignore_index=True)
+    runs_df = pd.DataFrame(runs).drop(columns=["fit_seconds"])
+    quality_df = pd.DataFrame(quality_rows)
+    shuffle_df = pd.concat(shuffle_frames, ignore_index=True)
+    group_cols = ["row_type", "run_id", "method", "k", "seed", "cluster_id", "size", "empty", "p_g", "top_category",
+                  "top_category_share", *[f"n_{c}" for c in order], "rank", "source_id", "recorded_category",
+                  "distance_to_centre", "membership_probability"]
+    groups_df = pd.DataFrame(group_rows).reindex(columns=group_cols)
+    for c in ["rank", *[f"n_{c}" for c in order]]:
+        groups_df[c] = groups_df[c].astype("Int64")
+    for df_, name in ((clusters_df, CLUSTERS_FILE), (quality_df, CLUSTERING_RESULTS_FILE), (runs_df, CLUSTERING_RUNS_FILE),
+                      (shuffle_df, SHUFFLED_MI_FILE), (groups_df, CLUSTER_GROUPS_FILE)):
+        df_.to_csv(results_dir / name, index=False, encoding="utf-8", lineterminator="\n")
+
+    category_counts = np.bincount(y, minlength=n_cat)
+    pca_record = {
+        "artifact": _rel(pca_path, root), "sha256": _sha256_file(pca_path),
+        "settings": {"n_components": n_components, "svd_solver": M.PCA_SVD_SOLVER, "whiten": False, "input": "float64 copy of the unit-norm float32 MiniLM embeddings of the fit subset"},
+        "input_shape": list(X.shape), "output_shape": list(Z.shape),
+        "explained_variance_ratio": evr.tolist(), "cumulative_explained_variance_ratio": np.cumsum(evr).tolist(),
+    }
+    cluster_registry = {
+        "stage": 4,
+        "data": {"subset": "fit", "n": len(fit), "sha256": manifest["files"][_rel(processed_dir / "fit.csv", root)],
+                 "source_id_order": "fit.csv row order (same order in every run and in clusters.csv)"},
+        "embeddings": {"encoder": minilm.encoder_config.as_dict(), "weights_sha256": weights_sha,
+                       "sha256_float32": emb_sha, "identical_to_stage2": emb_matches, "shape": list(E.shape)},
+        "pca": pca_record,
+        "settings": {"kmeans": M.KMEANS_SETTINGS, "gaussian_mixture": M.GMM_SETTINGS, "k_values": k_values, "seeds": seeds,
+                     "assignment": {"kmeans": "nearest centre (predict)", "gaussian_mixture": "most probable component (argmax predict_proba)"},
+                     "representatives": "up to 5 per group: K-means smallest Euclidean distance to the assigned centre in PCA space; Gaussian mixture highest membership probability of the assigned component; ties by source_id"},
+        "labels_use": "recorded categories are never passed to PCA or clustering; used only after fitting for counts, entropy, MI and shuffles",
+        "shuffle": {"n_shuffles": n_shuffles, "seed": shuffle_seed,
+                    "procedure": "per seed-0 method/k: rng = numpy.random.default_rng(42); 100 x rng.permutation(labels); groups fixed; MI recomputed (the same 100 permutations for every configuration)"},
+        "category_counts_fit": dict(zip(order, category_counts.tolist())),
+        "category_marginal_p_y": dict(zip(order, (category_counts / len(y)).tolist())),
+        "entropy_y_nats": H,
+        "runs": runs_df.to_dict("records"),
+        "assignments_sha256": assignment_sha,
+        "default": default_rec,
+        "library_versions": library_versions(),
+        "platform": f"{platform.system()} {platform.machine()}",
+    }
+    (cluster_dir / CLUSTER_REGISTRY_FILE).write_text(
+        json.dumps(_nan_to_none(cluster_registry), indent=2, ensure_ascii=False, allow_nan=False) + "\n",
+        encoding="utf-8", newline="\n")
+
+    clustering_det = _nan_to_none({
+        "stage": 4,
+        "pca": {k2: pca_record[k2] for k2 in ("artifact", "sha256", "settings")} | {
+            "cumulative_explained_variance_ratio": float(np.cumsum(evr)[-1])},
+        "methods": methods, "k_values": k_values, "seeds": seeds,
+        "kmeans": M.KMEANS_SETTINGS, "gaussian_mixture": M.GMM_SETTINGS,
+        "default": default_rec,
+        "status": "pending independent review; never changed because of official test results",
+        "all_settings_available": "all six method/k seed-0 runs (and seeds 1-2) are saved and selectable",
+        "assignments_sha256": assignment_sha,
+        "quality_summary": [{k2: r[k2] for k2 in ("method", "k", "ari_mean", "mi_observed", "mi_shuffled_mean",
+                                                   "mi_shuffled_p2_5", "mi_shuffled_p97_5", "n_empty_groups_s0")}
+                            for r in quality_rows],
+        "entropy_y_nats": H,
+        "artifacts": {"registry": _rel(cluster_dir / CLUSTER_REGISTRY_FILE, root),
+                      **{n.removesuffix(".csv"): _rel(results_dir / n, root) for n in STAGE4_OUTPUT_FILES}},
+    })
+    if update_config:
+        determined = json.loads(json.dumps(cfg["determined"]))
+        determined["clustering"] = clustering_det
+        determined["_note"] = determined_note(determined)
+        determined = {"_note": determined.pop("_note"), **determined}
+        write_determined(config_path, determined)
+
+    timings["total_s"] = time.perf_counter() - t_start
+    log(f"[stage4] rows: clusters={len(clusters_df)} runs={len(runs_df)} quality={len(quality_df)} "
+        f"shuffled={len(shuffle_df)} groups={len(groups_df)}; default={default_rec and default_rec['run_id']}")
+    log("[stage4] timings: " + json.dumps({k2: round(v, 3) for k2, v in timings.items()}))
+    return {"Z": Z, "X": X, "pca": pca, "labels": labels_by, "y": y, "source_ids": source_ids, "runs": runs_df,
+            "quality": quality_df, "shuffled": shuffle_df, "groups": groups_df, "clusters": clusters_df,
+            "determined": clustering_det, "registry": cluster_registry, "timings": timings}
+
+
 # --------------------------------------------------------------------------- CLI
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--config", type=Path, default=REPO_ROOT / "config.json")
-    ap.add_argument("--stage", choices=["2", "3", "all"], default="all",
+    ap.add_argument("--stage", choices=["2", "3", "4", "all"], default="all",
                     help="'2' classifiers + selection; '3' temperature, review rule and development evaluation; "
-                         "'all' runs every implemented stage (2 then 3)")
+                         "'4' PCA + clustering + group quality; 'all' runs every implemented stage (2, 3, 4)")
     args = ap.parse_args(argv)
     if args.stage == "2":
         run_stage2(args.config)
     elif args.stage == "3":
         run_stage3(args.config)
+    elif args.stage == "4":
+        run_stage4(args.config)
     else:
         later = downstream_decisions(D.load_config(args.config)["determined"])  # includes 'freeze'
         if later:
@@ -1051,6 +1491,7 @@ def main(argv: list[str] | None = None) -> None:
         else:
             run_stage2(args.config)
         run_stage3(args.config)
+        run_stage4(args.config)
 
 
 if __name__ == "__main__":

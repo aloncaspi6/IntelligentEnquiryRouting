@@ -1,21 +1,21 @@
 # PROJECT_STATUS.md
 
-_Last updated: 2026-11-26 (end of the Stage 3 development session; Stage 3 approved in principle, final audit done, not committed)_
+_Last updated: 2026-11-26 (end of the Stage 4 development session; Stage 4 approved in principle, final audit done, not committed)_
 
 ## Current stage
 - **Completed, reviewed, approved, committed and pushed:** Stage 0, Stage 1 (1A + 1B), the pre-Stage-2 test cleanup, Stage 2 (classification models), and the pre-Stage-3 cleanup (stage-independent temperature checks; overwrite protection DEC-34).
 - Stage 2 and the pre-Stage-3 cleanup were independently reviewed by ChatGPT through the GitHub repository before the student approved them (see the review record below).
-- **Stage 3 — Calibration and Evaluation (development subsets): implemented 2026-11-26; approved in principle by the student (2026-11-26) together with the five DEC-35(k) design choices and the serialization fix; final focused audit completed (see "Stage 3 final audit"); NOT committed.** The student explicitly approved starting it and finalized DEC-09..DEC-12 (DEC-10 bounds T ∈ [0.05, 20]) in the same instruction.
-- **Stage 4 (clustering) and G-FREEZE: NOT started.** Stage 4 needs the student's explicit approval after the Stage 3 review.
+- **Stage 3 — Calibration and Evaluation (development subsets): completed:** implemented 2026-11-26, approved together with the five DEC-35(k) design choices and the serialization fix, final audit done, then independently reviewed, approved, committed and pushed by the student (commit `493c912`).
+- **Stage 4 — Clustering: implemented 2026-11-26; approved in principle by the student (DEC-36 settings, full-SVD PCA, DEC-37 default K-means k = 12 seed 0, single-threaded clustering, the `threadpoolctl` pin, and the generalized Stage 3 check); final focused audit completed (see "Stage 4 final audit"; one correctness defect found and fixed); NOT committed.**
+- **G-FREEZE and Stages 5–8: NOT started.** G-FREEZE needs separate explicit approval.
 - Not yet done:
-  - no PCA or clustering
   - no official test preparation or evaluation (no test predictions, logits, metrics, bootstrap result or test mistakes exist)
   - no application UI
   - no LLM agent
 
 ## Repository status
 - Remote: `origin` = `https://github.com/aloncaspi6/IntelligentEnquiryRouting.git` (private).
-- Branch `main`: latest commit HEAD = `577f0871bb1e3f8fd25b7ba80d3c99029f7e42dd` ("stage 2 done" = the Stage 2 handoff documentation), identical to `origin/main` (checked after `git fetch` at the start of Stage 3). The working tree was clean before Stage 3.
+- Branch `main`: latest commit HEAD = `493c912ba068cd43bdda6ff087d646b01913cdf3` ("stage 3"), identical to `origin/main` (checked after `git fetch` at the start of Stage 4). The working tree was clean before Stage 4.
 - History (all commits and pushes made by the student):
 
   | Commit | Message | Content |
@@ -27,8 +27,9 @@ _Last updated: 2026-11-26 (end of the Stage 3 development session; Stage 3 appro
   | `3e01aa4` | stage 2 | Stage 2: classifiers, selection, saved models |
   | `76e0547` | stage 2 fix | pre-Stage-3 cleanup: temperature checks, DEC-34 overwrite protection |
   | `577f087` | stage 2 done | Stage 2 session-handoff documentation |
+  | `493c912` | stage 3 | Stage 3: calibration, review rule, development evaluation, final audit |
 
-- **Stage 3 changes are uncommitted** (code, checks, new results, `config.json` `determined`, docs; file list under "Stage 3 files" below).
+- **Stage 4 changes are uncommitted** (file list under "Stage 4 files" below). Stage 3 is committed in `493c912`.
 - **Git rule:** the student performs all staging, commits and pushes manually. AI sessions must not run `git add`, `commit` or `push`.
 
 ## Review and approval record
@@ -40,7 +41,8 @@ _Last updated: 2026-11-26 (end of the Stage 3 development session; Stage 3 appro
 | Pre-Stage-2 test cleanup | Claude Code, from the student's correction list (ai_log #6) | Student approved |
 | Stage 2: classifiers and selection | Claude Code (ai_log #7, #8) | **Approved by the student** after an independent ChatGPT review of the GitHub repository. Committed `3e01aa4`, pushed |
 | Pre-Stage-3 cleanup (temperature checks, overwrite protection) | Claude Code, from the student's two-item list, itself a result of the review (ai_log #9) | **Approved by the student** after an independent ChatGPT review. Committed `76e0547`, pushed |
-| Stage 3: temperature scaling, review rule, development evaluation | Claude Code (ai_log #10, #11) | Started on the student's explicit approval; **results approved in principle** (2026-11-26), including all five design choices and the serialization fix; final audit done; not committed |
+| Stage 3: temperature scaling, review rule, development evaluation | Claude Code (ai_log #10, #11) | Started on the student's explicit approval; results, the five design choices and the serialization fix approved; final audit done; **independently reviewed, approved, committed (`493c912`) and pushed** |
+| Stage 4: PCA, 18 clustering runs, group quality, default | Claude Code (ai_log #12, #13) | Started on the student's explicit approval (2026-11-26); **approved in principle**, including all design decisions; final audit done (one defect fixed, ai_log #14); not committed |
 | Independent review of Stages 0, 1A, 1B, the pre-Stage-2 cleanup, Stage 2 and the pre-Stage-3 cleanup | ChatGPT, via the GitHub repository (arranged by the student) | Reported by the student: the review included checking all 1,530 development messages against the original BANKING77 `train.csv`, and the work was approved. For Stage 2 it led to the two pre-Stage-3 cleanup items, and later to the deferred G-FREEZE fixture finding (Known issues). The review's prompts and full findings are not stored in this repository; only the student-reported outcomes above are recorded. |
 
 ## Completed work
@@ -78,6 +80,63 @@ _Last updated: 2026-11-26 (end of the Stage 3 development session; Stage 3 appro
   - outputs: `results/metrics.csv`, `results/predictions.csv`, `results/calibration.csv`, `models/route_classifier.json`, `config.json` `determined.calibration`
   - `checks/test_calibration.py` (45 checks) and one check added to `checks/test_models.py`
   - also fixed: a latent Stage 2 pickle-determinism defect found during verification (DEC-35(i), ai_log #11); canonical Stage 2 files unchanged
+
+- **Stage 4 (2026-11-26; approved in principle):**
+  - `models.py`: shared PCA, K-means, diagonal Gaussian mixture (DEC-36 settings, single-threaded), assignments, representatives
+  - `train_evaluate.py --stage 4`: ARI, entropy, MI, label-shuffle test, Stage 4 pipeline and guards; `--stage all` now runs Stage 3 and Stage 4 after the protected Stage 2
+  - outputs: `models/clustering/` (PCA, 18 runs, registry), five CSVs in `results/`, `config.json` `determined.clustering`
+  - `checks/test_clustering.py` (21 checks); report evidence in `docs/stage4_clustering_notes.md`
+
+## Stage 4 results (actual; fit subset only; approved in principle)
+Only `fit.csv` (1,071 messages) was opened; no selection, calibration or test data. Recorded categories were never passed to PCA or clustering; they were used only afterwards to describe and assess groups.
+
+- **Embeddings:** 1,071 × 384, unit length, byte-identical to the Stage 2 fit embeddings (SHA-256 equals `model_registry.json`); encoder weights hash unchanged.
+- **PCA:** 1,071 × 384 → 1,071 × 20 (`svd_solver="full"`, one shared fit). Explained variance: PC1 0.1185; cumulative 0.3875 (5), 0.5398 (10), 0.6299 (15), **0.6898 (20)**.
+- **Runs:** all 18 converged, with no warnings. K-means used 8–15 iterations (inertia 252.5–254.5 at k=6, 174.5–175.9 at k=12, 142.7–143.2 at k=18). The mixtures used 5–29 iterations. **No empty groups in any run.** Group sizes, seed 0:
+
+| Run (seed 0) | Group sizes |
+|---|---|
+| K-means k=6 | 162, 122, 220, 138, 191, 238 |
+| K-means k=12 | 33, 110, 100, 115, 86, 107, 105, 78, 73, 71, 116, 77 |
+| K-means k=18 | 53, 78, 55, 110, 51, 68, 61, 44, 50, 71, 89, 83, 35, 33, 62, 34, 60, 34 |
+| Mixture k=6 | 32, 341, 161, 70, 296, 171 |
+| Mixture k=12 | 70, 79, 76, 32, 95, 72, 84, 215, 68, 108, 101, 71 |
+| Mixture k=18 | 118, 48, 90, 85, 101, 43, 74, 71, 32, 30, 78, 70, 35, 17, 31, 30, 80, 38 |
+
+Seeds 1–2: `results/clustering_runs.csv`.
+
+**Group quality** (H(Y) = 2.4626 nats for every row):
+
+| Method | k | ARI 0–1 | ARI 0–2 | ARI 1–2 | Mean ARI | Observed MI | Shuffled mean | Shuffled 2.5–97.5 % |
+|---|---|---|---|---|---|---|---|---|
+| K-means | 6 | 0.6840 | 0.9562 | 0.6651 | 0.7684 | 1.3170 | 0.0261 | 0.0192–0.0340 |
+| **K-means** | **12** | 0.8960 | 0.8763 | 0.9614 | **0.9112** | 1.8586 | 0.0589 | 0.0457–0.0727 |
+| K-means | 18 | 0.7497 | 0.8003 | 0.7623 | 0.7708 | 1.9186 | 0.0932 | 0.0776–0.1101 |
+| Mixture | 6 | 0.5363 | 0.5445 | 0.8932 | 0.6580 | 1.2515 | 0.0260 | 0.0174–0.0352 |
+| Mixture | 12 | 1.0000 | 0.7591 | 0.7591 | 0.8394 | 1.7059 | 0.0589 | 0.0465–0.0724 |
+| Mixture | 18 | 0.6757 | 0.6139 | 0.7273 | 0.6723 | 1.9434 | 0.0951 | 0.0831–0.1147 |
+
+- Observed MI exceeds all 100 shuffled values in every setting. The 2.5–97.5 % shuffle values form a reference range of MI under random relabelling with the groups held fixed (a permutation null distribution for this fit sample). They are not a confidence interval for a population MI. MI and its shuffled reference both grow with k, so a higher MI does not make a setting better.
+- **Default (approved by the student): K-means, k = 12, seed-0 run `kmeans_k12_s0`** (DEC-37). Reasons:
+  - most stable (every ARI ≥ 0.876)
+  - no empty groups (sizes 33–116)
+  - 9 of 12 groups have ≥ 85 % one category; the mixed groups are interpretable (card security; "where is my card")
+  - k = 18 splits themes and is less stable; k = 6 merges themes and is less stable; the mixtures have a large catch-all group
+
+  Evidence, three groups per setting and the unstable splits: `docs/stage4_clustering_notes.md`.
+
+**Saved artifacts:**
+
+| File | Rows / size | Content |
+|---|---|---|
+| `results/clusters.csv` | 19,278 rows (1,071 × 18) | run_id, method, k, seed, source_id, cluster_id, distance_to_centre (K-means) / membership_probability (mixture) |
+| `results/clustering_results.csv` | 6 rows | three ARIs + mean, n, H(Y), observed MI, shuffled mean / 2.5 % / 97.5 %, count of shuffles ≥ observed, MI/H, seed-0 size summary, default flag |
+| `results/clustering_runs.csv` | 18 rows | settings, convergence, iterations, objective, group sizes, empty groups, artifact + SHA-256 |
+| `results/shuffled_mi.csv` | 600 rows (6 × 100) | run_id, method, k, seed, shuffle_index, shuffle_seed, mi_shuffled, mi_observed (for the Stage 5 histograms) |
+| `results/cluster_groups.csv` | 1,296 rows (216 group + 1,080 representative) | per group: size, empty flag, p(g), top category and share, 12 category counts (the contingency table); per representative: rank, source_id, recorded category, distance or membership probability |
+| `models/clustering/` | 20 files, 230,051 bytes | `pca.joblib`, 18 `<method>_k<k>_s<seed>.joblib`, `clustering_registry.json` |
+
+A Stage 4 run takes about 5 s, mostly loading the encoder.
 
 ## Stage 3 results (actual; development subsets only)
 Nothing was retrained. Inputs: the saved Stage 2 models (hash-checked) and `fit` / `selection` / `calibration`. **No official test file was opened.** T was fitted, and the threshold chosen, on **calibration only**.
@@ -238,7 +297,9 @@ Student's rationale: a coherent banking support domain with enough training exam
 | DEC-32 | Stage 2 artifacts, model IDs, category alignment, encoder handling, data-access guard, deterministic pickling | Implemented (Stage 2) |
 | DEC-33 | Stage 2 reproducibility tolerances; MiniLM batch-composition effect | Implemented (Stage 2) |
 | DEC-34 | Overwrite protection for canonical Stage 2 artifacts/config after downstream decisions or G-FREEZE | Implemented (pre-Stage-3 cleanup); **now active** (Stage 3 decisions exist) |
-| DEC-35 | Stage 3 implementation: data access, Route ID, output schemas, run ID, config keys, overwrite/rerun rules, bootstrap/mistake helpers, pickle determinism | Implemented 2026-11-26; **approved in principle** (incl. the five design choices, DEC-35(k)) |
+| DEC-35 | Stage 3 implementation: data access, Route ID, output schemas, run ID, config keys, overwrite/rerun rules, bootstrap/mistake helpers, pickle determinism | Approved and committed (`493c912`) |
+| DEC-36 | Stage 4 settings (AMB-10) and implementation: fit-only data, one shared PCA (`full` SVD), K-means/mixture settings, single-threaded fitting, outputs, guards | Implemented; **approved by the student 2026-11-26**; rerun guard moved before all writes in the final audit |
+| DEC-37 | Default clustering setting (AMB-11): K-means, k = 12, seed 0 | Chosen 2026-11-26 from the actual results; **approved by the student 2026-11-26** |
 | DEC-25, 26, 27 | Undefined ≠ 0; data-layer test rejection; portability | Approved |
 | DEC-28, 29, 31 | Pinned source + checksums; source IDs; Stage 1B output formats | Implemented |
 
@@ -261,7 +322,19 @@ Student's rationale: a coherent banking support domain with enough training exam
 - **Stage 3 finding (fixed):** before DEC-35(i), a Stage 2 rerun in a process that had already unpickled a model wrote `tfidf_lr.joblib`/`minilm_lr.joblib` with different bytes but identical content. Cause: CPython string identity / shared key tables. The fix changed Stage 2 code (`__getstate__`), not the canonical Stage 2 files; both clean-process and polluted-process reruns are byte-identical to them.
 - **Deferred review finding (G-FREEZE):** the independent ChatGPT review noted that three test helpers copy the canonical `config.json` and then call `write_determined` on the copy: `test_write_determined_preserves_inputs_bytes`, the `fresh_run` fixture and `_protected_root` (all in `checks/test_models.py`). Once G-FREEZE writes `determined.freeze` into the canonical config, `write_determined` will reject those copies with `OverwriteError`, and the tests will fail. This is deliberately **deferred to the G-FREEZE implementation**. The fix belongs there: for example, build the temporary config from `inputs` plus a non-frozen `determined`, or strip `freeze` from the copy before rewriting it.
 - **DEC-34 limits:** the protection is enforced inside `train_evaluate.py`. It does not stop manual edits, `joblib.dump` calls from other code, or git operations, and the files are not made read-only. It detects downstream state from `config.json` `determined`, so Stage 3/4/G-FREEZE must record their decisions there (any non-Stage-2 key counts) for the protection to apply. The `freeze` key name is fixed now; G-FREEZE must use it.
-- Open ambiguities: AMB-06, AMB-07, AMB-10, AMB-11 (later stages); AMB-12/13/14/18 (Stage 6); AMB-15 (provider). AMB-19 resolved in Stage 3 (→ DEC-35). See SPEC.md §24a.
+- **Stage 4:** the groups describe a 20-component PCA that keeps 69 % of the embedding variance. Instability exists outside the default: mixture k=6 has ARI 0.536/0.545, and the K-means k=6 delivery/expiry group splits between seeds. The mixture k=12 seeds 0/1 are identical, but seed 2 splits its 215-message catch-all group.
+- **Stage 4:** mixture membership probabilities are exactly 1.0 for 181 of 9,639 assignments and for 35 of 180 seed-0 representatives. Among those ties, the source-ID tie-breaker decides the ranking.
+- **Stage 4:** K-means and the mixtures run single-threaded (`threadpoolctl`; pinned 3.8.0, already installed with scikit-learn). With 8 OpenMP threads, K-means distances/inertia differed by ≤ 1.1e-16 / 2.8e-14 between runs; assignments were unchanged.
+- **Stage 4:** the default was chosen from the actual results and approved by the student. It must never be changed because of official test results. `config.json` (`determined.clustering.status`, `default.justification`) still says "pending independent review", the wording at the time of the choice. The rerun guard compares the full recorded default, so that text is left unchanged rather than rewriting a recorded decision; the approval is recorded here, in SPEC DEC-37 and in ai_log.
+- **Stage 4 limitations of the default:** k = 12 does not match the 12 categories one-to-one. Three groups are mixed (security, delivery, "where is my card"). The security group partly splits between seeds (73 / 32). The groups describe a 69 %-variance PCA representation.
+- **G-FREEZE test adaptations (complete list, verified in the Stage 4 final audit).** Once `determined.freeze` exists, these checks will fail by design and must be adapted as part of G-FREEZE (for example, by building temporary configs from `inputs` plus a non-frozen `determined`, or by asserting the frozen state instead of its absence):
+  - (1)–(3) `checks/test_models.py`: `test_write_determined_preserves_inputs_bytes`, the `fresh_run` fixture, `_protected_root` (they copy the canonical config and call `write_determined`; the original review finding).
+  - (4) `checks/test_calibration.py::test_config_inputs_and_stage2_view_unchanged_by_stage3` (asserts `freeze` is absent).
+  - (5) `checks/test_calibration.py` `stage3_rerun` fixture (copies the canonical config and reruns Stage 3 with `update_config=True`; `check_stage3_writable` will refuse).
+  - (6) `checks/test_clustering.py` `stage4_rerun` fixture (same pattern for Stage 4).
+  - (7) `checks/test_clustering.py::test_frozen_decisions_unchanged` (asserts `freeze` is absent).
+  - Not affected: the synthetic guard tests that build their own configs, and `test_review_every_enquiry_path_end_to_end` (separate folders, `update_config=False`).
+- Open ambiguities: AMB-06, AMB-07 (Stage 5); AMB-12/13/14/18 (Stage 6); AMB-15 (provider). Resolved: AMB-19 (Stage 3, → DEC-35); AMB-10 (→ DEC-36) and AMB-11 (→ DEC-37) in Stage 4, pending review. See SPEC.md §24a.
 
 ## Verification results
 | When | Check | Result |
@@ -374,16 +447,68 @@ No change to T, the threshold, the frozen models or any frozen artifact; no offi
 8. **5 % criterion:** wording checked in all docs; the caveat above is stated in SPEC DEC-11, here, README and HANDOFF.
 9. **Checks:** `pytest checks -q` → **157 passed**; `pip check` clean; 19 Stage 1/2 artifacts and the 5 Stage 3 outputs (`config.json`, `route_classifier.json`, three CSVs) byte-identical to their recorded hashes; `git diff --check` clean.
 
-## Stage 3 files (uncommitted)
+## Stage 3 files (committed in `493c912`)
 - New: `checks/test_calibration.py`, `results/metrics.csv`, `results/predictions.csv`, `results/calibration.csv`, `models/route_classifier.json`.
 - Modified: `models.py`, `train_evaluate.py`, `checks/test_models.py` (two checks added; none changed or removed), `config.json` (`determined` only), `SPEC.md`, `ROADMAP.md`, `PROJECT_STATUS.md`, `README.md`, `docs/HANDOFF.md`, `ai_log.md`.
 
-## Next steps (after the student's Stage 3 review)
-1. Stage 3 is approved in principle and the final audit is done. The student commits and pushes (file list above) to close Stage 3.
-2. **Stage 4 — Clustering: NOT started.** It needs the student's explicit approval and the AMB-10 settings (`n_init`, `max_iter`, `reg_covar`). Stage 4 must record its decisions under a new `determined` key (e.g. `clustering`).
-3. **G-FREEZE: NOT started.** It comes after Stage 4 and needs explicit approval. Its tasks:
-   - record the frozen hash (`determined.freeze`)
+## Stage 4 verification (2026-11-26)
+- **Before implementation:**
+  - HEAD `493c912` = `origin/main` (after `git fetch`), tree clean; `pytest checks -q` → 157 passed; `pip check` clean
+  - 1,071 / 230 / 229 rows; Route `minilm_lr_C10`, T = 0.7651891597215025, t = 0.7 confirmed
+  - SHA-256 of 23 Stage 1–3 artifacts and `config.json` recorded; PDF pp.10 and 15 read
+- **Settings probe** (synthetic data): the AMB-10 settings run without warnings on scikit-learn 1.9.1. PCA `svd_solver="auto"` would choose the randomized solver without a seed, so `full` is used.
+- **Inspection run** into scratch folders (`update_config=False`, no default), then the default was chosen from the inspected groups (DEC-37), then the real run.
+- **Problems found during verification and fixed** (ai_log #13):
+  1. K-means was not bit-reproducible with 8 OpenMP threads. Compared with the inspection run, labels were identical, but distances differed by ≤ 1.1e-16 and inertia by 2.8e-14. A synthetic probe (8 identical fits differed; 1 thread → identical) confirmed the cause, and fitting/assignment now run single-threaded. The recorded assignments are unchanged (the rerun guard compares their hashes).
+  2. My first rerun comparison was vacuous: zsh did not word-split the file list, so `shasum` hashed nothing. Redone with an explicit array (26 files).
+  3. The existing `test_config_inputs_and_stage2_view_unchanged_by_stage3` hard-coded Stage 3's exact `determined` keys (the issue class of ai_log #9). It was generalized to "Stage 2/3 keys present; only `clustering` may be added". The `freeze` and `inputs` assertions are unchanged.
+- **Reproducibility:**
+  - Two canonical runs: all 26 Stage 4 files plus `config.json` byte-identical.
+  - An isolated scratch run in a new process: all five CSVs and all 19 joblib files byte-identical. `clustering_runs.csv` differed only in the `artifact` path column, because the scratch folder is outside the repository.
+  - The default `python train_evaluate.py --config config.json` (Stage 2 skipped by DEC-34, Stage 3 and Stage 4 rerun) left everything byte-identical.
+- **`.venv/bin/python -m pytest checks -q`: 178 passed** (157 existing, one generalized as described, + 21 in `checks/test_clustering.py`). `pip check`: no broken requirements. `git diff --check`: clean. Mutation check: passing a dummy `y` to the PCA fit made `test_stage4_uses_only_fit_data_and_no_labels_in_fitting` fail; restored (`cmp` identical).
+- **Stage 1–3 artifacts:**
+  - all 23 byte-identical to the start of Stage 4 and to HEAD (`git diff` empty)
+  - `config.json`: `inputs` text byte-identical; `classification` and `calibration` unchanged; new `clustering` key and a regenerated `_note`
+- **Leakage:** `test_stage4_uses_only_fit_data_and_no_labels_in_fitting` reruns Stage 4 in a copy that contains only `fit.csv` and spies on every `open` and every `fit`:
+  - no selection, calibration or test file was opened
+  - every PCA/K-means/mixture fit received `y=None`
+  - there was exactly one PCA fit, on 1,071 × 384
+- **Not done:** cross-platform runs; any official test access (deliberately).
+
+## Stage 4 final audit (2026-11-26, after the student's approval in principle)
+No change to the clustering settings, the default or any frozen decision; no official test access. Independent cross-checks used scikit-learn `adjusted_rand_score` / `mutual_info_score`, `scipy.stats.entropy` and a separate shuffle re-implementation.
+1. **Assignments:** the 19,278 rows join many-to-one to the 1,071 unique fit `source_id`s; exactly one row per run × message; 18 runs × 1,071.
+2. **Reload:** with freshly computed embeddings (byte-identical to Stage 2) and the single saved PCA (one file), all 18 saved models reproduce their saved assignments.
+3. **Groups:** sizes, the 12 category counts, representative rankings and `source_id` tie-breaking match the saved assignments, with 0 mismatches; 18 groups contain tied scores, so the tie-breaker was exercised. **1,296 rows** = 216 `group` rows (Σk = 3 seeds × 2 methods × (6+12+18)) + 1,080 `representative` rows (216 × 5; no group has fewer than 5 members).
+4. **Quality:** all six rows (three ARIs, mean, H(Y), observed MI, shuffled mean, 2.5/97.5 percentiles) agree with the independent recomputation within 8.9e-16.
+5. **Shuffles:** 600/600 values reproduced with an independent seed-42 re-implementation (fresh `default_rng(42)` per setting, 100 permutations); every permutation preserves the category counts; the groups are fixed; 100 per run, seed 42. The 2.5–97.5 % shuffle values form a reference range of MI under random relabelling with the groups held fixed (a permutation null distribution for this fit sample). They are not a confidence interval for a population MI.
+6. **Availability:** seed-0 runs (and seeds 1–2) for all six settings are saved; the default is `kmeans_k12_s0` (the only `default = True` row). Justification and limitations: SPEC DEC-37, Known issues above.
+7. **Modified Stage 3 test:** the `git diff` shows only the key-set assertion changed, from `== {_note, classification, calibration}` to "these three present, and nothing else except `clustering`". The original guarantees are intact (Stage 2/3 keys required, any unexpected key fails, `freeze` absent, `inputs` hash); calibration/classification content is checked by other tests. The audit found that the G-FREEZE adaptation list was **incomplete**. Now complete (7 items, Known issues).
+8. **Threads:** `single_threaded()` limits OpenMP to 1 only inside its `with` block (8 → 1 → 8 verified). It is used only in the Stage 4 functions (`fit_pca`, `_fit_without_warnings`, `cluster_assignments`, `run_stage4`), never in the Stage 2/3 classifier paths (Stage 3 outputs remain byte-identical). The `threadpoolctl==3.8.0` pin equals the installed version; `pip check` is clean.
+9. **Overwrite protection — defect found and fixed:** `run_stage4` called its rerun guard only *after* writing the models and CSVs. Reproduced on a temporary copy: a canonical rerun with a changed default raised `OverwriteError` but had already rewritten `clustering_registry.json` and `clustering_results.csv`. Fix: the guard now runs before any directory is created or file written. New check `test_canonical_rerun_with_changed_default_writes_nothing` (fails with the guard moved back; passes now). Settings, default and outputs are unchanged (canonical rerun byte-identical, 26 files). The freeze guards for Stages 2/3/4 pass (10 guard checks).
+10. **Frozen state:** all 23 earlier artifacts byte-identical to HEAD; `config.json` `inputs` text byte-identical; `classification` and `calibration` equal to HEAD.
+11. **Stage 5 support, all from saved files with no refitting:**
+    - method/k/group selectors: `clusters.csv`, `cluster_groups.csv`
+    - group lists, sizes and empty-group flags: `group` rows
+    - five representatives with IDs: `representative` rows; text joined on `source_id`
+    - category counts: `n_<category>`
+    - Group-quality table (three ARIs, mean, observed MI, H(Y), shuffled mean, interval): `clustering_results.csv`
+    - histograms: 100 values per setting in `shuffled_mi.csv`
+    - default: `config.json` / registry
+12. **Checks:** `pytest checks -q` → **179 passed**; `pip check` clean; `git diff --check` clean.
+- Operational note: during the audit I accidentally ran `git stash push -- train_evaluate.py`. The stash content was verified identical to the working copy (`cmp`) and dropped; no work was lost and no commit or staging occurred.
+
+## Stage 4 files (uncommitted; for the student's review)
+- New: `checks/test_clustering.py` (22 checks), `docs/stage4_clustering_notes.md`, `models/clustering/` (`pca.joblib`, 18 run models, `clustering_registry.json`), `results/clusters.csv`, `results/clustering_results.csv`, `results/clustering_runs.csv`, `results/shuffled_mi.csv`, `results/cluster_groups.csv`.
+- Modified: `models.py`, `train_evaluate.py`, `requirements.txt` (pin `threadpoolctl==3.8.0`, already installed), `checks/test_calibration.py` (one assertion generalized), `config.json` (`determined` only), `SPEC.md`, `ROADMAP.md`, `PROJECT_STATUS.md`, `README.md`, `docs/HANDOFF.md`, `ai_log.md`.
+
+## Next steps (after the student's Stage 4 review)
+1. Stage 4 is approved in principle and audited. The student commits and pushes (file list above) to close Stage 4.
+2. **G-FREEZE: NOT started; needs separate explicit approval.** Its tasks:
+   - record the frozen hash of config + models in `determined.freeze`
    - prepare the test set (`data.prepare_test`) and audit test duplicates (report-only)
-   - score the four entries on test; add the test rows to the three CSVs
-   - run `paired_bootstrap` on test (`results/bootstrap.csv`); save ten test mistakes with `misclassified_examples` (`results/test_mistakes.csv`)
+   - score the four entries on test (test rows in the three Stage 3 CSVs)
+   - run `bootstrap_text_models` → `results/bootstrap.csv`; save ten test mistakes with `misclassified_examples` → `results/test_mistakes.csv`
    - adapt the deferred test fixtures (Known issues)
+3. Stages 5–8: NOT started.

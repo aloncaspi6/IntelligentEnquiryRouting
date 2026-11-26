@@ -1,6 +1,6 @@
 # ROADMAP.md — Intelligent Enquiry Routing
 
-**Progress (2026-11-26):** Stage 0 ✅ · Stage 1 (1A + 1B) ✅ · pre-Stage-2 test cleanup ✅ · **Stage 2 ✅** (`3e01aa4`) · **pre-Stage-3 cleanup ✅** (`76e0547`); all reviewed, approved, committed and pushed (latest commit `577f087`, documentation). **Stage 3 implemented (2026-11-26), approved in principle by the student, final audit done; not committed.** 157 checks pass. **Stage 4 and G-FREEZE: not started**; Stage 4 needs explicit approval.
+**Progress (2026-11-26):** Stage 0 ✅ · Stage 1 (1A + 1B) ✅ · pre-Stage-2 test cleanup ✅ · **Stage 2 ✅** (`3e01aa4`) · **pre-Stage-3 cleanup ✅** (`76e0547`); all reviewed, approved, committed and pushed. **Stage 3 ✅** (`493c912`, independently reviewed, approved, committed and pushed). **Stage 4 implemented (2026-11-26), approved in principle by the student, final audit done; not committed.** 179 checks pass. **G-FREEZE and Stages 5–8: not started**; G-FREEZE needs separate explicit approval.
 
 Requirement IDs refer to [SPEC.md](SPEC.md). Each stage starts only after the previous stage's completion criteria are met **and the user has approved the next stage**. Every stage ends by updating `PROJECT_STATUS.md`, `SPEC.md` (new `DEC-*` / resolved `AMB-*`), `README.md` and `ai_log.md` where relevant.
 
@@ -74,7 +74,7 @@ Stage 1 is split into two approval steps.
 - **Tests:** probability vectors non-negative, sum to 1, length 12, in documented order (all methods/subsets); baseline equals fit proportions; TF-IDF vocabulary learned from fit only (vocabulary unchanged when non-fit text changes); encoder vectors unit-norm, dim 384; hand-calculated log-loss on a toy example (e.g. 0.80 → 0.223, 0.20 → 1.609); tie-break rule unit-tested; reload of saved models reproduces predictions.
 - **Completion criteria:** Route classifier and both retained models frozen and recorded in STATUS/config; no test predictions produced.
 
-## Stage 3 — Calibration and Evaluation (development subsets) — implemented 2026-11-26; approved in principle; final audit done (not committed)
+## Stage 3 — Calibration and Evaluation (development subsets) — ✅ completed, approved and committed (`493c912`)
 
 - **Delivered:** `models.py` (temperature scaling, `fit_temperature` with DEC-10 checks, review-rule functions, Route model ID), `train_evaluate.py --stage 3` (evaluation functions; Stage 3 pipeline; overwrite rules DEC-35(g)), `results/metrics.csv` (1,884 rows), `results/predictions.csv` (6,120 rows), `results/calibration.csv` (78 rows), `models/route_classifier.json`, `config.json` `determined.calibration`, `checks/test_calibration.py` (45 checks) and one new pickle-determinism check in `checks/test_models.py`.
 - **Result:** T = 0.7652 (calibration log-loss 0.2901 → 0.2668); review threshold **t = 0.7** (calibration: 211 of 229 auto-routed, 8 wrong, coverage 92.1 %, error 3.79 %). No Stage 2 model was retrained and no Stage 1/2 artifact changed. No official test data was opened. Details in PROJECT_STATUS.md.
@@ -86,23 +86,32 @@ Stage 1 is split into two approval steps.
 - **Deliverables:** temperature fitting (`models.py`), threshold selection, evaluation functions; `metrics.csv`, `predictions.csv`, `calibration.csv` (`row_type` = bin/threshold) for development subsets; `config.json` updated with T and rule (or review-every-enquiry); bootstrap and test-mistake functions implemented and tested on synthetic data.
 - **Requirements:** CAL-01..07, RULE-01..06, EVAL-01, EVAL-03, EVAL-04, EVAL-08, REL-01..06, REV-01, REV-07, BOOT-02, BOOT-03 (implementation only), DEC-09..12, AMB-19.
 - **Tests:** T > 0; optimiser convergence and boundary-solution checks raise or report (DEC-10); argmax unchanged after scaling; softmax example (score 4 vs 0 → 0.832 at T=1, 0.402 at T=2); log-loss at optimum ≤ log-loss at T=1 on calibration; threshold selection on the PDF's illustrative table returns 0.7 and on an all-failing table returns review-every-enquiry; N_t=0 → error is undefined (NaN / empty CSV cell), **not 0** (DEC-25); bin edges ([0.9,1.0] includes 1.0; 0.1 goes to second bin); empty bins → count 0 and undefined mean/fraction, **not 0**; hand-calculated accuracy/precision/recall/F1/macro-F1 incl. zero-denominator case; bootstrap reproducible with seed 42 and paired indices.
-- **Completion criteria:** T and rule frozen and recorded; development results saved; no test scoring yet. **Status: all met (2026-11-26); approved in principle by the student; final audit done.**
+- **Completion criteria:** T and rule frozen and recorded; development results saved; no test scoring yet. **Status: all met; approved and committed.**
 
-## Stage 4 — Clustering — not started (requires explicit approval)
+## Stage 4 — Clustering — implemented 2026-11-26; approved in principle; final audit done (not committed)
+
+- **Delivered:** clustering functions in `models.py` (shared PCA, K-means, diagonal mixture, assignments, representatives); `train_evaluate.py --stage 4` (ARI, H(Y), MI, shuffle test, pipeline, guards); `models/clustering/` (PCA + 18 runs + registry); `results/clusters.csv` (19,278 rows), `clustering_results.csv` (6), `clustering_runs.csv` (18), `shuffled_mi.csv` (600), `cluster_groups.csv` (1,296); `config.json` `determined.clustering`; `checks/test_clustering.py` (21 checks); `docs/stage4_clustering_notes.md`.
+- **Result:** PCA keeps 69.0 % of the variance; all 18 runs converged with no empty groups. **Default (approved): K-means, k = 12, seed 0** (mean ARI 0.911, the most stable setting; MI 1.859 nats vs a shuffled 97.5th percentile of 0.073). AMB-10 → DEC-36, AMB-11 → DEC-37. Only fit data was used; no Stage 1–3 artifact changed; no test access.
 
 - **Objectives:** PCA(20) on fit encoder vectors; K-means and diagonal GMM for k ∈ {6,12,18} × seeds {0,1,2}; representatives; ARI stability, H(Y), I(G;Y), 100-shuffle MI test; choose default.
 - **Dependencies:** Stage 2 (encoder features of fit set). Independent of Stage 3 except for scheduling.
 - **Deliverables:** clustering code in `models.py`; saved PCA + 18 runs in `models/`; `clusters.csv`, `clustering_results.csv`, shuffled-MI values; default method/k + reg_covar/n_init recorded in `config.json`; notes on groups for report.
 - **Requirements:** CLU-01..11, CQ-01..06, CQ-09, AMB-10, AMB-11.
 - **Tests:** labels not passed to PCA/cluster fitting; 18 runs saved, every fit message assigned in each; reg_covar > 0 recorded; hand-computed H and MI on a tiny contingency table (nats, zero terms omitted); ARI = 1 for relabelled identical partitions; shuffle preserves label counts and is reproducible (seed 42); representatives are nearest-to-centre / highest-probability.
-- **Completion criteria:** default clustering setting frozen with justification.
+- **Completion criteria:** default clustering setting frozen with justification. **Status: met; approved in principle; final audit done (rerun guard moved before all writes).**
 
 ## G-FREEZE — Frozen official test evaluation (gate, requires user approval) — not started
 
 - **Preconditions:** Stages 1–4 complete; `config.json` contains categories order, chosen method/C, T, rule, clustering default; STATUS lists all frozen decisions.
 - **Actions:** record a hash of `config.json` + model files; run the `python train_evaluate.py --config config.json` test-evaluation step (later reruns only for reproducibility verification, DEC-24); audit within-test and train–test duplicates and report counts only (DEC-19); produce test rows in `metrics.csv`, `predictions.csv`, `calibration.csv`, the bootstrap result (BOOT-01..05 data), and ten test mistakes (EVAL-07).
 - **Tests:** "changing test labels does not change models, T, threshold or development results" check (SW-02) passes; frozen hash unchanged after the test run.
-- **Required adjustment (deferred review finding):** the test helpers that copy the canonical `config.json` and call `write_determined` (`test_write_determined_preserves_inputs_bytes`, `fresh_run`, `_protected_root` in `checks/test_models.py`) will be rejected by DEC-34 once `determined.freeze` exists. Adapt them as part of G-FREEZE, for example by building temporary configs from `inputs` plus a non-frozen `determined`.
+- **Required test adaptations:** Once `determined.freeze` exists, these checks will fail by design and must be adapted as part of G-FREEZE (for example, by building temporary configs from `inputs` plus a non-frozen `determined`, or by asserting the frozen state instead of its absence):
+  - (1)–(3) `checks/test_models.py`: `test_write_determined_preserves_inputs_bytes`, the `fresh_run` fixture, `_protected_root` (they copy the canonical config and call `write_determined`; the original review finding).
+  - (4) `checks/test_calibration.py::test_config_inputs_and_stage2_view_unchanged_by_stage3` (asserts `freeze` is absent).
+  - (5) `checks/test_calibration.py` `stage3_rerun` fixture (copies the canonical config and reruns Stage 3 with `update_config=True`; `check_stage3_writable` will refuse).
+  - (6) `checks/test_clustering.py` `stage4_rerun` fixture (same pattern for Stage 4).
+  - (7) `checks/test_clustering.py::test_frozen_decisions_unchanged` (asserts `freeze` is absent).
+  - Not affected: the synthetic guard tests that build their own configs, and `test_review_every_enquiry_path_end_to_end` (separate folders, `update_config=False`).
 - **Completion criteria:** test results saved; hash recorded in STATUS; no decision changed afterwards.
 
 ## Stage 5 — Statistical Web Application

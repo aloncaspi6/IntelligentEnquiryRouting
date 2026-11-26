@@ -656,8 +656,11 @@ def test_config_inputs_and_stage2_view_unchanged_by_stage3(saved) -> None:
     cfg = saved["cfg"]
     assert hashlib.sha256(json.dumps(cfg["inputs"], sort_keys=True).encode()).hexdigest() == \
         "b9856a9a9fec45d3271860926e26cea420ae919e8a439dda8b6953f6264154a3"
-    assert T.FREEZE_KEY not in cfg["determined"]  # G-FREEZE not started
-    assert set(cfg["determined"]) == {"_note", "classification", "calibration"}
+    assert T.FREEZE_KEY not in cfg["determined"]  # G-FREEZE not started (adapt at G-FREEZE, like the deferred fixtures)
+    # Stage-independent (Stage 4 review): Stage 2/3 keys present; the only other key allowed
+    # before G-FREEZE is the later-stage 'clustering' decision.
+    keys = set(cfg["determined"])
+    assert {"_note", "classification", "calibration"} <= keys <= {"_note", "classification", "calibration", "clustering"}
     assert cfg["determined"]["calibration"]["evaluation"]["official_test"].startswith("not evaluated")
     assert not (PROCESSED / "test.csv").exists()  # official test not prepared
 

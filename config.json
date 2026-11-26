@@ -76,7 +76,7 @@
     }
   },
   "determined": {
-    "_note": "Written by train_evaluate.py as decisions are made (Stages 2-4, G-FREEZE). Stage 2 (classification) and Stage 3 (calibration: T and review rule) are determined; Stage 4 and G-FREEZE are not.",
+    "_note": "Written by train_evaluate.py as decisions are made (Stages 2-4, G-FREEZE). Determined: Stage 2 (classification), Stage 3 (calibration: T and review rule), Stage 4 (clustering default); not yet determined: G-FREEZE.",
     "classification": {
       "stage": 2,
       "category_order": [
@@ -310,6 +310,149 @@
         "metrics": "results/metrics.csv",
         "predictions": "results/predictions.csv",
         "calibration": "results/calibration.csv"
+      }
+    },
+    "clustering": {
+      "stage": 4,
+      "pca": {
+        "artifact": "models/clustering/pca.joblib",
+        "sha256": "cb9a20da00d7f35177666e4b914684253fdd6eeb16d19171cd8ee0fa87a35390",
+        "settings": {
+          "n_components": 20,
+          "svd_solver": "full",
+          "whiten": false,
+          "input": "float64 copy of the unit-norm float32 MiniLM embeddings of the fit subset"
+        },
+        "cumulative_explained_variance_ratio": 0.689757248486375
+      },
+      "methods": [
+        "kmeans",
+        "gaussian_mixture"
+      ],
+      "k_values": [
+        6,
+        12,
+        18
+      ],
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "kmeans": {
+        "n_init": 10,
+        "max_iter": 300,
+        "tol": 0.0001,
+        "init": "k-means++",
+        "algorithm": "lloyd"
+      },
+      "gaussian_mixture": {
+        "covariance_type": "diag",
+        "reg_covar": 1e-06,
+        "n_init": 5,
+        "max_iter": 300,
+        "tol": 0.001,
+        "init_params": "kmeans"
+      },
+      "default": {
+        "method": "kmeans",
+        "k": 12,
+        "seed": 0,
+        "run_id": "kmeans_k12_s0",
+        "justification": "Chosen 2026-11-26 after inspecting all six settings (pending independent review). K-means k=12 is the most stable setting (ARI 0.896 / 0.876 / 0.961, mean 0.911; next best Gaussian mixture k=12, 0.839, whose seed 2 disagrees at 0.759), has no empty groups (sizes 33-116), and its groups read as support themes: 9 of 12 have one recorded category for >= 85 % of members (activation, change PIN, PIN blocked, expiry, linking, US delivery time, declined payment, unrecognised payment), and the mixed ones are interpretable (a card-security group of compromised / lost / unrecognised enquiries; a 'where is my card / find my card' group). Its observed MI (1.859 nats) is far above the shuffled reference (mean 0.059, 97.5th pct 0.073). k=18 has slightly higher MI (1.919 K-means, 1.943 mixture) but lower stability (0.771, 0.672) and splits themes (e.g. PIN blocked into two groups); MI tends to grow with k, so it was not the deciding criterion. k=6 merges distinct themes (change PIN with PIN blocked; declined with unrecognised payments) and is less stable (0.768, 0.658)."
+      },
+      "status": "pending independent review; never changed because of official test results",
+      "all_settings_available": "all six method/k seed-0 runs (and seeds 1-2) are saved and selectable",
+      "assignments_sha256": {
+        "kmeans_k6_s0": "a7f69434b72979622571f20150fb170e7546f2faa93c0d74667a6154458f9f81",
+        "kmeans_k6_s1": "802b8b0389c71d268c81a5bfa9bdac02ee42915f3945e89111b492cae1f8b866",
+        "kmeans_k6_s2": "a3f5fa84d43cb4c1251bc44d965328c2a536c1c04df58c14171ec736e609a2a5",
+        "kmeans_k12_s0": "7e9fd22e9252f779a14e39aa13143a6d569da5fedbc479d1ed8f59a6fabe2b80",
+        "kmeans_k12_s1": "fdfdfe87dd8f5ab0b9c777546a73ac38ee66b823d233c8106535107aefd64289",
+        "kmeans_k12_s2": "d7bd417aa86ae38bd2182079c62d3e9eba8f7a16abf98a4267c3c1eef41a9eb2",
+        "kmeans_k18_s0": "fce968f43cf43298d5dd8aa80200aadc3c58582a31db0cded3a4902ccc94007a",
+        "kmeans_k18_s1": "6093c320c3663dee5b41a6a856ac1f49903347fb5224e61d821f48f6d4a11a2b",
+        "kmeans_k18_s2": "2a186e9921c75ebb20ca92c3212edc8aa4613fe5cda3960a73a139fdf769b338",
+        "gaussian_mixture_k6_s0": "af1a1a08048dde47d14c69107c26a7873ce767d462bea9acbfade95cfa1f0764",
+        "gaussian_mixture_k6_s1": "da99ef17d4df44b86ec4fdcca186fda57066f630c391029b5a09f56265d4e5a4",
+        "gaussian_mixture_k6_s2": "f16ce96930737b7b0bb8906d4e42431ea7ae087a1f40f8247f1b05ae30c25c91",
+        "gaussian_mixture_k12_s0": "9e4cc5d2652f28a600104c13f63e267d2e47e96eb32bd755874129ac33ea4d7c",
+        "gaussian_mixture_k12_s1": "f4288023a4b01b79fc6d233927eb2b40746c637bcba3f155b32043f229943379",
+        "gaussian_mixture_k12_s2": "15fed4f02211027eec23f8d9b7a5f74c3ce280173f2fe04466ed8fea3d39d3d1",
+        "gaussian_mixture_k18_s0": "4a347e8eaf3fe187c6fc10c6b70d8c6c50a4c1c862ff01c2a602c8c313ff01ca",
+        "gaussian_mixture_k18_s1": "8a2d9bc834597cdcd1476bc2a0f139d37a84e45672674502d24f7ecb8f2dc8c0",
+        "gaussian_mixture_k18_s2": "b06b71f4e8d5aa0956763674d90368776ae9c86abac8cfc46c25aead1fc9f54e"
+      },
+      "quality_summary": [
+        {
+          "method": "kmeans",
+          "k": 6,
+          "ari_mean": 0.768422036423735,
+          "mi_observed": 1.3169878429175776,
+          "mi_shuffled_mean": 0.026060542576298418,
+          "mi_shuffled_p2_5": 0.019247388777905352,
+          "mi_shuffled_p97_5": 0.0340216073002769,
+          "n_empty_groups_s0": 0
+        },
+        {
+          "method": "kmeans",
+          "k": 12,
+          "ari_mean": 0.9112262177122353,
+          "mi_observed": 1.858639448188242,
+          "mi_shuffled_mean": 0.05891579025456763,
+          "mi_shuffled_p2_5": 0.045673465010811216,
+          "mi_shuffled_p97_5": 0.07271157607769455,
+          "n_empty_groups_s0": 0
+        },
+        {
+          "method": "kmeans",
+          "k": 18,
+          "ari_mean": 0.7707682283168338,
+          "mi_observed": 1.918598294762561,
+          "mi_shuffled_mean": 0.09317058178348699,
+          "mi_shuffled_p2_5": 0.07763002335500468,
+          "mi_shuffled_p97_5": 0.11010112181451458,
+          "n_empty_groups_s0": 0
+        },
+        {
+          "method": "gaussian_mixture",
+          "k": 6,
+          "ari_mean": 0.6580076661818428,
+          "mi_observed": 1.2515322311033343,
+          "mi_shuffled_mean": 0.02599764428643471,
+          "mi_shuffled_p2_5": 0.017440635701193617,
+          "mi_shuffled_p97_5": 0.03518689891787865,
+          "n_empty_groups_s0": 0
+        },
+        {
+          "method": "gaussian_mixture",
+          "k": 12,
+          "ari_mean": 0.8393685349910402,
+          "mi_observed": 1.705919537803673,
+          "mi_shuffled_mean": 0.05891907692568904,
+          "mi_shuffled_p2_5": 0.04651907429973554,
+          "mi_shuffled_p97_5": 0.07239255240684828,
+          "n_empty_groups_s0": 0
+        },
+        {
+          "method": "gaussian_mixture",
+          "k": 18,
+          "ari_mean": 0.6723113192644163,
+          "mi_observed": 1.9433563803215397,
+          "mi_shuffled_mean": 0.09505514505117894,
+          "mi_shuffled_p2_5": 0.08311419090452694,
+          "mi_shuffled_p97_5": 0.11473710187561428,
+          "n_empty_groups_s0": 0
+        }
+      ],
+      "entropy_y_nats": 2.462574925567374,
+      "artifacts": {
+        "registry": "models/clustering/clustering_registry.json",
+        "clusters": "results/clusters.csv",
+        "clustering_results": "results/clustering_results.csv",
+        "clustering_runs": "results/clustering_runs.csv",
+        "shuffled_mi": "results/shuffled_mi.csv",
+        "cluster_groups": "results/cluster_groups.csv"
       }
     }
   }

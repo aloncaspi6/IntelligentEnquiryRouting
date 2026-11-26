@@ -10,6 +10,9 @@ scipy==1.17.1
 # Machine learning
 scikit-learn==1.9.1
 joblib==1.6.0
+# threadpoolctl: already installed as a scikit-learn dependency; pinned because Stage 4 imports it
+# directly to run K-means single-threaded for bit-reproducible results (DEC-36).
+threadpoolctl==3.8.0
 
 # Sentence encoder (all-MiniLM-L6-v2) and the stack it runs on;
 # pinned explicitly because they affect the encoder's numeric output.
