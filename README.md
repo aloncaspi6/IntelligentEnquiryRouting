@@ -4,14 +4,14 @@ A Python/Streamlit application that classifies banking customer enquiries into 1
 
 Final project for **Foundations of Data Science — Final Project, Option A ("Customer-Enquiry Routing App")**.
 
-> **Status (2026-11-26):** Stages 0–4 are complete, reviewed, approved and committed (latest commit `9845393`). **G-FREEZE is completed and approved in principle by the student (all decisions frozen and hash-verified, then the official test set evaluated once); not yet committed.** The three classifiers are trained on the fit subset; C and the Route classifier were chosen on selection; T and the review threshold were fitted on calibration; the message groups are fitted on the fit subset only. **No application screens or LLM agent exist yet** (Stages 5–8 have not started). See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/HANDOFF.md](docs/HANDOFF.md).
+> **Status (2026-11-26):** Stages 0–4 and G-FREEZE are complete, approved and committed (latest commit `45c3744`). **Stage 5 — the Streamlit application with four statistical screens — is implemented and approved by the student (not yet committed).** The three classifiers are trained on the fit subset; C and the Route classifier were chosen on selection; T and the review threshold were fitted on calibration; the message groups are fitted on the fit subset only. **The LLM analysis agent does not exist yet** (screen 5 is a placeholder; Stages 6–8 have not started). See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## Implemented vs planned
 
 | Implemented and tested | Planned (not implemented) |
 |---|---|
 | Reproducible, checksum-verified BANKING77 download (`data.py download` / `verify`) | |
-| Training-only exploration (`data.py explore`, `results/stage1a/`) | Streamlit app with five screens (Stage 5) |
+| Training-only exploration (`data.py explore`, `results/stage1a/`) | Screen 5: LLM analysis agent (Stage 6) |
 | Frozen 12 categories (`data/intents.json`) and `config.json` inputs | LLM analysis agent (Stage 6); agent tests, report, video (Stages 7–8) |
 | Duplicate/conflict handling and the grouped stratified 70/15/15 split (`data.py prepare`, `data/processed/`) | |
 | Stage 2 classifiers (`models.py`, `train_evaluate.py --stage 2`): frequency baseline, TF-IDF + LR, frozen MiniLM + LR; six selection scores; saved models in `models/` | |
@@ -19,7 +19,8 @@ Final project for **Foundations of Data Science — Final Project, Option A ("Cu
 | Stage 4 (`train_evaluate.py --stage 4`, approved in principle): one shared PCA (20 dims) on fit embeddings; K-means and diagonal Gaussian mixture for k = 6/12/18 × seeds 0/1/2; representatives; ARI stability, entropy/mutual information, 100-shuffle test; default K-means k = 12 | |
 | G-FREEZE (`--stage freeze` / `test` / `verify`, approved in principle): hash-verified freeze record and manifest; official test subset (480) with duplicate audit; test rows for all four models; frozen review rule on test; paired bootstrap; ten test mistakes; reproducibility verification | |
 | Overwrite protection for canonical artifacts once later decisions exist or after G-FREEZE (DEC-34, DEC-35, DEC-36, DEC-38) | |
-| 202 automated checks (`checks/`) | |
+| Streamlit application (`streamlit run app.py`, approved): Data overview, Route an enquiry, Explore request groups, Compare models — from saved files only | |
+| 252 automated checks (`checks/`) | |
 
 ## Purpose
 
@@ -28,7 +29,7 @@ A bank's customer-support manager pastes an enquiry and gets:
 - a suggested category and either **automatic route** or **needs human review**, based on a confidence threshold chosen from held-out calibration data,
 - tools to inspect data, compare models, browse message groups and ask an analysis agent questions answered from saved results with traceable evidence.
 
-## Planned application screens (not yet implemented)
+## Application screens (Stage 5; screen 5 planned)
 
 | Screen | What it will do |
 |---|---|
@@ -179,11 +180,23 @@ It also records `config.json` `determined.clustering`. It runs single-threaded f
 
 **Stage 3 results (approved; development subsets only, no test data):** T = **0.7652** (calibration log-loss 0.2901 → 0.2668). Route model ID `route_minilm_lr_C10_T0.7652`. **Review threshold t = 0.7**: on calibration, 211 of 229 enquiries auto-routed, 8 of them wrong (coverage 92.1 %, error 3.8 %). Accuracy is unchanged by scaling (fit 0.987, selection 0.930, calibration 0.926). The ≤ 5 % criterion is an observed in-sample calibration result on 229 messages (8 errors); it does not guarantee a population or future/test error below 5 % (p.9). Calibration results are in-sample for T and t; an independent check comes only from the official test set at the G-FREEZE gate. Details: [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
-### Planned (later stages)
+### Run the application (Stage 5)
 
 ```bash
-streamlit run app.py                            # Stage 5+
+streamlit run app.py        # opens http://localhost:8501
 ```
+
+The app loads the saved models and results only; it never trains or recomputes statistics, and it writes no files. The first **Route** request loads the pinned MiniLM encoder (downloaded once into the Hugging Face cache). Screens:
+
+| Screen | What it shows |
+|---|---|
+| Data overview | Fit / selection / calibration / all development; counts, character and word lengths, source messages with IDs, duplicates and exclusions |
+| Route an enquiry | Paste text and press Route: suggested category, confidence, automatic route or human review (saved rule), top three, all 12 calibrated probabilities, model ID, T, rule; CSV export |
+| Explore request groups | K-means / Gaussian mixture, k = 6 / 12 / 18 (saved seed-0 runs; default K-means k = 12); sizes, category counts, representatives; Group quality and the shuffled-MI histogram |
+| Compare models | Four models × fit / selection / calibration / official test: scores, per-category table, confusion matrix, mistakes; training and selection; confidence and review; TF-IDF versus encoder bootstrap |
+| Ask the analysis agent | Placeholder only (Stage 6 not started) |
+
+Navigation is grouped in the sidebar (Operations, Analytics, Assistant). Route is the default page at `/`; other pages are at `/overview`, `/compare`, `/groups` and `/agent`. Confidence is shown as a percentage, and undefined statistics as "Undefined" (an empty cell in CSV downloads). The theme is in `.streamlit/config.toml`.
 
 ## Data
 
@@ -233,6 +246,7 @@ requirements.txt   pinned dependencies
 config.json        fixed input settings (`inputs`) and determined settings (`determined`: Stage 2 `classification`, Stage 3 `calibration`, Stage 4 `clustering`)
 data.py            dataset download, integrity checks, duplicate/conflict analysis, exploration, split
 models.py          baseline, TF-IDF + LR, frozen MiniLM + LR, stable log-loss, selection rules, temperature scaling, review rule, PCA + clustering
+app.py, app_data.py, app_charts.py  Streamlit app (UI), data layer and Route inference, figures
 train_evaluate.py  pipeline (`--stage 2`: training + selection; `--stage 3`: calibration + development evaluation; `--stage 4`: clustering + group quality; `--stage freeze/test/verify`: G-FREEZE)
 models/            saved Stage 2 models + model_registry.json; route_classifier.json (T + review rule, Stage 3); clustering/ (PCA, 18 runs, registry, Stage 4)
 results/selection_scores.csv, results/baseline_selection_score.csv   Stage 2 selection scores

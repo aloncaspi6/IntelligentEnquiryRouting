@@ -1,6 +1,6 @@
 # ROADMAP.md — Intelligent Enquiry Routing
 
-**Progress (2026-11-26):** Stage 0 ✅ · Stage 1 (1A + 1B) ✅ · pre-Stage-2 test cleanup ✅ · **Stage 2 ✅** (`3e01aa4`) · **pre-Stage-3 cleanup ✅** (`76e0547`); all reviewed, approved, committed and pushed. **Stage 3 ✅** (`493c912`, independently reviewed, approved, committed and pushed). **Stage 4 ✅** (`9845393`). **G-FREEZE completed (2026-11-26); approved in principle by the student; not committed.** 202 checks pass. **Stages 5–8: not started**; Stage 5 needs explicit approval.
+**Progress (2026-11-26):** Stage 0 ✅ · Stage 1 (1A + 1B) ✅ · pre-Stage-2 test cleanup ✅ · **Stage 2 ✅** (`3e01aa4`) · **pre-Stage-3 cleanup ✅** (`76e0547`); all reviewed, approved, committed and pushed. **Stage 3 ✅** (`493c912`, independently reviewed, approved, committed and pushed). **Stage 4 ✅** (`9845393`). **G-FREEZE ✅** (`45c3744`). **Stage 5 ✅ approved by the student (2026-11-26); not yet committed.** 259 checks pass. **Stages 6–8: not started.**
 
 Requirement IDs refer to [SPEC.md](SPEC.md). Each stage starts only after the previous stage's completion criteria are met **and the user has approved the next stage**. Every stage ends by updating `PROJECT_STATUS.md`, `SPEC.md` (new `DEC-*` / resolved `AMB-*`), `README.md` and `ai_log.md` where relevant.
 
@@ -100,7 +100,7 @@ Stage 1 is split into two approval steps.
 - **Tests:** labels not passed to PCA/cluster fitting; 18 runs saved, every fit message assigned in each; reg_covar > 0 recorded; hand-computed H and MI on a tiny contingency table (nats, zero terms omitted); ARI = 1 for relabelled identical partitions; shuffle preserves label counts and is reproducible (seed 42); representatives are nearest-to-centre / highest-probability.
 - **Completion criteria:** default clustering setting frozen with justification. **Status: met; approved in principle; final audit done (rerun guard moved before all writes).**
 
-## G-FREEZE — Frozen official test evaluation — completed 2026-11-26; approved in principle (not committed)
+## G-FREEZE — Frozen official test evaluation — ✅ completed, approved and committed (`45c3744`)
 
 - **Delivered:** `python train_evaluate.py --config config.json --stage freeze` (freeze record + `models/freeze_manifest.json`, DEC-38); `--stage test` (frozen official test evaluation, written once, then verified); `--stage verify` (DEC-24 reproducibility). Outputs: `data/processed/test.csv` (480), `test_manifest.json`; test rows appended to `metrics.csv` (+628), `predictions.csv` (+1,920), `calibration.csv` (+26); `review_outcomes.csv`, `bootstrap.csv`, `bootstrap_resamples.csv`, `test_mistakes.csv`, `test_duplicate_audit.csv`; `checks/test_gfreeze.py` (21 checks); `docs/gfreeze_test_notes.md`.
 - **Result:** Route accuracy 0.9437, macro-F1 0.9437, log-loss 0.1878 (encoder before scaling 0.2290; TF-IDF 0.3879; baseline 2.5082). Frozen rule t = 0.7: 439/480 auto-routed, 12 wrong (error 2.73 %, ≤ 5 %; coverage 91.46 %). Bootstrap Δ = 0.1589 [0.1222, 0.1992], favouring the encoder. Duplicate audit: 3 test messages duplicate development messages (reported only). No decision changed.
@@ -111,14 +111,16 @@ Stage 1 is split into two approval steps.
 - **Test adaptations (done):** the seven documented items run against explicitly isolated, non-frozen temporary configs (`checks/conftest.py::nonfrozen_config_text`) or assert that the freeze is present and verified. Three development-row structure tests that the Stage 4 audit missed, and three consequences of authorised changes, were also adapted (PROJECT_STATUS "Known issues"). Production protections were not relaxed.
 - **Completion criteria:** test results saved; hash recorded in STATUS; no decision changed afterwards. **Status: met; approved in principle (2026-11-26).** The chronology of test access is in PROJECT_STATUS "G-FREEZE clarifications".
 
-## Stage 5 — Statistical Web Application
+## Stage 5 — Statistical Web Application — implemented and approved 2026-11-26 (not committed)
+
+- **Delivered:** `app.py` (navigation shell), `views/` (one file per screen), `app_ui.py`, `app_data.py`, `app_charts.py`, `.streamlit/config.toml` (run: `streamlit run app.py`). Four statistical screens from saved files only, plus an agent placeholder. `checks/test_app.py` has 57 checks (AppTest walkthrough). The presentation was redesigned on the student's request, with no scientific change. AMB-06/07 were resolved by the student (DEC-40). No frozen artifact changed; no new dependency. Approved by the student (2026-11-26).
 
 - **Objectives:** implement screens 1–4 in Streamlit from saved files only (no training at startup).
 - **Dependencies:** G-FREEZE.
 - **Deliverables:** `app.py` with Data overview, Route an enquiry, Explore request groups (incl. Group quality), Compare models (four panels); all CSV downloads; Plotly charts (confusion matrix, reliability curves, coverage–error plot, bootstrap summary, MI histogram); screen 5 placeholder clearly labelled "not yet available" only if needed for navigation.
 - **Requirements:** SCR-1..4, MOD-03..11, RULE-07..10, EVAL-05, EVAL-06, REL-05, REV-02..06, BOOT-05, CQ-07, CQ-08, CLU-08..10, SW-04, SW-13, AMB-06, AMB-07.
 - **Tests:** app helper functions unit-tested (Route result for a known text; empty input handled; review-every-enquiry display path; exported CSV columns/values equal displayed values; ten-bin table always 10 rows; misclassified list ≤ 10); app starts headless (`streamlit run app.py --server.headless true`) without errors; manual walkthrough recorded in STATUS.
-- **Completion criteria:** all four statistical screens satisfy their SPEC IDs from saved files.
+- **Completion criteria:** all four statistical screens satisfy their SPEC IDs from saved files. **Status: met (2026-11-26); approved by the student, including the redesigned UI.** Coverage table: PROJECT_STATUS "Stage 5".
 
 ## Stage 6 — LLM Analysis Agent
 

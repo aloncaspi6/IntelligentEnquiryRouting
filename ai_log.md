@@ -14,11 +14,11 @@ Required by the project specification (PDF p.23, SPEC.md SW-08..SW-10).
 | Category | Required | Logged | Entries |
 |---|---|---|---|
 | Design | 2 | 2 | #1, #2 |
-| Implementation | 2 | 6 | #3, #5, #7, #10, #12, #15 |
-| Checking / debugging | 2 | 8 | #4, #6, #8, #9, #11, #13, #14, #16 |
+| Implementation | 2 | 8 | #3, #5, #7, #10, #12, #15, #17, #19 |
+| Checking / debugging | 2 | 9 | #4, #6, #8, #9, #11, #13, #14, #16, #18 |
 | Corrected or rejected suggestion | ≥ 2 | 3 | #2 (student corrections to the AI-written spec), #6 (student corrections to AI-written tests), #9 (student corrections to the AI's Stage 2 test and missing overwrite safeguard) |
 
-_Tracker verified against the entries on 2026-11-26. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10, #11, #12, #13, #14, #15 and #16 are **not** counted. Only #2, #6 and #9, all student corrections of AI output, are counted._
+_Tracker verified against the entries on 2026-11-26. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6 and #9, all student corrections of AI output, are counted._
 
 ## Roles and review record
 
@@ -43,6 +43,8 @@ _Tracker verified against the entries on 2026-11-26. Process or tooling preferen
 | Stage 4 approved in principle (2026-11-26) | Student: "Stage 4 results reviewed and approved in principle. I approve: DEC-36 clustering settings. Full-SVD PCA. DEC-37: K-means, k=12, seed=0 as the default. Single-threaded clustering for reproducibility. The threadpoolctl dependency pin. Generalizing the existing Stage 3 config check, provided its original guarantees remain intact. Before closing Stage 4, perform a focused final audit". Audit: PROJECT_STATUS.md "Stage 4 final audit". Not yet committed. |
 | Stage 4 approved and committed; G-FREEZE started (2026-11-26) | Student: "The student explicitly approves starting G-FREEZE. Stage 4 has been reviewed, approved, committed and pushed." Commit `9845393`. The same instruction approved updating the stale "pending independent review" clustering wording as a documentation-only change. **G-FREEZE itself is not yet reviewed or approved.** |
 | G-FREEZE approved in principle (2026-11-26) | Student: "G-FREEZE results are approved in principle. I approve DEC-38, the new result files, and including message text in test_mistakes.csv." They asked for the rehearsal chronology, confirmation of test access only after a verified freeze, manifest integrity, the historical Stage 3 note kept unchanged, and a Stage 6 restriction on test-derived data (DEC-39). Not yet committed. |
+| G-FREEZE committed; Stage 5 started (2026-11-26) | Commit `45c3744` ("G"). Student: "The student explicitly approves starting Stage 5." Same message: AMB-06 (development subsets only, plus a combined view) and AMB-07 (characters and words; character histogram). An earlier message with only Stage 5 completion requirements was not treated as approval; the AI asked first. Stage 5 was later approved (next row). |
+| Stage 5 approved (2026-11-26) | Student: "The student approves the redesigned UI and Stage 5 implementation." The same message asked to remove the pre-redesign screenshots and not to capture new ones. Not committed; the student commits manually. |
 
 ---
 
@@ -534,3 +536,105 @@ Same G-FREEZE prompt as #15: "If any genuine correctness defect is found, docume
 
 ### Files
 `train_evaluate.py`, `checks/test_calibration.py`, `checks/test_clustering.py`, `checks/test_gfreeze.py`.
+
+---
+
+## Interaction #17 — Implementation: Stage 5 Streamlit application
+
+- **Date:** 2026-11-26
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Implementation
+- **Corrected / rejected suggestion:** No. The student later approved Stage 5 (#19) without technical corrections to this work.
+
+### Prompt (excerpt)
+> Stage 5 — Statistical Web Application. The student explicitly approves starting Stage 5. … Create a professional local Streamlit application for a bank's customer-support manager. … Never retrain models, refit transformations, recalibrate probabilities, select thresholds, rerun clustering or recompute official evaluation statistics at application startup. … Perform a real headless Streamlit startup check and a walkthrough of all four screens. Distinguish automated interaction tests from actual visual or manual verification.
+
+### What the AI did (response excerpt)
+- `app_data.py` (pure data layer: saved-artifact tables, `RouteService` inference through the frozen `models` functions, refusal of `test` on Data overview), `app_charts.py` (Plotly), and `app.py` (sidebar navigation, four screens and the placeholder, cached read-only loaders, downloads exporting the displayed DataFrames, deep links).
+- `checks/test_app.py` (50 checks, including an AppTest walkthrough that spies on every fit/stage entry point and compares all canonical hashes).
+- Real headless server (`/_stcore/health` → `ok`); genuine screenshots captured with headless Chrome over the DevTools protocol and inspected (`docs/screenshots/stage5/`).
+
+### Decision
+Student decisions: Stage 5 approval and AMB-06/07. AI choices for review (DEC-40): module split, default views (Compare opens on Route / official test), `?enquiry=` deep link, "None" display for undefined values, saving screenshots under `docs/`.
+
+### Executed verification (actual output)
+- Before: HEAD `45c3744` = `origin/main`, clean; 202 passed; freeze verified; 60 hashes recorded.
+- After: `pytest checks -q` → 252 passed; `pip check` clean; `git diff --check` clean; freeze verified; all 60 preflight artifacts byte-identical; `git status` shows only new files plus documentation.
+
+### Files
+`app.py`, `app_data.py`, `app_charts.py`, `checks/test_app.py`, `docs/screenshots/stage5/*.png`, documentation. Not committed.
+
+---
+
+## Interaction #18 — Checking/debugging: what the screenshots revealed
+
+- **Date:** 2026-11-26
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Checking / debugging
+- **Corrected / rejected suggestion:** No. The AI's own checks found these issues, so they are **not** counted as student corrections.
+
+### What happened and the fix
+| Finding (actual) | Cause | Fix |
+|---|---|---|
+| The first headless screenshots were ~15 KB and identical in size; viewing one showed only Streamlit's grey loading skeleton | Chrome `--virtual-time-budget` ends before the app's websocket session delivers content | Not used as evidence. Replaced by real-time capture over the DevTools protocol, polling for each screen's own text |
+| The sidebar looked clipped in screenshots | A DOM probe showed it intact (left 0, width 300, no transform); the cause was `captureBeyondViewport` with a device-metrics override | Captured with a natively tall window; the sidebar renders fully |
+| Tab screenshots still showed the first tab | My selector `button[role=tab]` matched nothing (tabs are `div[role=tab]`) | Real mouse events at each tab's centre; panels C and D then rendered and were inspected |
+| Truncated Route status/confidence cards, clipped "suggested" annotation; Compare defaulting to the uninformative baseline; captions claiming "blank" where Streamlit shows "None"; "95 %" bootstrap label; truncated encoder label | Layout and wording choices visible only in a real render | Fixed: smaller metric font, wider columns, shorter labels with help text, axis room, Route as the Compare default, corrected captions, "2.5–97.5 %" label |
+| An AppTest check compared selectbox options with raw values | AppTest returns the formatted labels | Compared with the labels, and asserted that the test option is absent |
+
+### Executed verification (actual output)
+- Mutation checks: Route ignoring T → "2 failed"; a hidden K-means fit in a loader → "1 failed"; restored (`cmp`).
+- Final suite → 252 passed; server log: 0 errors.
+
+### Files
+`app.py`, `app_charts.py`, `checks/test_app.py`.
+
+---
+
+## Interaction #19 — Implementation: Stage 5 presentation redesign
+
+- **Date:** 2026-11-26
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Implementation
+- **Corrected / rejected suggestion:** No. Midway, the student said: "We are overengineering the UI redesign … Stop debugging automated screenshots. I will inspect the website manually." That is a scope and process instruction, not a technical correction, so it is not counted.
+
+### Prompt (excerpt)
+> Stage 5 — Premium UI/UX Redesign … make this application look like a credible financial-services product … Frozen science unchanged … Do not stage, commit or push. Do not begin Stage 6.
+
+### What the AI did
+- Design research:
+  - Only the Stripe Apps design guidelines and IBM Carbon data-visualisation guidance could be read.
+  - Revolut returned HTTP 403; Wise, Visa and American Express gave empty shells or redirects. No lessons are attributed to them.
+- Defined an original design system:
+  - `.streamlit/config.toml` theme
+  - tokens and components in `app_ui.py`
+  - restyled `app_charts.py`
+- Split screens into `views/*.py` under a grouped `st.navigation` shell.
+- Redesigned all four screens and the placeholder. Details: PROJECT_STATUS "Stage 5".
+- Reordered display columns so readable names come first. The data values are unchanged.
+- Adapted `checks/test_app.py` to the new navigation and components.
+
+### Problems found during the work (the AI's own, fixed)
+| Finding | Fix |
+|---|---|
+| `_layout(**kw)` raised "multiple values for keyword argument" when a chart overrode `margin` or `plot_bgcolor` | Merge the defaults with the overrides before `update_layout` |
+| A test helper matched the CSS `<style>` block instead of the decision card | Match the card element and exclude `<style>` |
+| `/route` returned "Page not found": Streamlit serves the default page only at `/` | Removed the misleading `url_path`; test updated |
+| The primary Route button label was invisible (navy on navy), seen in a headless capture | Explicit white label colour for primary buttons |
+| A trailing comment placed before a comma broke `app.py` (SyntaxError in the server log) | Fixed; a fresh server log shows no errors |
+
+### Executed verification (actual output)
+- `pytest checks -q` → 259 passed; `pip check` clean; `git diff --check` clean; `verify_freeze` passes; 60 preflight artifacts byte-identical to the hashes recorded before Stage 5.
+- Headless server: health `ok`; `/`, `/overview`, `/compare`, `/groups`, `/agent` → HTTP 200.
+- No manual walkthrough of the redesigned app has been recorded. The student is reviewing it.
+
+### Files
+`app.py`, `app_ui.py`, `app_charts.py`, `app_data.py` (column order only), `views/*.py`, `.streamlit/config.toml`, `assets/*.svg`, `checks/test_app.py`, documentation. Not committed.
+
+### Outcome
+- The student approved it: "The student approves the redesigned UI and Stage 5 implementation."
+- Manual checks actually performed, as reported by the student:
+  - Before the redesign, a hand test of the Route screen: automatic routing and human review both worked.
+  - An inspection of the redesigned website before approving. Its details were not reported, so no further results are recorded.
+- On the student's instruction, `docs/screenshots/stage5/` (the pre-redesign screenshots referred to in #17 and #18) was deleted; no new screenshots were captured.
+- After the approval: `pytest checks -q` → 259 passed; `verify_freeze` passes.

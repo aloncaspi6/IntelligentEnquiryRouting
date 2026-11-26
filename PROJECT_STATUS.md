@@ -1,21 +1,22 @@
 # PROJECT_STATUS.md
 
-_Last updated: 2026-11-26 (end of the G-FREEZE session; G-FREEZE approved in principle, clarifications recorded; not committed)_
+_Last updated: 2026-11-26 (end of the Stage 5 session; Stage 5 approved by the student; not committed)_
 
 ## Current stage
 - **Completed, reviewed, approved, committed and pushed:** Stage 0, Stage 1 (1A + 1B), the pre-Stage-2 test cleanup, Stage 2 (classification models), and the pre-Stage-3 cleanup (stage-independent temperature checks; overwrite protection DEC-34).
 - Stage 2 and the pre-Stage-3 cleanup were independently reviewed by ChatGPT through the GitHub repository before the student approved them (see the review record below).
 - **Stage 3 — Calibration and Evaluation (development subsets): completed:** implemented 2026-11-26, approved together with the five DEC-35(k) design choices and the serialization fix, final audit done, then independently reviewed, approved, committed and pushed by the student (commit `493c912`).
 - **Stage 4 — Clustering: completed** — approved (all design decisions), final audit done, committed and pushed by the student (commit `9845393`).
-- **G-FREEZE — frozen official test evaluation: completed 2026-11-26 on the student's explicit approval; **approved in principle** (DEC-38, the new result files, message text in `test_mistakes.csv`); clarifications recorded under "G-FREEZE clarifications"; NOT committed.** All decisions were frozen and verified before any official test message was opened.
-- **Stages 5–8: NOT started.** Stage 5 needs the student's explicit approval after the G-FREEZE review.
+- **G-FREEZE — completed:** approved by the student (DEC-38, DEC-39, the new result files, message text in `test_mistakes.csv`), committed and pushed (commit `45c3744`, "G").
+- **Stage 5 — Statistical web application: implemented 2026-11-26 on the student's explicit approval; redesigned UI and implementation APPROVED by the student (2026-11-26); NOT committed (the student commits manually).** Four statistical screens plus an agent placeholder; presentation redesigned on the student's request (same stage, no scientific change).
+- **Stages 6–8: NOT started.** Stage 6 needs explicit approval and must enforce DEC-39.
 - Not yet done:
   - no application UI
   - no LLM agent
 
 ## Repository status
 - Remote: `origin` = `https://github.com/aloncaspi6/IntelligentEnquiryRouting.git` (private).
-- Branch `main`: latest commit HEAD = `984539356b2e811064976dfc38cfc6a7a41afef3` ("stage 4"), identical to `origin/main` (checked after `git fetch` at the start of G-FREEZE). The working tree was clean before G-FREEZE.
+- Branch `main`: latest commit HEAD = `45c3744230fbab5ee55c6598ee19c248c7b5a588` ("G"), identical to `origin/main` (checked after `git fetch` at the start of Stage 5). The working tree was clean before Stage 5.
 - History (all commits and pushes made by the student):
 
   | Commit | Message | Content |
@@ -29,8 +30,9 @@ _Last updated: 2026-11-26 (end of the G-FREEZE session; G-FREEZE approved in pri
   | `577f087` | stage 2 done | Stage 2 session-handoff documentation |
   | `493c912` | stage 3 | Stage 3: calibration, review rule, development evaluation, final audit |
   | `9845393` | stage 4 | Stage 4: PCA, clustering, group quality, default, final audit |
+  | `45c3744` | G | G-FREEZE: freeze, official test evaluation, clarifications |
 
-- **G-FREEZE changes are uncommitted** (file list under "G-FREEZE files" below). Stage 4 is committed in `9845393`.
+- **Stage 5 changes are uncommitted** (only new files; list under "Stage 5 files"). G-FREEZE is committed in `45c3744`.
 - **Git rule:** the student performs all staging, commits and pushes manually. AI sessions must not run `git add`, `commit` or `push`.
 
 ## Review and approval record
@@ -44,8 +46,7 @@ _Last updated: 2026-11-26 (end of the G-FREEZE session; G-FREEZE approved in pri
 | Pre-Stage-3 cleanup (temperature checks, overwrite protection) | Claude Code, from the student's two-item list, itself a result of the review (ai_log #9) | **Approved by the student** after an independent ChatGPT review. Committed `76e0547`, pushed |
 | Stage 3: temperature scaling, review rule, development evaluation | Claude Code (ai_log #10, #11) | Started on the student's explicit approval; results, the five design choices and the serialization fix approved; final audit done; **independently reviewed, approved, committed (`493c912`) and pushed** |
 | Stage 4: PCA, 18 clustering runs, group quality, default | Claude Code (ai_log #12, #13) | Started on the student's explicit approval; approved (all design decisions); final audit (ai_log #14); **committed (`9845393`) and pushed** |
-| G-FREEZE: freeze, official test evaluation, test adaptations | Claude Code (ai_log #15, #16) | Started on the student's explicit approval (2026-11-26); **approved in principle**; clarifications recorded; not committed |
-| Independent review of Stages 0, 1A, 1B, the pre-Stage-2 cleanup, Stage 2 and the pre-Stage-3 cleanup | ChatGPT, via the GitHub repository (arranged by the student) | Reported by the student: the review included checking all 1,530 development messages against the original BANKING77 `train.csv`, and the work was approved. For Stage 2 it led to the two pre-Stage-3 cleanup items, and later to the deferred G-FREEZE fixture finding (Known issues). The review's prompts and full findings are not stored in this repository; only the student-reported outcomes above are recorded. |
+\1 Started on the student's explicit approval; approved; **committed (`45c3744`) and pushed** |\n| Stage 5: Streamlit application | Claude Code (ai_log #17, #18, #19) | Started on the student's explicit approval (2026-11-26, with the AMB-06/AMB-07 resolutions); redesigned on the student's request; **approved by the student (2026-11-26); not committed** |\n| Independent review of Stages 0, 1A, 1B, the pre-Stage-2 cleanup, Stage 2 and the pre-Stage-3 cleanup | ChatGPT, via the GitHub repository (arranged by the student) | Reported by the student: the review included checking all 1,530 development messages against the original BANKING77 `train.csv`, and the work was approved. For Stage 2 it led to the two pre-Stage-3 cleanup items, and later to the deferred G-FREEZE fixture finding (Known issues). The review's prompts and full findings are not stored in this repository; only the student-reported outcomes above are recorded. |
 
 ## Completed work
 - **Stage 0:**
@@ -89,7 +90,76 @@ _Last updated: 2026-11-26 (end of the G-FREEZE session; G-FREEZE approved in pri
   - outputs: `models/clustering/` (PCA, 18 runs, registry), five CSVs in `results/`, `config.json` `determined.clustering`
   - `checks/test_clustering.py` (21 checks); report evidence in `docs/stage4_clustering_notes.md`
 
-## G-FREEZE results (actual; official test, n = 480; awaiting review)
+## Stage 5 — Statistical web application (2026-11-26; approved by the student; not committed)
+**Launch:** `streamlit run app.py` (from the repository root, with the project environment active), then open http://localhost:8501. The first Route request loads the pinned MiniLM encoder (cached by Hugging Face after the first download).
+
+**Architecture (no new dependencies):**
+- `app.py`: the application shell. It applies the theme, defines grouped `st.navigation` pages (Operations: Route an enquiry (default, served at `/`), Data overview; Analytics: Compare models, Explore request groups; Assistant: agent placeholder) and the sidebar status panel (frozen-state check, model, T, rule, plus a "Model details" expander). Page deep links: `/overview`, `/compare`, `/groups`, `/agent`. The `?enquiry=` text deep link was removed (DEC-40 f).
+- `views/route.py`, `views/overview.py`, `views/groups.py`, `views/compare.py`, `views/agent.py`: one file per screen.
+- `app_ui.py`: design tokens, CSS, presentation components (page header, KPI tiles, callouts, decision card, ranked list, message cards, tables, downloads, full-text reader) and cached loaders.
+- `app_data.py`: pure data layer (no Streamlit). It loads saved artifacts and builds every table. `RouteService` loads the saved MiniLM LR (hash-checked), T and rule and runs inference through `models.temperature_softmax` and `models.apply_review_rule`. `load_dev_subset` refuses `test` before opening a file.
+- `app_charts.py`: Plotly figures in one restrained palette. `.streamlit/config.toml` holds the theme; `assets/logo.svg` and `assets/mark.svg` hold an original wordmark.
+
+**Presentation redesign (2026-11-26, same stage, on the student's request; presentation only):**
+- **References:**
+  - Readable: the Stripe Apps design guidelines (neutral base, brand colour confined to one accent, header-then-content layout) and IBM Carbon data-visualisation guidance (highest-contrast data at top left, consistent series colours, alert-colour semantics, no gradients on data).
+  - Not readable by the fetch tool, so no lessons are attributed to them: Revolut (HTTP 403), Wise, Visa and American Express (empty shells or redirects). Mastercard, Chase and Capital One were not studied.
+  - No logos or proprietary assets were used.
+- **Design system:**
+  - Colour: warm off-white canvas (#F6F5F1), white surfaces, hairline borders (#E2E0D8), ink text (#1B2533), navy primary (#12294A) and one brass accent (#A8782F). The sidebar is dark navy (#0E1A2B) with a brass active marker.
+  - Semantic colours: success, warning, danger and info, each with a text colour and a tint. Status is always written as text as well.
+  - Type, space and icons: system font stack, 24 px page titles, 11 px uppercase eyebrows, tabular numbers, 6 px radius, Material icons in navigation and buttons, no emojis, no gradients.
+  - Streamlit chrome: header and decoration hidden; `toolbarMode = "minimal"`, so the Deploy menu is not shown.
+- **Per screen:**
+  - Route: prominent input with an explicit Route button and example buttons that only fill the box. A decision card states "Automatic route" or "Needs human review" and shows the category name, its ID, confidence as a percentage, the runner-up and a threshold meter. The top three are a readable ranked list (fixes the earlier clipping). There is a percentage probability chart with the threshold marked; IDs and full precision stay in the expandable table and the CSV.
+  - Data overview: KPI row, category mix, length histogram, readable message table with a full-text reader. Duplicates and exclusions sit in an expander.
+  - Groups: the "Explore groups" and "Group quality · statistics" tabs are separate. KPIs, a sizes chart with the selected group highlighted, a composition bar and representative-message cards. The full-scale and zoomed shuffled-MI charts are both kept.
+  - Compare: headline table of all four models on the selected subset (best value bold, selected row marked); restyled confusion matrix (diagonal navy, errors brass, zeros as dots); selection curves by C; reliability, coverage–error and bootstrap charts. Every statistic and download from the first version is kept.
+  - Agent: a consistent placeholder with no functionality.
+- **Tables:** readable names and values come first, with technical IDs in the last columns. Short tables are sized to their rows. CSV downloads keep all columns.
+- **Not changed:** data, splits, models, coefficients, T, threshold, clustering, predictions, metrics, bootstrap and `config.json`. Nothing is retrained or recomputed.
+
+**Requirement coverage:**
+
+| Requirement | Where | Status |
+|---|---|---|
+| GEN-05/06/07, MOD-08, CQ-09, SW-13 | `app.py` loads saved artifacts only (cached); nothing is trained, refitted, recalibrated or re-evaluated | Met (walkthrough test: no fit / stage / temperature call; all hashes unchanged) |
+| SCR-1, DATA-02, DATA-19, DATA-20, AMB-06, AMB-07 | Data overview: subset (fit / selection / calibration / all development) and category selectors; counts table and chart; character and word summaries; character histogram; source messages with `source_id`; duplicate/exclusion expander; CSV downloads | Met; official test is not offered or opened |
+| SCR-2, MOD-09, MOD-10, MOD-11, RULE-07, RULE-08, RULE-09, CAL-04, GEN-03, GEN-04, SW-04 | Route an enquiry: saved MiniLM LR C = 10 + saved T + saved rule (read from `models/route_classifier.json` / config); suggested category, confidence, status (text + icon), top three, all 12 probabilities (chart + table), model ID, T, rule; CSV export with the text; empty input message; review-every-enquiry supported | Met |
+| SCR-3, CLU-08, CLU-09, CLU-10, CLU-11, CQ-07, CQ-08 | Explore request groups: method / k / group selectors on saved seed-0 runs (default K-means k = 12); group list and sizes; counts; saved representatives with text and IDs; empty / small groups; Group quality table (six rows); 100-value shuffled histogram with observed MI; explanations; downloads | Met |
+| SCR-4, MOD-03, MOD-04, EVAL-05, EVAL-06, EVAL-08 | Compare models A: four models × four subsets; n, accuracy, macro-F1, log-loss; 12-row table; 12 × 12 confusion (rows recorded, columns predicted, readable names); ≤ 10 mistakes with text; downloads | Met |
+| MOD-05 | B: six selection rows, retained C and Route marked, saved method / C / T / rule; statement that test was not used | Met |
+| MOD-06, CAL-05, REL-04, REL-05, REV-02..06, RULE-10 | C: always the chosen classifier; original vs adjusted reliability curves with the equality line; 10 bins each (undefined kept); both log-losses; T; five thresholds for the subset; coverage–error plot with the saved threshold marked; calibration evidence table; saved-rule outcome for the subset and the official test; review-every-enquiry text; test outcomes labelled diagnostic | Met |
+| MOD-07, BOOT-05 | D: fixed saved official-test bootstrap (IDs, C, n, both losses, Δ, interval, 1,000, seed 42, sign convention, direction, zero marked, download); independent of the selectors | Met |
+| SW-06 | Displayed tables are the exact DataFrames exported; checked with export round-trips and AppTest | Met |
+| SCR-5 | Placeholder "Ask the analysis agent — coming soon" with no agent code; DEC-39 stated | **Not met by design** (Stage 6) |
+
+**Verification (what was actually done):**
+1. **Student review and manual testing:** Manual checks actually performed (as reported by the student): before the redesign, the student tested the Route screen by hand, and automatic routing and human review both worked. The student then inspected the redesigned website themselves before approving; the details of that inspection were not reported, so no further manual results are recorded. Outcome: the student approved the redesigned UI and the Stage 5 implementation (2026-11-26: "The student approves the redesigned UI and Stage 5 implementation.").
+2. **Automated interaction tests (Streamlit AppTest):** every page renders with no exception (navigation via `switch_page`). The main interactions are exercised. Displayed tables equal the data-layer tables that the downloads export. The Route decision card is checked for both outcomes. AppTest does not run JavaScript or draw charts.
+3. **Real headless server:** `/_stcore/health` → `ok`; `/`, `/overview`, `/compare`, `/groups` and `/agent` → HTTP 200. A fresh server log shows no error.
+4. **Browser looks during the redesign:** a few headless-Chrome captures were inspected while building. They caught an invisible primary-button label and the fact that the default page is served only at `/`; both were fixed. At the student's request, automated screenshot work stopped. The pre-redesign screenshots were deleted on the student's instruction, and no new screenshots were captured.
+
+**Checks:** `checks/test_app.py` has 57 checks, adapted to the redesign:
+- page navigation by file
+- decision-card assertions
+- tables located by their columns, not their position
+- an explicit-Route test covering URL text, typing, the example button and both outcomes
+- page-path declarations
+- the module scan for training or writing calls, extended to `app_ui.py` and `views/*.py`
+
+Earlier mutation checks (Route ignoring T; a hidden refit in a loader; typing that auto-routes) each made tests fail. The guarantees they protect are unchanged.
+- Full suite **259 passed**; `pip check` clean; `git diff --check` clean; `verify_freeze` passes; **all 60 preflight artifacts byte-identical** (data, raw files, models, results, config).
+
+**Known limitations:**
+- Charts and visual layout are not verified by automated tests; they were accepted through the student's own inspection.
+- Responsive layout was not systematically tested across viewport sizes. Very narrow windows stack the columns (Streamlit default).
+- The styling relies on Streamlit's internal `data-testid` CSS hooks, which may change with a future Streamlit version (pinned 1.67.0).
+- Wide tables truncate long text in-cell (full text in the reader and the CSV).
+- The first Route request needs the encoder download / Hugging Face Hub check (Stage 2 limitation).
+- Linux and Windows are untested.
+
+## G-FREEZE results (actual; official test, n = 480; approved)
 **Freeze (verified before any test content was opened):**
 - `config.json` `determined.freeze`: payload SHA-256 `923dd1c13b9e46eae7d8e070b215f852992a2bf51ed86c22ea2fca9771fcdc92` (definition: `inputs` + `determined` without `freeze`, sorted-key compact JSON, UTF-8); manifest `models/freeze_manifest.json`, SHA-256 `adeb48840fd277c1082df3f17bc020fba0abf73f0335a466cf2df6c6314957d1`; inputs SHA-256 `b9856a9a…54a3` (unchanged).
 - The manifest holds 45 frozen file hashes and the development byte prefixes of the three result files (1,884 / 6,120 / 78 rows).
@@ -393,7 +463,7 @@ Student's rationale: a coherent banking support domain with enough training exam
   - `test_clustering_decision_recorded`: now expects the approved wording
   - `test_canonical_rerun_with_changed_default_writes_nothing`: now uses a non-frozen copy so the rerun guard, not the freeze guard, is exercised
 - **Historical record:** `determined.calibration.evaluation.official_test` still reads "not evaluated (G-FREEZE)". It is part of the frozen Stage 3 record and is not rewritten. The official test results live in the files listed under G-FREEZE results.
-- Open ambiguities: AMB-06, AMB-07 (Stage 5); AMB-12/13/14/18 (Stage 6); AMB-15 (provider). Resolved: AMB-19 (Stage 3, → DEC-35); AMB-10 (→ DEC-36) and AMB-11 (→ DEC-37) in Stage 4, pending review. See SPEC.md §24a.
+- Open ambiguities: AMB-12/13/14/18 (Stage 6); AMB-15 (provider). Resolved: AMB-06 and AMB-07 (Stage 5, student decision, → DEC-40); AMB-19 (Stage 3, → DEC-35); AMB-10 (→ DEC-36) and AMB-11 (→ DEC-37) in Stage 4, pending review. See SPEC.md §24a.
 
 ## Verification results
 | When | Check | Result |
@@ -613,7 +683,7 @@ No change to the clustering settings, the default or any frozen decision; no off
 
 The Stage 6 data-access layer must refuse all of these with `INVALID_SPLIT` *before opening* the file (DEC-26), and must filter out test rows when it reads the shared files. A Stage 6 check must spy on file opens to prove it. `test_test_derived_artifact_list_is_complete` keeps the list complete. (The ordinary Compare-models screen may show test results, MOD-07/TOOL-02; the agent may not.)
 
-## G-FREEZE files (uncommitted; for the student's review)
+## G-FREEZE files (committed in `45c3744`)
 - New:
   - `checks/test_gfreeze.py` (22 checks, incl. the DEC-39 completeness check), `docs/gfreeze_test_notes.md`, `models/freeze_manifest.json`
   - `data/processed/test.csv`, `data/processed/test_manifest.json`
@@ -630,11 +700,12 @@ The Stage 6 data-access layer must refuse all of these with `INVALID_SPLIT` *bef
 - New: `checks/test_clustering.py` (22 checks), `docs/stage4_clustering_notes.md`, `models/clustering/` (`pca.joblib`, 18 run models, `clustering_registry.json`), `results/clusters.csv`, `results/clustering_results.csv`, `results/clustering_runs.csv`, `results/shuffled_mi.csv`, `results/cluster_groups.csv`.
 - Modified: `models.py`, `train_evaluate.py`, `requirements.txt` (pin `threadpoolctl==3.8.0`, already installed), `checks/test_calibration.py` (one assertion generalized), `config.json` (`determined` only), `SPEC.md`, `ROADMAP.md`, `PROJECT_STATUS.md`, `README.md`, `docs/HANDOFF.md`, `ai_log.md`.
 
-## Next steps (after the student's G-FREEZE review)
-1. The student reviews G-FREEZE (freeze mechanism, official test results, test adaptations, `docs/gfreeze_test_notes.md`), then approves and commits, or requests changes. A change to any frozen decision now requires a documented decision and a full rerun (DEC-24); the threshold is never re-chosen from test results (REV-05).
-2. **Stage 5 — Streamlit application: NOT started; needs explicit approval.** (Stage 6 later: enforce DEC-39 in the tool data-access layer.) All required results are saved; the app must load them and never train or recompute statistics:
-   - development and test metrics, predictions, calibration and review outcomes
-   - bootstrap summary and resamples
-   - test mistakes
-   - clustering assignments, groups and quality, and the shuffled MI values
-3. Stages 6–8: NOT started.
+## Stage 5 files (approved; uncommitted; the student stages and commits)
+- New: `app.py`, `app_ui.py`, `app_data.py`, `app_charts.py`, `views/` (5 screens), `.streamlit/config.toml`, `assets/logo.svg`, `assets/mark.svg`, `checks/test_app.py`. No screenshots: the pre-redesign ones were deleted on the student's instruction.
+- Modified (documentation only): `SPEC.md`, `ROADMAP.md`, `PROJECT_STATUS.md`, `README.md`, `docs/HANDOFF.md`, `ai_log.md`.
+- No dependency was added; no frozen artifact, data, model or result changed.
+
+## Next steps
+1. Stage 5 is approved. The student stages, commits and pushes the files listed above (manually).
+2. **Stage 6 — LLM analysis agent: NOT started; needs explicit approval and a provider decision (AMB-15).** It must implement the five tools with DEC-26/DEC-39 data-access refusal of all test-derived data, and replace the screen-5 placeholder.
+3. Stages 7–8: NOT started.

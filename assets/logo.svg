@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="232" height="40" viewBox="0 0 232 40" role="img" aria-label="Intelligent Enquiry Routing">
+  <rect x="0" y="3" width="34" height="34" rx="6" fill="#C79A52"/>
+  <path d="M9 13h6M9 20h16M9 27h10" stroke="#0E1A2B" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="25" cy="13" r="2.6" fill="#0E1A2B"/>
+  <text x="44" y="18" font-family="-apple-system, 'SF Pro Text', 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#F2F4F7">Intelligent Enquiry Routing</text>
+  <text x="44" y="33" font-family="-apple-system, 'SF Pro Text', 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#8FA0B6">Card services operations</text>
+</svg>

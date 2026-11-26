@@ -1,0 +1,49 @@
+# Intelligent Enquiry Routing — presentation theme (Stage 5 design system, DEC-40).
+# Presentation only: no data, model or result setting lives here.
+
+[client]
+toolbarMode = "minimal"          # hide the Deploy button and developer menu
+showSidebarNavigation = true
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+primaryColor = "#12294A"          # navy: primary actions, focus
+backgroundColor = "#F6F5F1"       # warm-white canvas
+secondaryBackgroundColor = "#EFEDE6"
+textColor = "#1B2533"
+linkColor = "#1F4673"
+font = "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif"
+headingFont = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif"
+codeFont = "'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace"
+baseFontSize = 14
+headingFontWeights = [600, 600, 600, 600, 600, 600]
+headingFontSizes = ["1.55rem", "1.15rem", "0.98rem", "0.9rem", "0.85rem", "0.8rem"]
+metricValueFontSize = "1.55rem"
+metricValueFontWeight = 600
+baseRadius = "6px"
+buttonRadius = "6px"
+borderColor = "#E2E0D8"
+dataframeBorderColor = "#E2E0D8"
+dataframeHeaderBackgroundColor = "#F3F1EB"
+dataframeHeaderTextColor = "#3B4A5E"
+showWidgetBorder = true
+showSidebarBorder = false
+greenColor = "#1F6F4A"
+greenBackgroundColor = "#E7F1EB"
+orangeColor = "#8A5A12"
+orangeBackgroundColor = "#F8EEDC"
+redColor = "#9B3B32"
+redBackgroundColor = "#F6E6E3"
+blueColor = "#1F4673"
+blueBackgroundColor = "#E8EEF5"
+chartCategoricalColors = ["#12294A", "#6E8FB3", "#A8782F", "#8E9AAB"]
+
+[theme.sidebar]
+backgroundColor = "#0E1A2B"
+secondaryBackgroundColor = "#17263B"
+textColor = "#D5DCE6"
+primaryColor = "#C79A52"
+borderColor = "#22344D"

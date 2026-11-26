@@ -1,6 +1,6 @@
 # HANDOFF — Intelligent Enquiry Routing
 
-_Snapshot: 2026-11-26, end of the G-FREEZE session. Repository HEAD `9845393` ("stage 4") = `origin/main`. Stages 0–4 are completed, reviewed, approved, committed and pushed. **G-FREEZE is completed and approved in principle by the student (all decisions frozen and verified, official test evaluated once) but NOT yet committed.** Stages 5–8 are not started._
+_Snapshot: 2026-11-26, end of the Stage 5 session. Repository HEAD `45c3744` ("G") = `origin/main`. Stages 0–4 and G-FREEZE are completed, approved, committed and pushed. **Stage 5 (Streamlit app, redesigned UI) is implemented and approved by the student, but NOT yet committed.** Stages 6–8 are not started._
 
 ## 1. Purpose and architecture
 Academic project: Foundations of Data Science, Final Project Option A, "Customer-Enquiry Routing App". The goal is a Streamlit app for a bank's support manager that:
@@ -17,7 +17,7 @@ Planned modules (PDF p.23):
 |---|---|
 | `train_evaluate.py` | Training, selection, calibration, clustering, frozen test evaluation |
 | `data.py` / `models.py` | Data, representations, classifiers, temperature scaling, clustering |
-| `app.py` | Streamlit app (five screens); loads saved artifacts only |
+| `app.py` | Streamlit app (four statistical screens implemented; screen 5 placeholder); loads saved artifacts only |
 | `agent.py` / `llm_client.py` | Bounded agent controller and LLM provider adapter |
 | `tools.py` | Five agent tools: schemas, registry, validation |
 | `checks/` | pytest checks |
@@ -27,17 +27,25 @@ Existing so far: `data.py`, `models.py`, `train_evaluate.py` (Stages 2, 3 and 4)
 ## 2. Current implementation status
 | Done | Not done |
 |---|---|
-| Stage 0: environment, docs, checks (approved, committed) | **G-FREEZE commit** (approved in principle, uncommitted) |
-| Stage 1A/1B: pinned download, exploration, frozen categories, grouped stratified split (approved, committed) | **No Streamlit app** (Stage 5, not started) |
+| Stage 0: environment, docs, checks (approved, committed) | **Stage 5 commit** (approved, uncommitted; the student commits) |
+| Stage 1A/1B: pinned download, exploration, frozen categories, grouped stratified split (approved, committed) | No LLM agent; screen 5 is a placeholder (Stage 6) |
 | Pre-Stage-2 test cleanup (approved, committed) | No LLM agent (Stage 6) |
 | **Stage 2: classifiers and selection** (reviewed, approved, committed `3e01aa4`); **pre-Stage-3 cleanup**: stage-independent temperature checks and overwrite protection DEC-34 (reviewed, approved, committed `76e0547`) | No `app.py`, `tools.py`, `agent.py`, `llm_client.py`, prompts or agent tests |
 | **Stage 3: temperature, review rule, development evaluation** (approved, committed `493c912`) | No bootstrap result or test mistakes (functions exist; run at G-FREEZE) |
 | **Stage 4: PCA, 18 clustering runs, group quality, default** (approved, committed `9845393`) | No agent tests, report or video (Stages 7–8) |
-| **G-FREEZE: freeze + official test evaluation** (completed 2026-11-26; **approved in principle**) | |
+| **G-FREEZE: freeze + official test evaluation** (approved, committed `45c3744`) | |
+| **Stage 5: Streamlit app, four screens** (implemented and **approved by the student** 2026-11-26; not committed) | |
 
 Review: the student approved every completed stage. Before approving, the student had ChatGPT independently review the GitHub repository: Stages 0–1 and the pre-Stage-2 cleanup (including checking all 1,530 development messages against the original `train.csv`), then Stage 2 (which produced the two pre-Stage-3 cleanup items), then the cleanup itself. The review's prompts and full findings are not stored in the repository; only the student-reported outcomes are recorded (`ai_log.md`, "Roles and review record").
 
-### G-FREEZE outcome (approved in principle; official test, n = 480)
+### Stage 5 outcome (approved by the student; not committed)
+- **Run:** `streamlit run app.py`. The app loads saved artifacts only, and the first Route request loads the pinned encoder. Screens: Data overview, Route an enquiry, Explore request groups (with Group quality), Compare models (four panels), and "Ask the analysis agent — coming soon".
+- **Files:** `app.py` (navigation shell), `views/*.py` (screens), `app_ui.py` (design system and components), `app_data.py` (data layer and Route inference), `app_charts.py` (figures), `.streamlit/config.toml` (theme), `assets/` (wordmark); `checks/test_app.py` (57 checks).
+- **Presentation redesign (student request, presentation only):** original navy, brass and neutral identity; grouped navigation; Route decision card; readable tables; restyled charts. No scientific change. Approved by the student after their own inspection.
+- **Verification:** AppTest walkthrough (no training, unchanged hashes); real headless server (all page paths HTTP 200); 259 checks pass; 60 artifacts byte-identical; freeze verified. Pre-redesign screenshots deleted on the student's instruction; none recaptured.
+- AMB-06/07 resolved by the student (DEC-40). Coverage table and limitations: PROJECT_STATUS "Stage 5".
+
+### G-FREEZE outcome (approved; official test, n = 480)
 - **Freeze:** `determined.freeze`, payload SHA-256 `923dd1c1…fdc92`; `models/freeze_manifest.json` (SHA-256 `adeb4884…57d1`) with 45 frozen files and the development byte prefixes of the three result files. Verified before any test content was opened. The approved clustering wording was applied once, documentation-only.
 - **Test subset:** 480 of 3,080 raw rows (40 per category). Duplicate audit: 0 within-test; 3 duplicate development messages (reported only).
 - **Accuracy / macro-F1 / log-loss:**
@@ -101,7 +109,7 @@ python3.11 -m venv .venv && source .venv/bin/activate      # Windows: py -3.11 -
 python -m pip install -r requirements.txt
 python data.py download                                    # raw files -> data/raw/ (git-ignored), checksums verified
 python data.py prepare --config config.json                # data/processed/ reproduced byte-identically
-python -m pytest checks                                    # 202 checks pass (uses the committed models/results)
+python -m pytest checks                                    # 252 checks pass (uses the committed models/results)
 python train_evaluate.py --config config.json              # after G-FREEZE: verifies the freeze and reproduces the test
                                                            # evaluation and Stages 3-4 (DEC-24); never trains or writes
 python train_evaluate.py --config config.json --stage verify   # the same verification, explicitly
@@ -135,10 +143,11 @@ Bit-identical reproduction needs the pinned versions (Python 3.11, numpy 2.4.6, 
 | `data/raw_manifest.json` | Source, licence, attribution, checksums |
 | `results/stage1a/` | Training-only exploration outputs |
 | `docs/stage1a_category_proposal.md` | Category evidence and the approved choice |
-| `checks/` | `test_environment.py`, `test_data.py`, `test_split.py`, `test_models.py`, `test_calibration.py` (Stage 3), `test_clustering.py` (Stage 4), `conftest.py` |
+| `checks/` | `test_environment.py`, `test_data.py`, `test_split.py`, `test_models.py`, `test_calibration.py` (Stage 3), `test_clustering.py` (Stage 4), `test_gfreeze.py` (G-FREEZE), `test_app.py` (Stage 5), `conftest.py` |
+| `app.py`, `views/`, `app_ui.py`, `app_data.py`, `app_charts.py`, `.streamlit/` | Stage 5 Streamlit app (`streamlit run app.py`): shell, screens, design system, data layer, figures, theme (DEC-40) |
 
 ## 6. Testing status
-- **202 checks pass**, `pip check` and `git diff --check` are clean (G-FREEZE, 2026-11-26): the 179 earlier checks (adapted for the freeze), +1 development-prefix check in `test_calibration.py`, +22 in `test_gfreeze.py` (incl. the DEC-39 completeness check).
+- **259 checks pass**, `pip check` and `git diff --check` are clean (Stage 5, 2026-11-26): 202 earlier + 57 in `test_app.py`.
 - Coverage:
   - environment: Python 3.11, any venv, pins
   - download integrity and tamper rejection
@@ -188,8 +197,8 @@ Bit-identical reproduction needs the pinned versions (Python 3.11, numpy 2.4.6, 
 - **Undefined statistics** stay undefined, never 0 (DEC-25).
 
 ## 9. Next steps
-1. **G-FREEZE commit:** approved in principle; the student commits and pushes. A change to any frozen decision now needs a documented decision and a full rerun (DEC-24); the threshold is never re-chosen from test results (REV-05).
-2. **Stage 5 — Streamlit app: NOT started; needs explicit approval.** All results the app needs are saved, so it loads files only:
+1. **Stage 5 commit:** Stage 5 is approved; the student stages, commits and pushes it manually. A change to any frozen decision now needs a documented decision and a full rerun (DEC-24); the threshold is never re-chosen from test results (REV-05).
+2. **Stage 6 — LLM agent: NOT started; needs explicit approval and a provider choice (AMB-15).** Replace the screen-5 placeholder; enforce DEC-39. Stage 5 already loads, from files only:
    - development and test rows in `metrics.csv` / `predictions.csv` / `calibration.csv`
    - `review_outcomes.csv`, `bootstrap*.csv`, `test_mistakes.csv`
    - the clustering files
