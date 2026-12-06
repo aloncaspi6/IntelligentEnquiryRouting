@@ -1,0 +1,2 @@
+execution_id,question_id,category,repeat_index,original_passed,original_outcome_class,original_failed_conditions,corrected_passed,corrected_outcome_class,corrected_failed_conditions,corrections_applied,changed_by_correction,original_unsupported_id_claims,corrected_unsupported_id_claims,unsupported_numeric_claims,trace_id
+E01,Q01,data_summary,1,False,incorrect_answer,no_unsupported_ids,True,pass,,C1,True,dev-a4ac9cfe8fe4,,,9493c1f41c82

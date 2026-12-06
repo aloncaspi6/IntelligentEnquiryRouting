@@ -1,8 +1,8 @@
 # HANDOFF — Intelligent Enquiry Routing
 
-_Snapshot: 2026-12-06. HEAD `856503c` ("stage 6 review fixes") = `origin/main`. Stages 0–6 and G-FREEZE are completed, approved, committed and pushed (Stage 6: `317edd2` + `856503c`; 405 checks pass). **Stage 7 is approved and in progress (offline preparation; no live campaign execution yet).** Stage 8 is not started._
+_Snapshot: 2026-12-06. HEAD `856503c` ("stage 6 review fixes") = `origin/main`. Stages 0–6 and G-FREEZE are completed, approved, committed and pushed (Stage 6: `317edd2` + `856503c`; 405 checks pass). **Stage 7 is approved and in progress: the live campaign started on 2026-12-06 (1 of 20 executions recorded; E02–E20 remain).** Stage 8 is not started._
 
-## Stage 7 — Testing and Integration (approved 2026-12-06; campaign design approved in principle; pre-campaign review corrections applied; NO live execution yet; not committed)
+## Stage 7 — Testing and Integration (approved 2026-12-06; campaign APPROVED and started 2026-12-06; 1 of 20 executions recorded)
 
 **Approvals:**
 - "I approve starting Stage 7 — Testing and Integration."
@@ -123,12 +123,55 @@ The review approved the campaign architecture and experimental design in princip
 - **Re-prepared test set:** `agent_tests.json` was re-prepared (2026-12-06T17:02:50Z) because its stored conditions changed. Compared with `ff1f40b`, the **questions, reference values, execution plan, repeated selection and configuration hashes are identical**; only the Q01, Q10 and Q11 pass conditions changed. The follow-up commit becomes the final pre-campaign checkpoint; still no live execution has happened.
 - **Verification:** `pytest checks` → **458 passed**; dry run 20/20; `pip check` and `git diff --check` clean; `verify_freeze` passes; `--stage verify` reproduced `test-06de1b2430ad` and the Stage 3/4 results; protected files unchanged.
 
+### Live campaign — session 1 (Pacific day 2026-12-06; final pre-campaign checkpoint `b3f9ef3`)
+**Approval:** "ChatGPT independently reviewed and approved commit b3f9ef3. I explicitly approve the start of the official Stage 7 campaign. Use as much of today's remaining free-tier API quota as possible …" The student estimated **18** gemini-3.6-flash requests already used today (dashboard estimate; 2 left).
+
+**Pre-run checks:** HEAD `b3f9ef3` = origin/main, clean tree, `.env` ignored. The model, prompt, settings, tool-spec and code hashes matched `agent_tests.json`; no execution was recorded yet.
+
+**Command (logged in `campaign_log.jsonl` as a `session` event):** `python agent_evaluation.py run --already-used-today 18 --reserve 2 --daily-budget 20` (no execution limit; predefined order from E01).
+
+| Execution | Question | Outcome | API requests | Tokens | Time | Calls |
+|---|---|---|---|---|---|---|
+| **E01** | Q01 (run 1) | answered; **original: passed = False** (`incorrect_answer`); **corrected (C1): passed** | 2 (3,482 + 4,697 tokens) | 8,179 | 15.7 s | `get_data_summary(selection)` ok |
+
+After E01 the guard counted 20/20 requests (18 reported + 2), so E02 was not started. The session stopped by itself. No request was refused by Google (no 429).
+
+**Why E01 failed (recorded unchanged):**
+- The answer was "On the **selection** subset (total n = 230, run ID `dev-a4ac9cfe8fe4`), there are **23** messages in the **`card_arrival`** category (Card delivery)." The count condition **passed** (23, with Card delivery, grounded in `get_data_summary(selection)`).
+- Only `no_unsupported_ids` failed: the cited run reference `dev-a4ac9cfe8fe4` is genuine, but `get_data_summary` returns no run ID. The agent took it from the available-settings record (`development_run_id`), which is sent with every question (AGT-01/02). The predefined condition accepts only IDs returned by a tool in the execution. It does not count IDs from the settings record.
+- **Assessment:** a validator design gap (false negative), not an incorrect statement by the agent. Following the no-tuning rule, **the condition was not changed and E01 stays recorded as failed.** `evaluate` re-scores the saved trace with the saved conditions and agrees (0 passed, no disagreement).
+- **Student decision: option B** (see "Evaluation correction C1"): the original result is preserved, and a corrected score is reported separately.
+
+**Records created:** `agent_traces.jsonl` (1), `agent_results.csv` (1 row), `api_requests.csv` (2 rows), `campaign_log.jsonl` (session/start/done), `quota_baseline.jsonl` (18 reported). All are committable and free of credentials, e-mail addresses and home paths.
+
+**Remaining:** E02–E20 (19 executions). **Next session:** after midnight Pacific (08:00 UTC, 10:00 Israel time), with the dashboard figure: `python agent_evaluation.py run --already-used-today N` (default reserve 6 / budget 18). It resumes at E02 and never repeats E01.
+
+### Evaluation correction C1 (post-campaign-start; evaluation mechanism only; student decision 2026-12-06)
+**Decision (student):** "I choose option B. Correct the validator to accept genuine run IDs explicitly provided to the agent through its settings, in addition to IDs returned by successful tool calls. Preserve the original E01 trace and original evaluation result."
+
+- **What changed (and what did not):**
+  - In `agent_evaluation.py` only: under correction C1, `no_unsupported_ids` also accepts run IDs that appear in the available-settings record stored in the execution's trace. It applies only if that record's SHA-256 equals the frozen `settings_sha256` in `agent_tests.json`, i.e. it is exactly what was sent to the agent.
+  - Source IDs, and any ID found in neither the tool results nor that record, are still rejected.
+  - **Unchanged:** the agent (`agent.py`, `tools.py`, `llm_client.py`, the prompt; campaign fingerprint unchanged), the questions, the reference answers, the stored pass conditions in `agent_tests.json`, the frozen configuration, and every original record (`agent_traces.jsonl`, `agent_results.csv`, `api_requests.csv`, `campaign_log.jsonl`, `quota_baseline.jsonl`, all byte-identical before and after).
+- **Reporting:** original evaluations stay in `agent_traces.jsonl` / `agent_results.csv`, which remain append-only and are evaluated with the predefined conditions. The corrected scores for **all** recorded executions are regenerated into `results/agent_evaluation/agent_results_corrected.csv` (original vs corrected, side by side). The correction is defined in `results/agent_evaluation/evaluation_corrections.json`.
+  - The runner regenerates the corrected file after every session.
+  - `python agent_evaluation.py evaluate` reports both scores and regenerates it.
+  - The same correction applies to all 20 executions.
+- **E01:** **original: failed** (`incorrect_answer`; `no_unsupported_ids`, run ID `dev-a4ac9cfe8fe4`) → **corrected (C1): passed** (`pass`). E01 was not re-run.
+- **Checks:**
+  - 4 regression checks:
+    - E01's original record is preserved and its corrected score is reported separately;
+    - genuine settings IDs (`dev-a4ac9cfe8fe4`, `kmeans_k12_s0`) are accepted, while fabricated IDs (`dev-ffffffffffff`, `kmeans_k13_s0`, `train-99999`) are rejected;
+    - an altered or missing settings record grants nothing;
+    - C1 is applied to all 20 executions of an offline campaign without changing the original files.
+  - Mutation checks: skipping the frozen-hash check → 1 failure; accepting any run ID → 2 failures.
+  - `pytest checks` → **462 passed**; dry run 20/20; `pip check` and `git diff --check` clean; `verify_freeze` and `--stage verify` reproduced the frozen results. No API request.
+
 ### Open items
-1. A follow-up commit of the files listed in this section (student); it is the final pre-campaign checkpoint.
-2. Review of that commit, and the student's final approval of DEC-43, the campaign and today's E01 session (only if the dashboard confirms 2 requests remain).
-3. Full fresh-clone installation check (AC-01; not yet verified).
-4. The live campaign: E01 today if approved and the quota allows, then E02 onwards over the following Pacific days.
-5. The student's AT-06 measurements.
+1. Session 2 and later: E02–E20 from the next Pacific day (dashboard figure required). Each session reports the original and the C1-corrected scores.
+2. Full fresh-clone installation check (AC-01; not yet verified).
+3. The student's AT-06 measurements (`docs/stage7_manual_comparison.md`).
+4. The student commits the campaign records and this correction after review.
 
 ## Independent review of commit `317edd2` (2026-12-06): five findings confirmed and fixed; fixes committed and pushed in `856503c`; confirmed by a second independent review
 

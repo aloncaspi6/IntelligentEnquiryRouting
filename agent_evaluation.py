@@ -68,6 +68,28 @@ RESULTS_FILE = f"{OUT_DIR}/agent_results.csv"
 LEDGER_FILE = f"{OUT_DIR}/api_requests.csv"        # one row per actual API request
 CAMPAIGN_LOG = f"{OUT_DIR}/campaign_log.jsonl"     # start/done events (detects interrupted executions)
 QUOTA_BASELINE = f"{OUT_DIR}/quota_baseline.jsonl"  # requests already used today, as reported from AI Studio
+CORRECTIONS_FILE = f"{OUT_DIR}/evaluation_corrections.json"   # documented post-campaign-start evaluation corrections
+CORRECTED_RESULTS_FILE = f"{OUT_DIR}/agent_results_corrected.csv"  # all executions re-scored with the corrections
+
+# Post-campaign-start correction of the EVALUATION mechanism (not of the agent), chosen by the student
+# (option B, 2026-12-06) after E01. The original conditions in agent_tests.json and every original
+# evaluation in agent_traces.jsonl / agent_results.csv stay unchanged; corrected scores are reported
+# separately in agent_results_corrected.csv for all executions.
+EVALUATION_CORRECTIONS = {
+    "C1": {
+        "date": "2026-12-06",
+        "condition": "no_unsupported_ids",
+        "decided_by": "student (option B), after the first live execution E01",
+        "reason": ("E01's answer cited the genuine development run reference dev-a4ac9cfe8fe4, which the agent received in the "
+                   "available-settings record sent with every question (AGT-01/02); get_data_summary returns no run ID, so the "
+                   "original condition (IDs returned by a successful tool call only) rejected a correct answer."),
+        "rule": ("Also accept run IDs that appear in the available-settings record recorded in the execution's trace, provided "
+                 "that record's SHA-256 equals the frozen settings_sha256 in agent_tests.json (i.e. it is exactly what was sent). "
+                 "Source IDs and any ID not in the tool results or that settings record are still rejected."),
+        "scope": "applied identically to all 20 executions; original evaluations are preserved and reported separately",
+        "agent_changed": False,
+    }
+}
 QUOTA = {"model": "gemini-3.6-flash", "rpm": 5, "tpm_input": 250_000, "rpd": 20, "reset": "midnight America/Los_Angeles",
          "source": "Google AI Studio rate-limit page, reported by the student on 2026-12-06"}
 DAILY_BUDGET = 18          # start rule: an execution starts only if used + reserve <= 18
@@ -770,10 +792,35 @@ def outcome_class(trace: dict, passed: bool) -> str:
     return "agent_failure" if kind in AGENT_FAILURES else "infrastructure_failure"
 
 
-def evaluate_trace(trace: dict, tests: dict, qid: str) -> dict:
+def settings_provided_run_ids(trace: dict, tests: dict) -> set[str]:
+    """Run IDs explicitly provided to the agent in the settings record of this execution, accepted
+    only if the recorded record is byte-for-byte the frozen one (its hash equals settings_sha256)."""
+    settings = trace.get("settings")
+    if not isinstance(settings, dict) or X.settings_sha256(settings) != tests["configuration"]["settings_sha256"]:
+        return set()
+    return {m.group(0) for m in G.RUN_ID_RE.finditer(json.dumps(settings, ensure_ascii=False))}
+
+
+def _corrected_unsupported_ids(trace: dict, tests: dict) -> list[str]:
+    ev = trace.get("evidence") or {}
+    allowed = settings_provided_run_ids(trace, tests)
+    return ev.get("unsupported_source_ids_in_answer", []) + [r for r in ev.get("unsupported_run_ids_in_answer", []) if r not in allowed]
+
+
+def evaluate_trace(trace: dict, tests: dict, qid: str, corrections: tuple[str, ...] = ()) -> dict:
+    """Evaluate one execution with the saved pass conditions. ``corrections=("C1",)`` applies the
+    documented post-campaign-start evaluation correction(s); the default is the original evaluation."""
+    unknown = set(corrections) - set(EVALUATION_CORRECTIONS)
+    if unknown:
+        raise ValueError(f"unknown evaluation correction(s) {sorted(unknown)}")
     results = []
     for cond in tests["questions"][qid]["pass_conditions"]:
         try:
+            if cond["type"] == "no_unsupported_ids" and "C1" in corrections:
+                bad = _corrected_unsupported_ids(trace, tests)
+                ok, detail = not bad, f"unsupported={bad} (correction C1: settings-provided run IDs accepted)"
+                results.append({"type": cond["type"], "description": cond["description"], "passed": ok, "detail": detail})
+                continue
             ok, detail = check_condition(cond, trace, tests["references"], qid)
         except Exception as exc:  # a malformed trace is a failed condition, never a crash
             ok, detail = False, f"evaluation error: {type(exc).__name__}: {exc}"
@@ -781,9 +828,10 @@ def evaluate_trace(trace: dict, tests: dict, qid: str) -> dict:
     status = trace.get("status")
     completion = ("answered" if status == "answered" else f"failed:{(trace.get('failure') or {}).get('kind')}")
     ev = trace.get("evidence") or {}
-    unsupported_ids = ev.get("unsupported_source_ids_in_answer", []) + ev.get("unsupported_run_ids_in_answer", [])
+    unsupported_ids = (_corrected_unsupported_ids(trace, tests) if "C1" in corrections else
+                       ev.get("unsupported_source_ids_in_answer", []) + ev.get("unsupported_run_ids_in_answer", []))
     passed = all(r["passed"] for r in results)
-    return {"passed": passed, "conditions": results, "completion": completion,
+    return {"passed": passed, "conditions": results, "completion": completion, "corrections": list(corrections),
             "unsupported_id_claims": unsupported_ids, "unsupported_numeric_claims": unsupported_numbers(trace),
             "outcome_class": outcome_class(trace, passed)}
 
@@ -1090,6 +1138,7 @@ def run_campaign(client_factory: Callable[[], Any], *, root: Path = REPO_ROOT, o
             break
         if pause_s:
             sleep(pause_s)
+    write_corrected_results(root, out)  # corrected scores for all recorded executions (originals untouched)
     return rows
 
 
@@ -1143,15 +1192,65 @@ def campaign_status(root: Path = REPO_ROOT, out_dir: Path | None = None) -> dict
 
 
 def rescore(root: Path = REPO_ROOT, out_dir: Path | None = None) -> list[dict]:
-    """Re-evaluate saved traces with the saved conditions (offline; no API call)."""
+    """Re-evaluate saved traces offline (no API call): with the saved conditions (must agree with
+    the saved original evaluation) and with the documented corrections."""
     out = Path(out_dir) if out_dir else root / OUT_DIR
     tests = load_tests(root, out / "agent_tests.json")
     res = []
     for line in open(out / "agent_traces.jsonl", encoding="utf-8"):
         rec = json.loads(line)
         ev = evaluate_trace(rec["trace"], tests, rec["question_id"])
-        res.append({"execution_id": rec["execution_id"], "saved_passed": rec["evaluation"]["passed"], "rescored_passed": ev["passed"]})
+        evc = evaluate_trace(rec["trace"], tests, rec["question_id"], tuple(EVALUATION_CORRECTIONS))
+        res.append({"execution_id": rec["execution_id"], "saved_passed": rec["evaluation"]["passed"], "rescored_passed": ev["passed"],
+                    "corrected_passed": evc["passed"]})
     return res
+
+
+CORRECTED_COLUMNS = ["execution_id", "question_id", "category", "repeat_index", "original_passed", "original_outcome_class",
+                     "original_failed_conditions", "corrected_passed", "corrected_outcome_class", "corrected_failed_conditions",
+                     "corrections_applied", "changed_by_correction", "original_unsupported_id_claims",
+                     "corrected_unsupported_id_claims", "unsupported_numeric_claims", "trace_id"]
+
+
+def write_corrected_results(root: Path = REPO_ROOT, out_dir: Path | None = None) -> Path | None:
+    """Regenerate agent_results_corrected.csv from agent_traces.jsonl for ALL recorded executions,
+    side by side with the original evaluation, and write evaluation_corrections.json. The original
+    agent_traces.jsonl / agent_results.csv are only read."""
+    out = Path(out_dir) if out_dir else root / OUT_DIR
+    traces = out / "agent_traces.jsonl"
+    if not traces.exists():
+        return None
+    tests = load_tests(root, out / "agent_tests.json")
+    corr = tuple(EVALUATION_CORRECTIONS)
+    rows = []
+    for line in open(traces, encoding="utf-8"):
+        rec = json.loads(line)
+        orig = rec["evaluation"]  # the evaluation saved at execution time
+        evc = evaluate_trace(rec["trace"], tests, rec["question_id"], corr)
+        rows.append({
+            "execution_id": rec["execution_id"], "question_id": rec["question_id"], "category": rec.get("category"),
+            "repeat_index": rec.get("repeat_index"), "original_passed": orig["passed"],
+            "original_outcome_class": orig.get("outcome_class", ""),
+            "original_failed_conditions": "; ".join(c["type"] for c in orig["conditions"] if not c["passed"]),
+            "corrected_passed": evc["passed"], "corrected_outcome_class": evc["outcome_class"],
+            "corrected_failed_conditions": "; ".join(c["type"] for c in evc["conditions"] if not c["passed"]),
+            "corrections_applied": "; ".join(corr), "changed_by_correction": orig["passed"] != evc["passed"],
+            "original_unsupported_id_claims": "; ".join(orig.get("unsupported_id_claims", orig.get("unsupported_claims", [])) or []),
+            "corrected_unsupported_id_claims": "; ".join(evc["unsupported_id_claims"]),
+            "unsupported_numeric_claims": "; ".join(evc["unsupported_numeric_claims"]),
+            "trace_id": (rec.get("trace") or {}).get("trace_id"),
+        })
+    path = out / "agent_results_corrected.csv"
+    with open(path, "w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=CORRECTED_COLUMNS, lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+    (out / "evaluation_corrections.json").write_text(
+        json.dumps({"corrections": EVALUATION_CORRECTIONS, "original_conditions": "results/agent_evaluation/agent_tests.json (unchanged)",
+                    "original_results": "results/agent_evaluation/agent_results.csv (unchanged)",
+                    "corrected_results": "results/agent_evaluation/agent_results_corrected.csv"}, indent=1) + "\n",
+        encoding="utf-8", newline="\n")
+    return path
 
 
 # =========================================================================== scripted oracle (offline dry run)
@@ -1292,7 +1391,10 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "evaluate":
         res = rescore()
         diff = [r for r in res if r["saved_passed"] != r["rescored_passed"]]
-        print(f"[evaluate] {len(res)} traces re-scored; {sum(r['rescored_passed'] for r in res)} passed; disagreements with saved: {diff}")
+        path = write_corrected_results()
+        print(f"[evaluate] {len(res)} traces; ORIGINAL evaluation: {sum(r['rescored_passed'] for r in res)} passed "
+              f"(disagreements with saved: {diff}); CORRECTED (C1): {sum(r['corrected_passed'] for r in res)} passed; "
+              f"wrote {path.relative_to(REPO_ROOT).as_posix() if path else None}")
         return 0
     if a.cmd == "run":
         s = L.load_llm_settings()

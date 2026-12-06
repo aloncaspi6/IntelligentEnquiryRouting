@@ -1,6 +1,6 @@
 # ROADMAP.md — Intelligent Enquiry Routing
 
-**Progress (2026-12-06):** Stage 0 ✅ · Stage 1 (1A + 1B) ✅ · pre-Stage-2 cleanup ✅ · Stage 2 ✅ (`3e01aa4`) · pre-Stage-3 cleanup ✅ (`76e0547`) · Stage 3 ✅ (`493c912`) · Stage 4 ✅ (`9845393`) · G-FREEZE ✅ (`45c3744`) · Stage 5 ✅ (`76723d8`) · **Stage 6 ✅** (`317edd2` + review fixes `856503c`; independently reviewed and approved) — all committed and pushed. 405 checks pass. **Stage 7: approved, in progress** (offline preparation; no live campaign execution yet). **Stage 8: not started.**
+**Progress (2026-12-06):** Stage 0 ✅ · Stage 1 (1A + 1B) ✅ · pre-Stage-2 cleanup ✅ · Stage 2 ✅ (`3e01aa4`) · pre-Stage-3 cleanup ✅ (`76e0547`) · Stage 3 ✅ (`493c912`) · Stage 4 ✅ (`9845393`) · G-FREEZE ✅ (`45c3744`) · Stage 5 ✅ (`76723d8`) · **Stage 6 ✅** (`317edd2` + review fixes `856503c`; independently reviewed and approved) — all committed and pushed. 405 checks pass. **Stage 7: approved, in progress** (live campaign started: 1/20 executions). **Stage 8: not started.**
 
 Requirement IDs refer to [SPEC.md](SPEC.md). Each stage starts only after the previous stage's completion criteria are met **and the user has approved the next stage**. Every stage ends by updating `PROJECT_STATUS.md`, `SPEC.md` (new `DEC-*` / resolved `AMB-*`), `README.md` and `ai_log.md` where relevant.
 
@@ -135,7 +135,7 @@ Stage 1 is split into two approval steps.
 
 ## Stage 7 — Testing and Integration — approved 2026-12-06; in progress
 
-> **Status (2026-12-06):** campaign design approved in principle; the eight pre-campaign review points are addressed (meaning-level validators, Q11 clarification-only, test-value isolation check, pre-campaign quota baseline, hard cap at 20 with in-flight headroom, AT-06 protocol). Pre-campaign checkpoint committed (`ff1f40b`) and reviewed; five validator edge cases fixed (`agent_tests.json` re-prepared: questions, references, plan and configuration unchanged); logged session options for small end-of-day sessions added; 458 offline checks pass. Pending: independent review and final approval, a follow-up commit, a full fresh-clone installation check (AC-01, not yet verified) and the 20 live executions. Quota for gemini-3.6-flash: 5 RPM, 250k input TPM, 20 RPD.
+> **Status (2026-12-06):** final pre-campaign checkpoint `b3f9ef3` reviewed and approved; **live campaign started**. Session 1 (Pacific 2026-12-06): E01 recorded (answered; original evaluation failed because of a settings-provided run ID; evaluation correction C1, student option B: passed; originals preserved, corrected scores in `agent_results_corrected.csv`). E02–E20 remain, from the next Pacific day. Quota for gemini-3.6-flash: 5 RPM, 250k input TPM, 20 RPD.
 
 - **Objectives:** agent test campaign; full-pipeline reproducibility; check coverage of SW-02..06; integration polish.
 - **Dependencies:** Stage 6.

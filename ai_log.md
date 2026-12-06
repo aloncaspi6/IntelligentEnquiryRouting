@@ -14,11 +14,11 @@ Required by the project specification (PDF p.23, SPEC.md SW-08..SW-10).
 | Category | Required | Logged | Entries |
 |---|---|---|---|
 | Design | 2 | 3 | #1, #2, #20 |
-| Implementation | 2 | 10 | #3, #5, #7, #10, #12, #15, #17, #19, #21, #25 |
-| Checking / debugging | 2 | 14 | #4, #6, #8, #9, #11, #13, #14, #16, #18, #22, #23, #24, #26, #27 |
+| Implementation | 2 | 11 | #3, #5, #7, #10, #12, #15, #17, #19, #21, #25, #29 |
+| Checking / debugging | 2 | 15 | #4, #6, #8, #9, #11, #13, #14, #16, #18, #22, #23, #24, #26, #27, #28 |
 | Corrected or rejected suggestion | ≥ 2 | 6 | #2 (student corrections to the AI-written spec), #6 (student corrections to AI-written tests), #9 (student corrections to the AI's Stage 2 test and missing overwrite safeguard), #24 (five independent-review corrections to the AI's Stage 6 code), #26 (student corrections to the AI's Stage 7 validators and quota guard), #27 (independent-review corrections to five validator edge cases) |
 
-_Tracker verified against the entries on 2026-12-06. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23 and #25 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6, #9, #24, #26 and #27 (corrections of AI output raised by the student or by the review the student arranged) are counted._
+_Tracker verified against the entries on 2026-12-06. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23, #25, #28 and #29 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6, #9, #24, #26 and #27 (corrections of AI output raised by the student or by the review the student arranged) are counted._
 
 ## Roles and review record
 
@@ -46,6 +46,8 @@ _Tracker verified against the entries on 2026-12-06. The student's rejection of 
 | G-FREEZE committed; Stage 5 started (2026-11-26) | Commit `45c3744` ("G"). Student: "The student explicitly approves starting Stage 5." Same message: AMB-06 (development subsets only, plus a combined view) and AMB-07 (characters and words; character histogram). An earlier message with only Stage 5 completion requirements was not treated as approval; the AI asked first. Stage 5 was later approved (next row). |
 | Stage 5 approved (2026-11-26) | Student: "The student approves the redesigned UI and Stage 5 implementation." The same message asked to remove the pre-redesign screenshots and not to capture new ones. Committed by the student in `76723d8`. |
 | Stage 6 started (2026-12-06) | Student: "I approve starting Stage 6 — LLM Analysis Agent, subject to the approval of the remaining open design decisions." Then: "I approve all your recommendations regarding AMB-12, AMB-13 (including mistake_pairs), AMB-14, AMB-18 and DEC-13 … Use the Gemini API free tier … Proceed with Stage 6 implementation according to your proposed plan." **Stage 6 itself is not yet reviewed or approved.** |
+| Evaluation correction C1 (2026-12-06) | Student: "I choose option B. Correct the validator to accept genuine run IDs explicitly provided to the agent through its settings … Preserve the original E01 trace and original evaluation result. Document this as a post-campaign-start correction to the evaluation mechanism, not a change to the agent." |
+| Stage 7 campaign approved and started (2026-12-06) | Commit `b3f9ef3` ("stage 7 a") by the student. Student: "ChatGPT independently reviewed and approved commit b3f9ef3. I explicitly approve the start of the official Stage 7 campaign." Dashboard estimate: "I estimate that 18 requests have been used today, leaving 2." |
 | Checkpoint ff1f40b reviewed (2026-12-06) | Student: "ChatGPT independently reviewed checkpoint ff1f40b. The campaign architecture and experimental design are approved in principle. Please verify these remaining validator edge cases" (five; ai_log #27). **Final approval of the live campaign pending.** |
 | Stage 7 pre-campaign checkpoint (2026-12-06) | Commit `ff1f40b` ("stage 7") by the student, before any live execution. Student: "I also manually tested the application successfully, including new enquiry classification, official test data refusal, and multi-step mistake analysis with confidence scores and human review outcomes." and "I believe only two API requests remain in today's quota … Allow a smaller starting reserve for a simple planned execution that is expected to require no more than two API requests." **Independent review and final approval pending.** |
 | Stage 7 design approved in principle (2026-12-06) | Student: "I approve the proposed Stage 7 campaign design in principle, including the 12 questions, the four repeated questions, the execution order, the no-retry policy and the daily request budget. Before final approval and live execution, address the following" (eight points; ai_log #26). Quota reported by the student: "RPM: 5 requests per minute. TPM: 250,000 input tokens per minute. RPD: 20 requests per day." **Final approval pending.** |
@@ -951,3 +953,51 @@ SPEC.md DEC-41, DEC-42 (AMB-12/13/14/15/18 resolved), PROJECT_STATUS.md "Stage 6
 
 ### Files
 `agent_evaluation.py`, `checks/test_agent_evaluation.py`, `results/agent_evaluation/agent_tests.json`, documentation. Not committed.
+
+---
+
+## Interaction #28 — Checking/debugging: first live campaign execution (E01) reveals a validator gap
+- **Date:** 2026-12-06
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`); runtime LLM `gemini-3.6-flash` (free tier)
+- **Category:** Checking / debugging
+- **Corrected / rejected suggestion:** No (no change has been made; the decision is the student's).
+
+### What happened (actual)
+- **Session:** `run --already-used-today 18 --reserve 2 --daily-budget 20`. E01 (Q01) was answered with 2 requests and 8,179 tokens in 15.7 s. The guard then counted 20/20, so E02 was not started.
+- **Answer:** "On the selection subset (total n = 230, run ID `dev-a4ac9cfe8fe4`), there are 23 messages in the `card_arrival` category (Card delivery)."
+- **Evaluation:** the count condition passed, but `no_unsupported_ids` failed. The run ID is genuine but came from the settings record (`development_run_id`), not from a tool result; `get_data_summary` returns no run ID.
+
+### Assessment and decision
+- The predefined condition, written by the AI, did not foresee that the settings record legitimately supplies a run reference. This is a validator false negative, not an incorrect statement by the agent.
+- Following the no-tuning rule, E01 stays recorded as failed. The options are documented for the student (PROJECT_STATUS "Open items").
+
+### Executed verification
+- `agent_evaluation.py evaluate`: the saved and re-scored evaluations agree.
+- `pytest checks` → 458 passed.
+- The campaign files contain no credentials.
+- `agent_tests.json` and the frozen artifacts are unchanged.
+
+### Files
+`results/agent_evaluation/agent_traces.jsonl`, `agent_results.csv`, `api_requests.csv`, `campaign_log.jsonl`, `quota_baseline.jsonl`, documentation. Not committed.
+
+---
+
+## Interaction #29 — Implementation: post-campaign-start evaluation correction C1
+- **Date:** 2026-12-06
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Implementation
+- **Corrected / rejected suggestion:** No. The AI found the gap itself (#28); the student chose the remedy (option B).
+
+### What the AI did
+- Added correction C1 in `agent_evaluation.py` only. `no_unsupported_ids` also accepts run IDs found in the trace's recorded settings record, and only when that record's hash equals the frozen `settings_sha256`.
+- Kept the original evaluation path as the default.
+- Added `write_corrected_results()`, which produces `agent_results_corrected.csv` (all executions, original vs corrected) and `evaluation_corrections.json`. The runner and `evaluate` regenerate them.
+- Did not touch the agent, the questions, the references, the stored conditions or any original record.
+
+### Executed verification (actual output)
+- E01: original failed, corrected passed (`evaluate`).
+- SHA-256 of `agent_traces.jsonl`, `agent_results.csv`, `api_requests.csv`, `campaign_log.jsonl`, `quota_baseline.jsonl`, `agent_tests.json`, `agent.py`, `tools.py` and `llm_client.py`: identical before and after. The campaign fingerprint still matches.
+- 4 regression checks; 2 mutation checks caught. `pytest checks` → 462 passed; `--stage verify` reproduced the frozen results. No API request.
+
+### Files
+`agent_evaluation.py`, `checks/test_agent_evaluation.py`, `results/agent_evaluation/agent_results_corrected.csv`, `results/agent_evaluation/evaluation_corrections.json`, documentation. Not committed.

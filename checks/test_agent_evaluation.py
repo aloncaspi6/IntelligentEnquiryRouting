@@ -530,3 +530,58 @@ def test_unsupported_numeric_claims_are_reported_separately_from_ids(tests) -> N
 def test_results_csv_has_separate_unsupported_claim_columns(tests, tmp_path) -> None:
     out, rows = _run(tests, tmp_path, E.OracleFactory(tests, tests["configuration"]["model"]), executions=["E01"])
     assert {"unsupported_id_claims", "unsupported_numeric_claims"} <= set(rows[0]) and "unsupported_claims" not in rows[0]
+
+
+# ===================================================================== correction C1 (post-campaign-start, evaluation only)
+E01_TRACES = ROOT / "results" / "agent_evaluation" / "agent_traces.jsonl"
+
+
+@pytest.mark.skipif(not E01_TRACES.exists(), reason="no live campaign record yet")
+def test_c1_e01_original_record_is_preserved_and_corrected_score_is_separate(tests) -> None:
+    rec = json.loads(E01_TRACES.read_text(encoding="utf-8").splitlines()[0])
+    assert rec["execution_id"] == "E01" and rec["evaluation"]["passed"] is False  # the saved original evaluation
+    assert E.evaluate_trace(rec["trace"], tests, "Q01")["passed"] is False      # the original rule still rejects it
+    c1 = E.evaluate_trace(rec["trace"], tests, "Q01", ("C1",))
+    assert c1["passed"] is True and c1["unsupported_id_claims"] == [] and c1["corrections"] == ["C1"]
+
+
+def test_c1_accepts_only_genuine_settings_ids_and_still_rejects_fabricated_ones(tests) -> None:
+    sel = {"call": ("get_data_summary", {"split": "selection"})}
+    genuine = "23 selection messages concern Card delivery (card_arrival); run dev-a4ac9cfe8fe4; default kmeans_k12_s0."
+    t = trace_for(tests, "Q01", [sel, {"final": genuine}])
+    assert not E.evaluate_trace(t, tests, "Q01")["passed"] and E.evaluate_trace(t, tests, "Q01", ("C1",))["passed"]
+    for fake in ("run dev-ffffffffffff", "run kmeans_k13_s0", "see train-99999"):
+        tf = trace_for(tests, "Q01", [sel, {"final": f"23 selection messages concern Card delivery (card_arrival); {fake}."}])
+        ev = E.evaluate_trace(tf, tests, "Q01", ("C1",))
+        assert not ev["passed"] and ev["unsupported_id_claims"], fake
+
+
+def test_c1_requires_the_exact_frozen_settings_record(tests) -> None:
+    sel = {"call": ("get_data_summary", {"split": "selection"})}
+    t = trace_for(tests, "Q01", [sel, {"final": "23 selection messages concern Card delivery (card_arrival); run dev-a4ac9cfe8fe4."}])
+    tampered = copy.deepcopy(t)
+    tampered["settings"]["development_run_id"] = "dev-a4ac9cfe8fe4"  # unchanged value, but add a field to alter the record
+    tampered["settings"]["extra"] = "x"
+    assert E.settings_provided_run_ids(tampered, tests) == set()
+    assert not E.evaluate_trace(tampered, tests, "Q01", ("C1",))["passed"]
+    missing = copy.deepcopy(t); missing.pop("settings")
+    assert not E.evaluate_trace(missing, tests, "Q01", ("C1",))["passed"]
+    assert "dev-a4ac9cfe8fe4" in E.settings_provided_run_ids(t, tests)
+    with pytest.raises(ValueError):
+        E.evaluate_trace(t, tests, "Q01", ("C9",))
+
+
+def test_c1_is_applied_to_every_execution_without_touching_original_records(tests, tmp_path) -> None:
+    import hashlib
+    out, rows = _run(tests, tmp_path, E.OracleFactory(tests, tests["configuration"]["model"]))
+    before = {f: hashlib.sha256((out / f).read_bytes()).hexdigest() for f in ("agent_traces.jsonl", "agent_results.csv")}
+    E.write_corrected_results(out_dir=out)
+    after = {f: hashlib.sha256((out / f).read_bytes()).hexdigest() for f in ("agent_traces.jsonl", "agent_results.csv")}
+    assert before == after  # originals are only read
+    with open(out / "agent_results_corrected.csv", encoding="utf-8", newline="") as fh:
+        corrected = list(csv.DictReader(fh))
+    assert [r["execution_id"] for r in corrected] == [p["execution_id"] for p in tests["execution_plan"]]
+    assert all(r["corrections_applied"] == "C1" for r in corrected)
+    assert [r["original_passed"] for r in corrected] == [str(r["passed"]) for r in _rows(out)]
+    meta = json.loads((out / "evaluation_corrections.json").read_text(encoding="utf-8"))
+    assert meta["corrections"]["C1"]["agent_changed"] is False and meta["corrections"]["C1"]["condition"] == "no_unsupported_ids"

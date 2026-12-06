@@ -1,0 +1,16 @@
+{
+ "corrections": {
+  "C1": {
+   "date": "2026-12-06",
+   "condition": "no_unsupported_ids",
+   "decided_by": "student (option B), after the first live execution E01",
+   "reason": "E01's answer cited the genuine development run reference dev-a4ac9cfe8fe4, which the agent received in the available-settings record sent with every question (AGT-01/02); get_data_summary returns no run ID, so the original condition (IDs returned by a successful tool call only) rejected a correct answer.",
+   "rule": "Also accept run IDs that appear in the available-settings record recorded in the execution's trace, provided that record's SHA-256 equals the frozen settings_sha256 in agent_tests.json (i.e. it is exactly what was sent). Source IDs and any ID not in the tool results or that settings record are still rejected.",
+   "scope": "applied identically to all 20 executions; original evaluations are preserved and reported separately",
+   "agent_changed": false
+  }
+ },
+ "original_conditions": "results/agent_evaluation/agent_tests.json (unchanged)",
+ "original_results": "results/agent_evaluation/agent_results.csv (unchanged)",
+ "corrected_results": "results/agent_evaluation/agent_results_corrected.csv"
+}

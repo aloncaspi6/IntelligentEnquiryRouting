@@ -2,7 +2,7 @@
 
 _Last updated: 2026-12-06 (Stage 6 approved and closed (commits `317edd2` + review fixes `856503c`, both pushed); Stage 7 approved and in progress (offline preparation only; no live campaign execution yet))_
 
-## Stage 7 — Testing and Integration (approved 2026-12-06; campaign design approved in principle; pre-campaign review corrections applied; NO live execution yet; not committed)
+## Stage 7 — Testing and Integration (approved 2026-12-06; campaign APPROVED and started 2026-12-06; 1 of 20 executions recorded)
 
 **Approvals:**
 - "I approve starting Stage 7 — Testing and Integration."
@@ -123,12 +123,55 @@ The review approved the campaign architecture and experimental design in princip
 - **Re-prepared test set:** `agent_tests.json` was re-prepared (2026-12-06T17:02:50Z) because its stored conditions changed. Compared with `ff1f40b`, the **questions, reference values, execution plan, repeated selection and configuration hashes are identical**; only the Q01, Q10 and Q11 pass conditions changed. The follow-up commit becomes the final pre-campaign checkpoint; still no live execution has happened.
 - **Verification:** `pytest checks` → **458 passed**; dry run 20/20; `pip check` and `git diff --check` clean; `verify_freeze` passes; `--stage verify` reproduced `test-06de1b2430ad` and the Stage 3/4 results; protected files unchanged.
 
+### Live campaign — session 1 (Pacific day 2026-12-06; final pre-campaign checkpoint `b3f9ef3`)
+**Approval:** "ChatGPT independently reviewed and approved commit b3f9ef3. I explicitly approve the start of the official Stage 7 campaign. Use as much of today's remaining free-tier API quota as possible …" The student estimated **18** gemini-3.6-flash requests already used today (dashboard estimate; 2 left).
+
+**Pre-run checks:** HEAD `b3f9ef3` = origin/main, clean tree, `.env` ignored. The model, prompt, settings, tool-spec and code hashes matched `agent_tests.json`; no execution was recorded yet.
+
+**Command (logged in `campaign_log.jsonl` as a `session` event):** `python agent_evaluation.py run --already-used-today 18 --reserve 2 --daily-budget 20` (no execution limit; predefined order from E01).
+
+| Execution | Question | Outcome | API requests | Tokens | Time | Calls |
+|---|---|---|---|---|---|---|
+| **E01** | Q01 (run 1) | answered; **original: passed = False** (`incorrect_answer`); **corrected (C1): passed** | 2 (3,482 + 4,697 tokens) | 8,179 | 15.7 s | `get_data_summary(selection)` ok |
+
+After E01 the guard counted 20/20 requests (18 reported + 2), so E02 was not started. The session stopped by itself. No request was refused by Google (no 429).
+
+**Why E01 failed (recorded unchanged):**
+- The answer was "On the **selection** subset (total n = 230, run ID `dev-a4ac9cfe8fe4`), there are **23** messages in the **`card_arrival`** category (Card delivery)." The count condition **passed** (23, with Card delivery, grounded in `get_data_summary(selection)`).
+- Only `no_unsupported_ids` failed: the cited run reference `dev-a4ac9cfe8fe4` is genuine, but `get_data_summary` returns no run ID. The agent took it from the available-settings record (`development_run_id`), which is sent with every question (AGT-01/02). The predefined condition accepts only IDs returned by a tool in the execution. It does not count IDs from the settings record.
+- **Assessment:** a validator design gap (false negative), not an incorrect statement by the agent. Following the no-tuning rule, **the condition was not changed and E01 stays recorded as failed.** `evaluate` re-scores the saved trace with the saved conditions and agrees (0 passed, no disagreement).
+- **Student decision: option B** (see "Evaluation correction C1"): the original result is preserved, and a corrected score is reported separately.
+
+**Records created:** `agent_traces.jsonl` (1), `agent_results.csv` (1 row), `api_requests.csv` (2 rows), `campaign_log.jsonl` (session/start/done), `quota_baseline.jsonl` (18 reported). All are committable and free of credentials, e-mail addresses and home paths.
+
+**Remaining:** E02–E20 (19 executions). **Next session:** after midnight Pacific (08:00 UTC, 10:00 Israel time), with the dashboard figure: `python agent_evaluation.py run --already-used-today N` (default reserve 6 / budget 18). It resumes at E02 and never repeats E01.
+
+### Evaluation correction C1 (post-campaign-start; evaluation mechanism only; student decision 2026-12-06)
+**Decision (student):** "I choose option B. Correct the validator to accept genuine run IDs explicitly provided to the agent through its settings, in addition to IDs returned by successful tool calls. Preserve the original E01 trace and original evaluation result."
+
+- **What changed (and what did not):**
+  - In `agent_evaluation.py` only: under correction C1, `no_unsupported_ids` also accepts run IDs that appear in the available-settings record stored in the execution's trace. It applies only if that record's SHA-256 equals the frozen `settings_sha256` in `agent_tests.json`, i.e. it is exactly what was sent to the agent.
+  - Source IDs, and any ID found in neither the tool results nor that record, are still rejected.
+  - **Unchanged:** the agent (`agent.py`, `tools.py`, `llm_client.py`, the prompt; campaign fingerprint unchanged), the questions, the reference answers, the stored pass conditions in `agent_tests.json`, the frozen configuration, and every original record (`agent_traces.jsonl`, `agent_results.csv`, `api_requests.csv`, `campaign_log.jsonl`, `quota_baseline.jsonl`, all byte-identical before and after).
+- **Reporting:** original evaluations stay in `agent_traces.jsonl` / `agent_results.csv`, which remain append-only and are evaluated with the predefined conditions. The corrected scores for **all** recorded executions are regenerated into `results/agent_evaluation/agent_results_corrected.csv` (original vs corrected, side by side). The correction is defined in `results/agent_evaluation/evaluation_corrections.json`.
+  - The runner regenerates the corrected file after every session.
+  - `python agent_evaluation.py evaluate` reports both scores and regenerates it.
+  - The same correction applies to all 20 executions.
+- **E01:** **original: failed** (`incorrect_answer`; `no_unsupported_ids`, run ID `dev-a4ac9cfe8fe4`) → **corrected (C1): passed** (`pass`). E01 was not re-run.
+- **Checks:**
+  - 4 regression checks:
+    - E01's original record is preserved and its corrected score is reported separately;
+    - genuine settings IDs (`dev-a4ac9cfe8fe4`, `kmeans_k12_s0`) are accepted, while fabricated IDs (`dev-ffffffffffff`, `kmeans_k13_s0`, `train-99999`) are rejected;
+    - an altered or missing settings record grants nothing;
+    - C1 is applied to all 20 executions of an offline campaign without changing the original files.
+  - Mutation checks: skipping the frozen-hash check → 1 failure; accepting any run ID → 2 failures.
+  - `pytest checks` → **462 passed**; dry run 20/20; `pip check` and `git diff --check` clean; `verify_freeze` and `--stage verify` reproduced the frozen results. No API request.
+
 ### Open items
-1. A follow-up commit of the files listed in this section (student); it is the final pre-campaign checkpoint.
-2. Review of that commit, and the student's final approval of DEC-43, the campaign and today's E01 session (only if the dashboard confirms 2 requests remain).
-3. Full fresh-clone installation check (AC-01; not yet verified).
-4. The live campaign: E01 today if approved and the quota allows, then E02 onwards over the following Pacific days.
-5. The student's AT-06 measurements.
+1. Session 2 and later: E02–E20 from the next Pacific day (dashboard figure required). Each session reports the original and the C1-corrected scores.
+2. Full fresh-clone installation check (AC-01; not yet verified).
+3. The student's AT-06 measurements (`docs/stage7_manual_comparison.md`).
+4. The student commits the campaign records and this correction after review.
 
 ## Independent review of commit `317edd2` (2026-12-06): five findings confirmed and fixed; fixes committed and pushed in `856503c`; confirmed by a second independent review
 
@@ -232,15 +275,15 @@ With 3.8-flash: 9 requests are known to have started (#1–#9). Eight have a kno
 - **G-FREEZE — completed:** approved by the student (DEC-38, DEC-39, the new result files, message text in `test_mistakes.csv`), committed and pushed (commit `45c3744`, "G").
 - **Stage 5 — Statistical web application: completed** — approved by the student (2026-11-26), committed and pushed (commit `76723d8`, "stage 5").
 - **Stage 6 — LLM analysis agent: completed, independently reviewed, APPROVED by the student (2026-12-06), committed and pushed.** Original commit `317edd2` ("stage 6"). A ChatGPT review of `317edd2` raised five findings; all five were confirmed and fixed, the fixes were committed and pushed in `856503c` ("stage 6 review fixes"), and a second independent ChatGPT review confirmed all five fixes (as reported by the student). DEC-41 and DEC-42 apply; the approved LLM is **`gemini-3.6-flash`, Gemini API free tier**. Baseline after Stage 6: **405 passing checks**. Both genuine worked-request demonstrations (CLI `worked_request_a2c3cd7a5a2d`, app `worked_request_app_bf75fbc98da1`) succeeded and were validated. All frozen artifacts and scientific results are unchanged.
-- **Stage 7 — Testing and Integration: APPROVED by the student (2026-12-06) and in progress.** Offline preparation only (questions, references, pass conditions, runner, offline checks); **no live campaign execution has been made yet.** See "Stage 7".
+- **Stage 7 — Testing and Integration: APPROVED by the student (2026-12-06) and in progress.** Pre-campaign checkpoints `ff1f40b` and `b3f9ef3` (reviewed and approved). **The live campaign was approved and started on 2026-12-06: 1 of 20 executions recorded (E01: answered; original evaluation failed because of a settings-provided run ID; corrected evaluation C1 passed).** E02–E20 remain. See "Stage 7".
 - **Stage 8: NOT started.**
 - Not yet done:
-  - Stage 7: the 20 live executions (pending the student's approval of the campaign and the free-tier quota information), result analysis, manual-comparison timings (AT-06)
+  - Stage 7: E02–E20 (from the next Pacific day), result analysis (original and C1-corrected), manual-comparison timings (AT-06), the full fresh-clone check (AC-01)
   - Stage 8: report, screen recording, submission
 
 ## Repository status
 - Remote: `origin` = `https://github.com/aloncaspi6/IntelligentEnquiryRouting.git` (private).
-- Branch `main`: latest commit HEAD = `ff1f40b` ("stage 7", pre-campaign checkpoint), identical to `origin/main` (checked after `git fetch`, 2026-12-06).
+- Branch `main`: latest commit HEAD = `b3f9ef3` ("stage 7 a", final pre-campaign checkpoint), identical to `origin/main` (checked after `git fetch` before the first live session, 2026-12-06).
 - History (all commits and pushes made by the student):
 
   | Commit | Message | Content |
@@ -259,8 +302,9 @@ With 3.8-flash: 9 requests are known to have started (#1–#9). Eight have a kno
   | `317edd2` | stage 6 | Stage 6: LLM analysis agent, live worked request, audits |
   | `856503c` | stage 6 review fixes | Stage 6: fixes for the five independent-review findings |
   | `ff1f40b` | stage 7 | Stage 7 pre-campaign checkpoint: test set, references, pass conditions, runner (before any live execution) |
+  | `b3f9ef3` | stage 7 a | Final pre-campaign checkpoint: validator edge-case fixes, AT-06 protocol, session options (reviewed and approved) |
 
-- Stage 6 is committed in `317edd2` and its review fixes in `856503c`. The Stage 7 pre-campaign checkpoint is committed in `ff1f40b`; the later documentation sync, the AT-06 protocol and the session options are uncommitted (list under "Stage 7").
+- Stage 6 is committed in `317edd2` and its review fixes in `856503c`. Stage 7 pre-campaign checkpoints: `ff1f40b`, `b3f9ef3`. **Uncommitted:** the session-1 campaign records, evaluation correction C1 (`agent_evaluation.py`, tests, `agent_results_corrected.csv`, `evaluation_corrections.json`) and this documentation update.
 - Documentation fix: commit `76723d8` contained a corrupted row in the approval table below (a literal `\1` and `\n` from a bad regex replacement, which collapsed the G-FREEZE, Stage 5 and independent-review rows into one line). It was rebuilt in Stage 6 from the original row text in `45c3744`.
 - **Git rule:** the student performs all staging, commits and pushes manually. AI sessions must not run `git add`, `commit` or `push`.
 
@@ -278,7 +322,7 @@ With 3.8-flash: 9 requests are known to have started (#1–#9). Eight have a kno
 | G-FREEZE: freeze, official test evaluation, test adaptations | Claude Code (ai_log #15, #16) | Started on the student's explicit approval; approved; **committed (`45c3744`) and pushed** |
 | Stage 5: Streamlit application | Claude Code (ai_log #17, #18, #19) | Started on the student's explicit approval (2026-11-26, with the AMB-06/AMB-07 resolutions); redesigned on the student's request; **approved by the student (2026-11-26); committed (`76723d8`) and pushed** |
 | Stage 6: LLM analysis agent | Claude Code (ai_log #20–#24) | Started on the student's explicit approval (2026-12-06) with DEC-41 and DEC-42; committed `317edd2`; ChatGPT review → five findings, all confirmed and fixed (ai_log #24), fixes committed `856503c`; a second ChatGPT review confirmed the fixes (student-reported); **approved by the student (2026-12-06)** |
-| Stage 7: testing and integration | Claude Code (ai_log #25, #26) | Started on the student's explicit approval (2026-12-06); campaign design approved in principle; eight pre-campaign review points addressed (ai_log #26); **independent review and final approval pending; no live execution; not committed** |
+| Stage 7: testing and integration | Claude Code (ai_log #25–#28) | Started on the student's explicit approval (2026-12-06); design reviewed (ai_log #26, #27); checkpoints `ff1f40b`, `b3f9ef3` reviewed and approved; **live campaign approved and started 2026-12-06 (1/20 recorded)**; in progress |
 | Independent review of Stages 0, 1A, 1B, the pre-Stage-2 cleanup, Stage 2 and the pre-Stage-3 cleanup | ChatGPT, via the GitHub repository (arranged by the student) | Reported by the student: the review included checking all 1,530 development messages against the original BANKING77 `train.csv`, and the work was approved. For Stage 2 it led to the two pre-Stage-3 cleanup items, and later to the deferred G-FREEZE fixture finding (Known issues). The review's prompts and full findings are not stored in this repository; only the student-reported outcomes above are recorded. |
 
 ## Completed work
