@@ -423,13 +423,19 @@ def test_test_split_rejected_without_opening_any_file(monkeypatch) -> None:
 
 @pytest.mark.parametrize("rel", sorted(T.TEST_DERIVED_FILES))
 def test_every_test_derived_file_is_refused_before_opening(monkeypatch, rel) -> None:
-    acc = X.AgentDataAccess()
-    spy = _Spy(monkeypatch)
-    for reader in (acc.read_bytes, acc.json, acc.csv, acc._open_bytes):
-        with pytest.raises(X.ToolError) as exc:
-            reader(rel)
-        assert exc.value.code == X.INVALID_SPLIT
-    assert rel not in spy.opened and not any("test" in Path(p).name for p in spy.opened)
+    """Review finding 3: NO file at all (not even config.json or the manifest) is opened
+    before a prohibited path is refused, on a fresh access object and on a warmed-up one."""
+    for warm in (False, True):
+        acc = X.AgentDataAccess()
+        if warm:
+            acc.manifest()  # integrity chain already loaded; still nothing may be opened
+        spy = _Spy(monkeypatch)
+        for reader in (acc.read_bytes, acc.json, acc.csv, acc._open_bytes):
+            with pytest.raises(X.ToolError) as exc:
+                reader(rel)
+            assert exc.value.code == X.INVALID_SPLIT
+        assert spy.opened == [], spy.opened
+        monkeypatch.undo()
 
 
 @pytest.mark.parametrize("rel", ["data/processed/../processed/test.csv", "./data/processed/test.csv",
@@ -439,9 +445,10 @@ def test_every_test_derived_file_is_refused_before_opening(monkeypatch, rel) -> 
 def test_path_tricks_and_unlisted_files_are_refused(monkeypatch, rel) -> None:
     acc = X.AgentDataAccess()
     spy = _Spy(monkeypatch)
-    with pytest.raises(X.ToolError) as exc:
-        acc._open_bytes(rel)
-    assert exc.value.code in (X.INVALID_SPLIT, X.ACCESS_DENIED)
+    for reader in (acc._open_bytes, acc.read_bytes, acc.json, acc.csv):  # every public entry point (finding 3)
+        with pytest.raises(X.ToolError) as exc:
+            reader(rel)
+        assert exc.value.code in (X.INVALID_SPLIT, X.ACCESS_DENIED)
     assert spy.opened == []
 
 

@@ -1,6 +1,28 @@
 # PROJECT_STATUS.md
 
-_Last updated: 2026-12-06 (Stage 6 complete: live worked request answered and validated, in the CLI and the app; awaiting independent review and approval; not committed)_
+_Last updated: 2026-12-06 (Stage 6 committed as `317edd2`; the five independent-review findings were verified and fixed (uncommitted); awaiting final approval)_
+
+## Independent review of commit `317edd2` (2026-12-06): findings verified and fixed (not committed)
+
+The student had ChatGPT independently review commit `317edd2` ("stage 6"). It confirmed the Stage 6 architecture, saved results, worked-request answers and frozen-artifact preservation, and reported five findings. **Each finding was first reproduced independently with the scripted fake client or a stubbed SDK (no live API call); all five were confirmed** and fixed, with regression checks. Every fix was mutation-tested: reverting it makes its check fail.
+
+| # | Finding (verified reproduction) | Fix | Regression checks |
+|---|---|---|---|
+| 1 | The 600 s budget was only checked before a turn. A request started before the deadline ran past it: with a 1.0 s budget a slow request ended at 1.52 s and was accepted; no remaining budget reached the client | The remaining budget is passed to every request (`generate(..., timeout_s=remaining)`). Gemini caps the request timeout at min(180 s, remaining) through a per-request `GenerateContentConfig.http_options`, which the SDK merges over the client options and sends as `X-Server-Timeout`. No turn starts with less than `MIN_TURN_BUDGET_S` = 5 s left. Each turn records `request_budget_s`. **Residual (documented):** tool execution between turns (for example the first `predict_enquiry` loading the encoder) is not pre-empted, so a question can overrun by at most one tool call plus SDK overhead | `test_review1_request_uses_at_most_the_remaining_question_budget`, `test_review1_gemini_request_timeout_is_capped_by_the_budget` |
+| 2 | Synthetic IDs `call-{i}` repeated across replies (`['call-0', 'call-0']`) | The adapter numbers ID-less calls with a per-client counter (`local-1`, `local-2`, …). These are never sent back; the provider's native format is preserved. The controller also makes trace-level `call_id`s unique (`id`, `id#2`) and keeps the provider's ID in `provider_call_id`, which is what is sent back | `test_review2_synthetic_call_ids_are_unique_across_replies` (checks the adapter's own IDs as well), `test_review2_repeated_provider_ids_get_unique_trace_ids` |
+| 3 | `read_bytes` / `csv` / `json` opened `config.json` and the freeze manifest before refusing a prohibited path. The old spy test only asserted that no *test* file was opened | The path is resolved and validated (allow-list, `TEST_DERIVED_FILES`, path tricks) before any I/O in `read_bytes`, `json` and `csv`, including on cache hits | `test_every_test_derived_file_is_refused_before_opening` now asserts **no file at all** is opened (fresh and warmed-up access objects, every entry point); `test_path_tricks_and_unlisted_files_are_refused` covers every entry point |
+| 4 | A question containing the key was sent to the provider, and after a refused save the unredacted trace was still displayed and downloadable | `run_question` refuses a question containing the configured key (any format) or a key-shaped string **before** anything is sent (`input` failure, question redacted). The returned trace is always redacted (`llm_client.redact_obj`); the screen redacts again before display, download and save, guards the controller call, and redacts its own fallback traces | `test_review4_question_with_configured_key_is_not_sent_and_ui_is_redacted` (AppTest: no request, nothing on screen or in session state/download/saved trace), `test_review4_model_output_containing_a_key_is_redacted_everywhere`, `test_traces_never_contain_credentials` (updated; the save guard is still tested directly) |
+| 5 | Unexpected exceptions in setup (prompt read, settings, `new_history`), `append_reply` and `append_tool_results` crashed `run_question` | Every phase ends with a structured failure (`setup` or `internal`, redacted message) and keeps completed calls. A failing display callback is ignored. `run_question` never raises | `test_review5_history_failures_are_structured_and_keep_calls` (3 cases), `test_review5_setup_failures_are_structured`, `test_review5_failing_event_callback_does_not_break_the_controller` |
+
+**Verification (actual):**
+- `pytest checks` → **405 passed** (394 + 11 new). Two existing credential tests were updated because a key can no longer reach a trace; the save guard is still tested directly on a trace that contains a key.
+- `pip check` clean; `git diff --check` clean.
+- `verify_freeze` passes; `--stage verify` reproduced `test-06de1b2430ad` and the Stage 3/4 results.
+- No change under `config.json`, `data/`, `models/` or `results/`; the five demonstration traces are byte-identical to `317edd2`.
+- Credential scan of 107 committable files, the routine log and `git diff HEAD`: no real key. A broader pattern flagged one deliberately fake test value (`GEMINI_API_KEY=from-dotenv` written to a temporary `.env` in `checks/test_agent.py`), which was already in `317edd2` and is not a credential.
+- No live API call was made for this review round.
+
+**Files changed (uncommitted):** `agent.py`, `llm_client.py`, `tools.py`, `views/assistant.py`, `checks/test_agent.py`, `checks/test_tools.py`, plus documentation (`SPEC.md`, `PROJECT_STATUS.md`, `docs/HANDOFF.md`, `README.md`, `ai_log.md`).
 
 ## Stage 6 live verification (resumed 2026-12-06; complete; awaiting independent review and approval)
 
@@ -81,15 +103,15 @@ With 3.8-flash: 9 requests are known to have started (#1–#9). Eight have a kno
 - **Stage 4 — Clustering: completed** — approved (all design decisions), final audit done, committed and pushed by the student (commit `9845393`).
 - **G-FREEZE — completed:** approved by the student (DEC-38, DEC-39, the new result files, message text in `test_mistakes.csv`), committed and pushed (commit `45c3744`, "G").
 - **Stage 5 — Statistical web application: completed** — approved by the student (2026-11-26), committed and pushed (commit `76723d8`, "stage 5").
-- **Stage 6 — LLM analysis agent: COMPLETE 2026-12-06, awaiting independent review and the student's approval; NOT committed.** DEC-41 and DEC-42 (Gemini API free tier, amended to `gemini-3.6-flash`) were approved by the student. 394 checks pass. The live worked request was answered and validated through the general controller (`worked_request_a2c3cd7a5a2d`) and the app (`worked_request_app_bf75fbc98da1`). See "Stage 6 live verification" above.
+- **Stage 6 — LLM analysis agent: committed by the student as `317edd2` ("stage 6"); independently reviewed by ChatGPT. The five review findings were verified and fixed (uncommitted; see "Independent review of commit 317edd2"); awaiting the student's final approval.** DEC-41 and DEC-42 (Gemini API free tier, amended to `gemini-3.6-flash`) were approved by the student. 394 checks pass. The live worked request was answered and validated through the general controller (`worked_request_a2c3cd7a5a2d`) and the app (`worked_request_app_bf75fbc98da1`). See "Stage 6 live verification" above.
 - **Stages 7–8: NOT started.**
 - Not yet done:
-  - independent review / approval and commit of Stage 6
+  - final approval of Stage 6 and commit of the review fixes
   - agent test campaign (Stage 7), report and screen recording (Stage 8)
 
 ## Repository status
 - Remote: `origin` = `https://github.com/aloncaspi6/IntelligentEnquiryRouting.git` (private).
-- Branch `main`: latest commit HEAD = `76723d8f62ca626c90459be01d02bda92e999cc2` ("stage 5"), identical to `origin/main` (checked after `git fetch` at the start of Stage 6, 2026-12-06). The working tree was clean before Stage 6.
+- Branch `main`: latest commit HEAD = `317edd2` ("stage 6"), identical to `origin/main` (checked after `git fetch` before the review fixes, 2026-12-06; the tree was clean).
 - History (all commits and pushes made by the student):
 
   | Commit | Message | Content |
@@ -105,8 +127,9 @@ With 3.8-flash: 9 requests are known to have started (#1–#9). Eight have a kno
   | `9845393` | stage 4 | Stage 4: PCA, clustering, group quality, default, final audit |
   | `45c3744` | G | G-FREEZE: freeze, official test evaluation, clarifications |
   | `76723d8` | stage 5 | Stage 5: Streamlit application (four screens, redesigned UI) |
+  | `317edd2` | stage 6 | Stage 6: LLM analysis agent, live worked request, audits |
 
-- **Stage 6 changes are uncommitted** (list under "Stage 6 files"). Stage 5 is committed in `76723d8`.
+- Stage 6 is committed in `317edd2`. **The review fixes are uncommitted** (list in "Independent review of commit 317edd2").
 - Documentation fix: commit `76723d8` contained a corrupted row in the approval table below (a literal `\1` and `\n` from a bad regex replacement, which collapsed the G-FREEZE, Stage 5 and independent-review rows into one line). It was rebuilt in Stage 6 from the original row text in `45c3744`.
 - **Git rule:** the student performs all staging, commits and pushes manually. AI sessions must not run `git add`, `commit` or `push`.
 
@@ -123,7 +146,7 @@ With 3.8-flash: 9 requests are known to have started (#1–#9). Eight have a kno
 | Stage 4: PCA, 18 clustering runs, group quality, default | Claude Code (ai_log #12, #13) | Started on the student's explicit approval; approved (all design decisions); final audit (ai_log #14); **committed (`9845393`) and pushed** |
 | G-FREEZE: freeze, official test evaluation, test adaptations | Claude Code (ai_log #15, #16) | Started on the student's explicit approval; approved; **committed (`45c3744`) and pushed** |
 | Stage 5: Streamlit application | Claude Code (ai_log #17, #18, #19) | Started on the student's explicit approval (2026-11-26, with the AMB-06/AMB-07 resolutions); redesigned on the student's request; **approved by the student (2026-11-26); committed (`76723d8`) and pushed** |
-| Stage 6: LLM analysis agent | Claude Code (ai_log #20, #21, #22) | Started on the student's explicit approval (2026-12-06) with DEC-41 and DEC-42; **not yet reviewed or approved; not committed** |
+| Stage 6: LLM analysis agent | Claude Code (ai_log #20–#24) | Started on the student's explicit approval (2026-12-06) with DEC-41 and DEC-42; committed `317edd2` by the student; **independently reviewed by ChatGPT (five findings, all verified and fixed, ai_log #24); final approval pending** |
 | Independent review of Stages 0, 1A, 1B, the pre-Stage-2 cleanup, Stage 2 and the pre-Stage-3 cleanup | ChatGPT, via the GitHub repository (arranged by the student) | Reported by the student: the review included checking all 1,530 development messages against the original BANKING77 `train.csv`, and the work was approved. For Stage 2 it led to the two pre-Stage-3 cleanup items, and later to the deferred G-FREEZE fixture finding (Known issues). The review's prompts and full findings are not stored in this repository; only the student-reported outcomes above are recorded. |
 
 ## Completed work
@@ -846,6 +869,6 @@ The Stage 6 data-access layer must refuse all of these with `INVALID_SPLIT` *bef
   - Scans of the 106 committable files, the full `git diff HEAD`, all 12 untracked files, the 5 demonstration/failure traces and all 11 commits found neither the configured key's exact value nor any key-shaped, assigned-key, bearer-token or private-key string, nor the student's e-mail address or a home-directory path. Positive controls confirmed the scanners detect each case.
 
 ## Next steps
-1. **Independent review and the student's approval of Stage 6.** The student stages, commits and pushes (the file list is in "Stage 6 live verification"; `views/agent.py` appears as deleted and `views/assistant.py` as new).
+1. **Student:** final approval of Stage 6, including the five review fixes; then stage, commit and push them (the files are listed in "Independent review of commit 317edd2").
 2. Before Stage 7: record the project's free-tier limits from aistudio.google.com/rate-limit.
 3. Stages 7–8: NOT started; each needs explicit approval.

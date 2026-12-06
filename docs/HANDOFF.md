@@ -1,6 +1,28 @@
 # HANDOFF — Intelligent Enquiry Routing
 
-_Snapshot: 2026-12-06, end of the Stage 6 session. HEAD `76723d8` = `origin/main`. Stages 0–5 and G-FREEZE are approved and committed. **Stage 6 is complete: implemented, all 394 checks pass, and the live worked request was answered and validated (gemini-3.6-flash, free tier) in the CLI and the app. It is awaiting independent review and the student's approval; not committed.** Stages 7–8 are not started._
+_Snapshot: 2026-12-06. HEAD `317edd2` ("stage 6") = `origin/main`. Stages 0–6 and G-FREEZE are committed. An independent ChatGPT review of `317edd2` confirmed the architecture, results and freeze, and raised five findings; all were verified and fixed with regression checks (405 checks pass), **uncommitted, awaiting the student's final approval**. Stages 7–8 are not started._
+
+## Independent review of commit `317edd2` (2026-12-06): findings verified and fixed (not committed)
+
+The student had ChatGPT independently review commit `317edd2` ("stage 6"). It confirmed the Stage 6 architecture, saved results, worked-request answers and frozen-artifact preservation, and reported five findings. **Each finding was first reproduced independently with the scripted fake client or a stubbed SDK (no live API call); all five were confirmed** and fixed, with regression checks. Every fix was mutation-tested: reverting it makes its check fail.
+
+| # | Finding (verified reproduction) | Fix | Regression checks |
+|---|---|---|---|
+| 1 | The 600 s budget was only checked before a turn. A request started before the deadline ran past it: with a 1.0 s budget a slow request ended at 1.52 s and was accepted; no remaining budget reached the client | The remaining budget is passed to every request (`generate(..., timeout_s=remaining)`). Gemini caps the request timeout at min(180 s, remaining) through a per-request `GenerateContentConfig.http_options`, which the SDK merges over the client options and sends as `X-Server-Timeout`. No turn starts with less than `MIN_TURN_BUDGET_S` = 5 s left. Each turn records `request_budget_s`. **Residual (documented):** tool execution between turns (for example the first `predict_enquiry` loading the encoder) is not pre-empted, so a question can overrun by at most one tool call plus SDK overhead | `test_review1_request_uses_at_most_the_remaining_question_budget`, `test_review1_gemini_request_timeout_is_capped_by_the_budget` |
+| 2 | Synthetic IDs `call-{i}` repeated across replies (`['call-0', 'call-0']`) | The adapter numbers ID-less calls with a per-client counter (`local-1`, `local-2`, …). These are never sent back; the provider's native format is preserved. The controller also makes trace-level `call_id`s unique (`id`, `id#2`) and keeps the provider's ID in `provider_call_id`, which is what is sent back | `test_review2_synthetic_call_ids_are_unique_across_replies` (checks the adapter's own IDs as well), `test_review2_repeated_provider_ids_get_unique_trace_ids` |
+| 3 | `read_bytes` / `csv` / `json` opened `config.json` and the freeze manifest before refusing a prohibited path. The old spy test only asserted that no *test* file was opened | The path is resolved and validated (allow-list, `TEST_DERIVED_FILES`, path tricks) before any I/O in `read_bytes`, `json` and `csv`, including on cache hits | `test_every_test_derived_file_is_refused_before_opening` now asserts **no file at all** is opened (fresh and warmed-up access objects, every entry point); `test_path_tricks_and_unlisted_files_are_refused` covers every entry point |
+| 4 | A question containing the key was sent to the provider, and after a refused save the unredacted trace was still displayed and downloadable | `run_question` refuses a question containing the configured key (any format) or a key-shaped string **before** anything is sent (`input` failure, question redacted). The returned trace is always redacted (`llm_client.redact_obj`); the screen redacts again before display, download and save, guards the controller call, and redacts its own fallback traces | `test_review4_question_with_configured_key_is_not_sent_and_ui_is_redacted` (AppTest: no request, nothing on screen or in session state/download/saved trace), `test_review4_model_output_containing_a_key_is_redacted_everywhere`, `test_traces_never_contain_credentials` (updated; the save guard is still tested directly) |
+| 5 | Unexpected exceptions in setup (prompt read, settings, `new_history`), `append_reply` and `append_tool_results` crashed `run_question` | Every phase ends with a structured failure (`setup` or `internal`, redacted message) and keeps completed calls. A failing display callback is ignored. `run_question` never raises | `test_review5_history_failures_are_structured_and_keep_calls` (3 cases), `test_review5_setup_failures_are_structured`, `test_review5_failing_event_callback_does_not_break_the_controller` |
+
+**Verification (actual):**
+- `pytest checks` → **405 passed** (394 + 11 new). Two existing credential tests were updated because a key can no longer reach a trace; the save guard is still tested directly on a trace that contains a key.
+- `pip check` clean; `git diff --check` clean.
+- `verify_freeze` passes; `--stage verify` reproduced `test-06de1b2430ad` and the Stage 3/4 results.
+- No change under `config.json`, `data/`, `models/` or `results/`; the five demonstration traces are byte-identical to `317edd2`.
+- Credential scan of 107 committable files, the routine log and `git diff HEAD`: no real key. A broader pattern flagged one deliberately fake test value (`GEMINI_API_KEY=from-dotenv` written to a temporary `.env` in `checks/test_agent.py`), which was already in `317edd2` and is not a credential.
+- No live API call was made for this review round.
+
+**Files changed (uncommitted):** `agent.py`, `llm_client.py`, `tools.py`, `views/assistant.py`, `checks/test_agent.py`, `checks/test_tools.py`, plus documentation (`SPEC.md`, `PROJECT_STATUS.md`, `docs/HANDOFF.md`, `README.md`, `ai_log.md`).
 
 ## Stage 6 live verification (resumed 2026-12-06; complete; awaiting independent review and approval)
 
@@ -111,9 +133,9 @@ Existing so far: all modules above (`tools.py`, `agent.py`, `llm_client.py` sinc
 
 Review: the student approved every completed stage. Before approving, the student had ChatGPT independently review the GitHub repository: Stages 0–1 and the pre-Stage-2 cleanup (including checking all 1,530 development messages against the original `train.csv`), then Stage 2 (which produced the two pre-Stage-3 cleanup items), then the cleanup itself. The review's prompts and full findings are not stored in the repository; only the student-reported outcomes are recorded (`ai_log.md`, "Roles and review record").
 
-### Stage 6 outcome (complete 2026-12-06; awaiting review and approval; not committed)
+### Stage 6 outcome (committed `317edd2`; review fixes uncommitted; final approval pending)
 - **Decisions (student-approved):** DEC-41 (AMB-12 filter combinations, AMB-13 `get_metrics` content with `mistake_pairs`, AMB-14 correction counting, AMB-18 traces), DEC-42 (Gemini API free tier, `google-genai==3.7.0`; model amended from `gemini-3.8-flash` to `gemini-3.6-flash` after repeated 503/504 overload), DEC-13 confirmed.
-- **Files:** `tools.py` (five tools, settings record, schemas, registry, validation, data-access layer), `agent.py` (controller, traces, CLI), `llm_client.py` (Gemini adapter, scripted fake), `prompts/analysis_agent.txt`, `views/assistant.py` (link `/agent`); checks `test_tools.py` (90) and `test_agent.py` (45).
+- **Files:** `tools.py` (five tools, settings record, schemas, registry, validation, data-access layer), `agent.py` (controller, traces, CLI), `llm_client.py` (Gemini adapter, scripted fake), `prompts/analysis_agent.txt`, `views/assistant.py` (link `/agent`); checks `test_tools.py` (90) and `test_agent.py` (56).
 - **Leakage (DEC-26/39):** split checked before any I/O; allow-list plus refusal of every `TEST_DERIVED_FILES` path; shared result files read only up to the manifest's development byte prefix (test rows never read); all frozen files hash-checked; open spies on direct tool calls.
 - **Verification:** see PROJECT_STATUS "Stage 6 final audit".
 - **Live worked request:** answered and validated (22/22) via the CLI (`results/agent_traces/demonstrations/worked_request_a2c3cd7a5a2d.json`) and the app (`worked_request_app_bf75fbc98da1.json`): `card_delivery_estimate` → `card_arrival`, 3 mistakes of n = 230, run `dev-a4ac9cfe8fe4`, examples `train-01024`, `train-01115`, `train-01107`. Full record of every live request: the "Stage 6 live verification" section above.
@@ -228,7 +250,7 @@ Bit-identical reproduction needs the pinned versions (Python 3.11, numpy 2.4.6, 
 | `app.py`, `views/`, `app_ui.py`, `app_data.py`, `app_charts.py`, `.streamlit/` | Stage 5 Streamlit app (`streamlit run app.py`): shell, screens, design system, data layer, figures, theme (DEC-40) |
 
 ## 6. Testing status
-- **Stage 6 (2026-12-06): 394 checks pass** (259 earlier + 90 `test_tools.py` + 45 `test_agent.py`); `pip check` and `git diff --check` clean; freeze verified; audit in PROJECT_STATUS "Stage 6 final audit".
+- **Stage 6 (2026-12-06): 405 checks pass** (259 earlier + 90 `test_tools.py` + 56 `test_agent.py`, after the review fixes); `pip check` and `git diff --check` clean; freeze verified; audit in PROJECT_STATUS "Stage 6 final audit".
 - Stage 5 (2026-11-26): 259 checks passed; `pip check` and `git diff --check` clean (202 earlier + 57 in `test_app.py`).
 - Coverage:
   - environment: Python 3.11, any venv, pins
@@ -279,9 +301,9 @@ Bit-identical reproduction needs the pinned versions (Python 3.11, numpy 2.4.6, 
 - **Undefined statistics** stay undefined, never 0 (DEC-25).
 
 ## 9. Next steps
-1. Independent review and the student's approval of Stage 6; the student stages, commits and pushes (`views/agent.py` deleted, `views/assistant.py` new, plus the files listed above).
-2. Before Stage 7: record the project's free-tier limits (aistudio.google.com/rate-limit); expect transient 503s and record them honestly.
-3. Stages 7–8: not started; each needs explicit approval. Stage 7 reuses the trace format (DEC-41(g)) for `agent_traces.jsonl`.
+1. The student's final approval of Stage 6 including the review fixes; the student commits and pushes them.
+2. Before Stage 7: record the project's free-tier limits (aistudio.google.com/rate-limit).
+3. Stages 7–8: not started; each needs explicit approval.
 
 ## 10. Instructions for a new developer or AI session
 1. Read `CLAUDE.md`, then this file, `PROJECT_STATUS.md`, `SPEC.md` (especially §23–§24a) and `ROADMAP.md`. Get the course PDF from the student or the course site.

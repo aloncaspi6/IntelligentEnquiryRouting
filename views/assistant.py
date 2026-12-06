@@ -77,21 +77,27 @@ U.callout("Data boundary: agent tools read the development subsets only (fit, se
 
 if ask:
     st.session_state.pop("agent_trace", None)
+    secrets = (settings.api_key or "",)
     with st.spinner("The agent is working: asking the model and running the requested functions…"):
         try:
             client = L.create_client(settings)
         except L.LLMError as exc:
             client = None
-            st.session_state["agent_trace"] = {"status": "failed", "failure": {"kind": exc.kind, "message": exc.message},
-                                               "calls": [], "turns": [], "question": question, "trace_file": None}
+            trace = {"status": "failed", "failure": {"kind": exc.kind, "message": exc.message},
+                     "calls": [], "turns": [], "question": question, "trace_file": None}
         if client is not None:
-            trace = G.run_question(question, client, access=_access(), route_factory=lambda root: U.route_service())
+            try:  # run_question never raises by design; this guard keeps the screen usable regardless
+                trace = G.run_question(question, client, access=_access(), route_factory=lambda root: U.route_service())
+            except Exception as exc:
+                trace = {"status": "failed", "failure": {"kind": "internal", "message": f"{type(exc).__name__}: {exc}"},
+                         "calls": [], "turns": [], "question": question, "trace_file": None}
+            trace = L.redact_obj(trace, secrets)  # displayed, downloaded and saved copies are all redacted
             try:
-                trace["trace_file"] = G.save_trace(trace, secrets=(settings.api_key or "",))
+                trace["trace_file"] = G.save_trace(trace, secrets=secrets)
             except (OSError, ValueError) as exc:
                 trace["trace_file"] = None
                 trace["trace_save_error"] = str(exc)
-            st.session_state["agent_trace"] = trace
+        st.session_state["agent_trace"] = L.redact_obj(trace, secrets)
 
 trace = st.session_state.get("agent_trace")
 if trace is None:

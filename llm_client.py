@@ -47,6 +47,19 @@ def redact(text: Any, secrets: tuple[str, ...] = ()) -> str:
     return _KEY_SHAPE.sub("<redacted>", out)
 
 
+def redact_obj(obj: Any, secrets: tuple[str, ...] = ()) -> Any:
+    """Recursively redact every string (keys and values) of a JSON-like object."""
+    if isinstance(obj, str):
+        return redact(obj, secrets)
+    if isinstance(obj, dict):
+        return {redact_obj(k, secrets): redact_obj(v, secrets) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [redact_obj(v, secrets) for v in obj]
+    if isinstance(obj, tuple):
+        return tuple(redact_obj(v, secrets) for v in obj)
+    return obj
+
+
 @dataclass
 class ToolCall:
     """One function request from the LLM: call ID, function name and arguments as received."""
@@ -170,6 +183,7 @@ class GeminiClient:
         self._genai, self._types = genai, types
         self.model = model
         self._secrets = (api_key,) if api_key else ()
+        self._synthetic_ids = 0  # counter for calls the provider sent without an ID (unique per client)
         self._client = sdk_client or genai.Client(
             api_key=api_key,
             http_options=types.HttpOptions(timeout=REQUEST_TIMEOUT_MS,
@@ -204,12 +218,18 @@ class GeminiClient:
             max_output_tokens=MAX_OUTPUT_TOKENS,
         )
 
-    def generate(self, system_text: str, history: list, tools: list[dict]) -> LLMReply:
+    def generate(self, system_text: str, history: list, tools: list[dict], timeout_s: float | None = None) -> LLMReply:
+        """One model turn. ``timeout_s`` (the controller's remaining question budget) caps this
+        request's timeout below REQUEST_TIMEOUT_MS; the SDK also sends it to the server as
+        X-Server-Timeout."""
         from google.genai import errors
+        t = self._types
+        config = self._config(system_text, tools)
+        timeout_ms = REQUEST_TIMEOUT_MS if timeout_s is None else max(1000, min(REQUEST_TIMEOUT_MS, int(timeout_s * 1000)))
+        config.http_options = t.HttpOptions(timeout=timeout_ms, retry_options=t.HttpRetryOptions(attempts=1))
         t0 = time.perf_counter()
         try:
-            resp = self._client.models.generate_content(model=self.model, contents=history,
-                                                        config=self._config(system_text, tools))
+            resp = self._client.models.generate_content(model=self.model, contents=history, config=config)
         except errors.ClientError as exc:
             code = getattr(exc, "code", None)
             msg = str(getattr(exc, "message", None) or exc)
@@ -273,7 +293,9 @@ class GeminiClient:
             fc = getattr(p, "function_call", None)
             if fc is not None:
                 cid = getattr(fc, "id", None)
-                calls.append(ToolCall(call_id=cid or f"call-{i}", name=getattr(fc, "name", None),
+                if not cid:  # never sent back to the provider (id_source "controller"); unique across replies
+                    self._synthetic_ids += 1
+                calls.append(ToolCall(call_id=cid or f"local-{self._synthetic_ids}", name=getattr(fc, "name", None),
                                       args=dict(fc.args) if fc.args is not None else {},
                                       id_source="provider" if cid else "controller"))
             elif getattr(p, "text", None) and not getattr(p, "thought", False):
@@ -319,8 +341,9 @@ class ScriptedFakeClient:
         history.append({"role": "tool", "results": [{"call_id": c.call_id, "name": c.name, "result": copy.deepcopy(r)}
                                                     for c, r in results]})
 
-    def generate(self, system_text: str, history: list, tools: list[dict]) -> LLMReply:
-        self.requests.append({"system": system_text, "history": copy.deepcopy(history), "tools": copy.deepcopy(tools)})
+    def generate(self, system_text: str, history: list, tools: list[dict], timeout_s: float | None = None) -> LLMReply:
+        self.requests.append({"system": system_text, "history": copy.deepcopy(history), "tools": copy.deepcopy(tools),
+                              "timeout_s": timeout_s})
         if not self.script:
             raise LLMError("malformed", "scripted fake: no scripted reply left")
         step = self.script.pop(0)

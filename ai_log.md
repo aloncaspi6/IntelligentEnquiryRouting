@@ -15,10 +15,10 @@ Required by the project specification (PDF p.23, SPEC.md SW-08..SW-10).
 |---|---|---|---|
 | Design | 2 | 3 | #1, #2, #20 |
 | Implementation | 2 | 9 | #3, #5, #7, #10, #12, #15, #17, #19, #21 |
-| Checking / debugging | 2 | 11 | #4, #6, #8, #9, #11, #13, #14, #16, #18, #22, #23 |
-| Corrected or rejected suggestion | ≥ 2 | 3 | #2 (student corrections to the AI-written spec), #6 (student corrections to AI-written tests), #9 (student corrections to the AI's Stage 2 test and missing overwrite safeguard) |
+| Checking / debugging | 2 | 12 | #4, #6, #8, #9, #11, #13, #14, #16, #18, #22, #23, #24 |
+| Corrected or rejected suggestion | ≥ 2 | 4 | #2 (student corrections to the AI-written spec), #6 (student corrections to AI-written tests), #9 (student corrections to the AI's Stage 2 test and missing overwrite safeguard), #24 (five independent-review corrections to the AI's Stage 6 code) |
 
-_Tracker verified against the entries on 2026-12-06. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6 and #9, all student corrections of AI output, are counted._
+_Tracker verified against the entries on 2026-12-06. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6, #9 and #24 (corrections of AI output raised by the student or by the review the student arranged) are counted._
 
 ## Roles and review record
 
@@ -46,6 +46,7 @@ _Tracker verified against the entries on 2026-12-06. The student's rejection of 
 | G-FREEZE committed; Stage 5 started (2026-11-26) | Commit `45c3744` ("G"). Student: "The student explicitly approves starting Stage 5." Same message: AMB-06 (development subsets only, plus a combined view) and AMB-07 (characters and words; character histogram). An earlier message with only Stage 5 completion requirements was not treated as approval; the AI asked first. Stage 5 was later approved (next row). |
 | Stage 5 approved (2026-11-26) | Student: "The student approves the redesigned UI and Stage 5 implementation." The same message asked to remove the pre-redesign screenshots and not to capture new ones. Committed by the student in `76723d8`. |
 | Stage 6 started (2026-12-06) | Student: "I approve starting Stage 6 — LLM Analysis Agent, subject to the approval of the remaining open design decisions." Then: "I approve all your recommendations regarding AMB-12, AMB-13 (including mistake_pairs), AMB-14, AMB-18 and DEC-13 … Use the Gemini API free tier … Proceed with Stage 6 implementation according to your proposed plan." **Stage 6 itself is not yet reviewed or approved.** |
+| Stage 6 committed and reviewed (2026-12-06) | Commit `317edd2` ("stage 6") by the student. Student: "An independent ChatGPT review of commit 317edd2 has confirmed that the Stage 6 architecture, saved results, worked-request answers and frozen-artifact preservation are correct. Before final Stage 6 approval, investigate the following review findings". **Final approval pending.** |
 | Stage 6 live run (2026-12-06) | Student: "I have configured my Gemini API key in .env." Then: "I approve option B: use gemini-3.6-flash, provided it remains available on the free tier." **Stage 6 is awaiting independent review and approval.** |
 
 ---
@@ -777,3 +778,42 @@ SPEC.md DEC-41, DEC-42 (AMB-12/13/14/15/18 resolved), PROJECT_STATUS.md "Stage 6
 
 ### Files
 `llm_client.py`, `agent.py`, `views/assistant.py` (renamed), `app.py`, `checks/test_agent.py`, `checks/test_app.py`, `.env.example`, `results/agent_traces/demonstrations/*.json`, documentation. Not committed.
+
+---
+
+## Interaction #24 — Checking/debugging: independent review of commit 317edd2 (five corrections)
+- **Date:** 2026-12-06
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`); independent review by ChatGPT, arranged by the student
+- **Category:** Checking / debugging
+- **Corrected / rejected suggestion:** **Yes, counted.** The review identified five real defects in AI-written Stage 6 code. Each was reproduced before fixing. These are substantive technical corrections of AI output, not process preferences.
+
+### Prompt (excerpt)
+> An independent ChatGPT review of commit 317edd2 has confirmed that the Stage 6 architecture, saved results, worked-request answers and frozen-artifact preservation are correct. Before final Stage 6 approval, investigate the following review findings … Verify each finding independently before changing anything. Explain if a finding does not require a fix. Add targeted regression tests for confirmed issues.
+
+### Verification before fixing (actual reproductions; scripted fake client or stubbed SDK, no API call)
+1. **Deadline:** with a 1.0 s budget, a slow request ended at 1.52 s and its reply was accepted; no remaining budget was passed to the client.
+2. **Call IDs:** two ID-less provider replies both produced call ID `call-0`.
+3. **Path validation:** refusing `data/processed/test.csv` through `read_bytes` / `csv` / `json` first opened `config.json` and `models/freeze_manifest.json`. The AI's own earlier spy test asserted only that no *test* file was opened, so it missed this.
+4. **Credentials:** a question containing a key was sent to the provider, and the unredacted trace stayed displayable and downloadable after the save was refused.
+5. **Exceptions:** `new_history`, `append_reply`, `append_tool_results` and the prompt read each crashed `run_question`.
+
+### Fixes
+- Remaining-budget request timeouts (min(180 s, remaining)), plus a 5 s minimum before starting a turn.
+- Per-client synthetic call IDs, never sent back; trace-level de-duplication with `provider_call_id`.
+- Path validation before any I/O.
+- Credential refusal before sending, with redaction of every returned, displayed, downloaded and saved trace.
+- Structured `setup` / `internal` failures that keep completed calls.
+- Details: PROJECT_STATUS "Independent review of commit 317edd2"; SPEC DEC-41(j), DEC-42(c).
+
+### Executed verification (actual output)
+- 11 new regression checks.
+- Mutation tests: reverting each fix made its check fail.
+  - One first version did not catch the call-ID mutation, because the controller's de-duplication masked it. The test was strengthened to check the adapter's own IDs, and it then failed as intended.
+- `pytest checks` → 405 passed; `pip check` and `git diff --check` clean.
+- `verify_freeze` and `--stage verify` reproduced the frozen results.
+- Demonstration traces unchanged.
+- The credential scan found no real key. One broader-pattern hit was a deliberately fake test value already present in `317edd2`.
+- No live API call was made.
+
+### Files
+`agent.py`, `llm_client.py`, `tools.py`, `views/assistant.py`, `checks/test_agent.py`, `checks/test_tools.py`, documentation. Not committed.

@@ -64,7 +64,8 @@ class Limits:
 
 
 LIMITS = Limits()
-QUESTION_TIMEOUT_S = 600.0  # overall time budget per question; checked before every model turn (DEC-42(c))
+QUESTION_TIMEOUT_S = 600.0  # overall time budget per question (DEC-42(c))
+MIN_TURN_BUDGET_S = 5.0  # a model turn is not started with less than this much of the budget left
 
 
 def _sha256_text(text: str) -> str:
@@ -114,8 +115,15 @@ def run_question(question: str, client: Any, *, access: X.AgentDataAccess | None
                  limits: Limits = LIMITS, route_factory: Callable | None = None,
                  root: Path = REPO_ROOT, on_event: Callable[[dict], None] | None = None,
                  deadline_s: float | None = QUESTION_TIMEOUT_S) -> dict:
-    """Answer one manager question with a fresh history; returns the complete trace record."""
+    """Answer one manager question with a fresh history; returns the complete trace record.
+
+    Never raises: every failure (setup, provider, history handling, tools) ends the question
+    with a structured ``failure`` and keeps the completed calls (ERR-05, ERR-09). The returned
+    trace is redacted of API credentials, so it is safe to display, download and save."""
+    import llm_client as L
+
     t_start = time.perf_counter()
+    secrets = _configured_secrets()
     acc = access or X.AgentDataAccess(root)
     trace: dict[str, Any] = {
         "schema": TRACE_SCHEMA, "trace_id": uuid.uuid4().hex[:12], "created_utc": _now(), "question": question,
@@ -136,11 +144,33 @@ def run_question(question: str, client: Any, *, access: X.AgentDataAccess | None
 
     def emit(event: dict) -> None:
         if on_event:
-            on_event(event)
+            try:
+                on_event(event)
+            except Exception:  # a display callback must never break the controller
+                pass
 
+    def internal(where: str, exc: Exception) -> None:
+        stop("failed", "internal", L.redact(f"{where}: {type(exc).__name__}: {exc}", secrets))
+
+    seen_ids: set[str] = set()
+
+    def unique_call_id(call_id: str) -> str:
+        """Trace-level call IDs are unique even if a provider repeats one; the provider's own
+        ID is kept separately and is what is sent back in the tool-result message."""
+        cid, n = str(call_id), 2
+        while cid in seen_ids:
+            cid, n = f"{call_id}#{n}", n + 1
+        seen_ids.add(cid)
+        return cid
+
+    history = None
     try:
         if not isinstance(question, str) or not question.strip():
             raise ValueError("Please enter a question.")
+        if CREDENTIAL_RE.search(question) or any(k and k in question for k in secrets):
+            trace["question"] = L.redact(question, secrets)
+            raise ValueError("The question appears to contain an API key, so it was not sent to the language model. "
+                             "Remove the key and ask again.")
         prompt = load_prompt(root)
         settings = X.build_settings_record(acc)
         specs = X.tool_specs(settings)
@@ -160,29 +190,38 @@ def run_question(question: str, client: Any, *, access: X.AgentDataAccess | None
     except X.ToolError as exc:
         stop("failed", "setup", exc.message)
         history = None
+    except Exception as exc:  # unexpected setup failure (prompt file, settings, provider history)
+        stop("failed", "setup", L.redact(f"{type(exc).__name__}: {exc}", secrets))
+        history = None
 
     while history is not None and trace["status"] is None:
-        if deadline_s is not None and time.perf_counter() - t_start >= deadline_s:
-            stop("failed", "time_limit", f"The overall time limit of {deadline_s:g} s per question was reached before "
-                                         "another model turn; the question was stopped.")
+        remaining = None if deadline_s is None else deadline_s - (time.perf_counter() - t_start)
+        if remaining is not None and remaining < MIN_TURN_BUDGET_S:
+            stop("failed", "time_limit", f"The overall time limit of {deadline_s:g} s per question was reached "
+                                         f"(less than {MIN_TURN_BUDGET_S:g} s left for another model turn); "
+                                         "the question was stopped.")
             break
         if n_replies >= limits.max_replies:
             stop("failed", "reply_limit", f"The LLM reply limit ({limits.max_replies}) was reached and another model "
                                           "turn would be needed; the question was stopped.")
             break
-        try:
-            reply: LLMReply = client.generate(system_text, history, specs)
+        try:  # the request may use at most the remaining budget (sent to the provider as its timeout)
+            reply: LLMReply = client.generate(system_text, history, specs, timeout_s=remaining)
         except LLMError as exc:
             stop("failed", exc.kind, exc.message)
             break
         except Exception as exc:  # any unexpected client failure stops visibly and keeps the trace (ERR-05)
-            import llm_client as L
-            stop("failed", "internal", L.redact(f"{type(exc).__name__}: {exc}", _configured_secrets()))
+            internal("model request", exc)
             break
         n_replies += 1
-        client.append_reply(history, reply)
+        try:
+            client.append_reply(history, reply)
+        except Exception as exc:
+            internal("adding the model reply to the history", exc)
+            break
         turns.append({"reply_index": n_replies, "text": reply.text, "finish_reason": reply.finish_reason,
                       "n_function_requests": len(reply.tool_calls), "usage": reply.usage, "elapsed_s": reply.elapsed_s,
+                      "request_budget_s": None if remaining is None else round(remaining, 1),
                       "model": reply.model, "message": reply.record})
         emit({"type": "reply", "index": n_replies, "n_calls": len(reply.tool_calls)})
         if not reply.tool_calls:
@@ -195,7 +234,8 @@ def run_question(question: str, client: Any, *, access: X.AgentDataAccess | None
 
         results: list[tuple[ToolCall, dict]] = []
         for position, call in enumerate(reply.tool_calls):
-            entry = {"call_id": call.call_id, "id_source": call.id_source, "reply_index": n_replies,
+            entry = {"call_id": unique_call_id(call.call_id), "provider_call_id": call.call_id,
+                     "id_source": call.id_source, "reply_index": n_replies,
                      "position_in_reply": position, "name": call.name, "arguments": call.args}
             if n_requests >= limits.max_requests:
                 entry.update({"executed": False, "ok": False, "counted": False,
@@ -240,7 +280,11 @@ def run_question(question: str, client: Any, *, access: X.AgentDataAccess | None
             emit({"type": "call", "name": call.name, "ok": entry["ok"]})
         if trace["status"] is not None:
             break
-        client.append_tool_results(history, results)
+        try:
+            client.append_tool_results(history, results)
+        except Exception as exc:
+            internal("adding the function results to the history", exc)
+            break
 
     usage_keys = ("prompt_token_count", "candidates_token_count", "thoughts_token_count", "total_token_count")
     trace["usage_totals"] = {k: sum(int(t["usage"].get(k) or 0) for t in turns) for k in usage_keys}
@@ -249,6 +293,7 @@ def run_question(question: str, client: Any, *, access: X.AgentDataAccess | None
     trace["elapsed_s"] = round(time.perf_counter() - t_start, 3)
     trace["evidence"] = _evidence(calls, trace["answer"] or "")
     trace["completed_utc"] = _now()
+    trace = L.redact_obj(trace, secrets)  # nothing displayed, downloaded or saved can carry a credential
     return trace
 
 

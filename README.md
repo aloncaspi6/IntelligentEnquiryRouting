@@ -4,7 +4,7 @@ A Python/Streamlit application that classifies banking customer enquiries into 1
 
 Final project for **Foundations of Data Science — Final Project, Option A ("Customer-Enquiry Routing App")**.
 
-> **Status (2026-12-06):** Stages 0–5 and G-FREEZE are complete, approved and committed (latest commit `76723d8`). **Stage 6 — the LLM analysis agent — is implemented, passes all 394 checks, and answered the worked request live (Gemini API free tier, `gemini-3.6-flash`); it is awaiting review and is not yet committed.** The three classifiers are trained on the fit subset; C and the Route classifier were chosen on selection; T and the review threshold were fitted on calibration; the message groups are fitted on the fit subset only. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/HANDOFF.md](docs/HANDOFF.md).
+> **Status (2026-12-06):** Stages 0–5 and G-FREEZE are complete, approved and committed (latest commit `76723d8`). **Stage 6 — the LLM analysis agent — is committed (`317edd2`) and answered the worked request live (Gemini API free tier, `gemini-3.6-flash`). Fixes for five independent-review findings pass all 405 checks and await final approval (not yet committed).** The three classifiers are trained on the fit subset; C and the Route classifier were chosen on selection; T and the review threshold were fitted on calibration; the message groups are fitted on the fit subset only. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## Implemented vs planned
 

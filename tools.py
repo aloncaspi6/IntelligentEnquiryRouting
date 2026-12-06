@@ -177,9 +177,10 @@ class AgentDataAccess:
 
     def read_bytes(self, relpath: str) -> bytes:
         """Full file bytes, hash-checked when the file is frozen; shared result files return
-        only their verified development prefix."""
-        manifest = self.manifest()
+        only their verified development prefix. The path is validated (allow-list, test
+        refusal) BEFORE any file, including config.json and the manifest, is opened."""
         _, canonical = self._resolve(relpath)
+        manifest = self.manifest()
         key = f"bytes:{canonical}"
         if key not in self._cache:
             if canonical in SHARED_RESULT_FILES:
@@ -196,12 +197,14 @@ class AgentDataAccess:
         return self._cache[key]
 
     def json(self, relpath: str) -> dict:
+        self._resolve(relpath)  # validate before any I/O
         if relpath == "config.json":
             self.manifest()
             return self._cache["config.json"]
         return json.loads(self.read_bytes(relpath).decode("utf-8"))
 
     def csv(self, relpath: str, **kw) -> pd.DataFrame:
+        self._resolve(relpath)  # validate before any I/O (also on a cache hit)
         key = f"csv:{relpath}:{sorted(kw.items())}"
         if key not in self._cache:
             self._cache[key] = pd.read_csv(io.BytesIO(self.read_bytes(relpath)), encoding="utf-8", **kw)

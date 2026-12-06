@@ -246,9 +246,12 @@ def test_unsupported_ids_in_answer_are_flagged(acc) -> None:
 
 
 def test_traces_never_contain_credentials(acc, tmp_path) -> None:
-    trace, _ = run([{"final": "ok"}], acc, question="my key is AIza" + "B" * 35)
-    with pytest.raises(ValueError):
-        G.save_trace(trace, root=tmp_path)
+    key = "AIza" + "B" * 35
+    trace, fake = run([{"final": "ok"}], acc, question="my key is " + key)
+    assert fake.requests == []  # a question containing a key is never sent to the provider (review finding 4)
+    assert trace["failure"]["kind"] == "input" and key not in json.dumps(trace) and "<redacted>" in trace["question"]
+    with pytest.raises(ValueError):  # the save guard itself still refuses any trace that carries a key
+        G.save_trace(dict(trace, note=key), root=tmp_path)
     trace, _ = run([{"final": "ok"}], acc, question="plain")
     with pytest.raises(ValueError):
         G.save_trace(dict(trace, note="secret-value-123"), root=tmp_path, secrets=("secret-value-123",))
@@ -484,11 +487,13 @@ def test_no_api_key_in_any_file_git_would_commit() -> None:
 def test_trace_guard_uses_the_configured_key_of_any_format(monkeypatch, acc, tmp_path) -> None:
     odd = "AQ.custom-format-key-" + "z" * 30  # not AIza-shaped
     monkeypatch.setattr(L, "load_llm_settings", lambda *a, **k: L.LLMSettings("gemini", "gemini-3.8-flash", odd, ".env"))
-    trace, _ = run([{"final": "ok"}], acc, question="echo " + odd)
+    trace, fake = run([{"final": "ok"}], acc, question="echo " + odd)
+    assert fake.requests == [] and odd not in json.dumps(trace)  # refused before sending, and redacted
+    leaky = dict(trace, note=odd)
     with pytest.raises(ValueError):
-        G.save_trace(trace, root=tmp_path)  # no secrets passed explicitly: the configured key is still checked
+        G.save_trace(leaky, root=tmp_path)  # no secrets passed explicitly: the configured key is still checked
     with pytest.raises(ValueError):
-        G.save_demonstration_trace(trace, "x", root=tmp_path)
+        G.save_demonstration_trace(leaky, "x", root=tmp_path)
 
 
 # ===================================================================== live-run defect (2026-12-06): unpadded thought signature
@@ -608,3 +613,116 @@ def test_committed_failure_traces_are_genuine_and_credential_free() -> None:
         t = json.loads(raw)
         assert t["status"] == "failed" and t["failure"]["kind"] == "service" and "503" in t["failure"]["message"]
         assert not G.CREDENTIAL_RE.search(raw) and "/Users/" not in raw
+
+
+
+# ===================================================================== independent review findings (commit 317edd2)
+def test_review1_request_uses_at_most_the_remaining_question_budget(monkeypatch, acc) -> None:
+    """Finding 1: the remaining budget is passed to every request, and no turn starts with
+    less than MIN_TURN_BUDGET_S left."""
+    now = [0.0]
+    monkeypatch.setattr(G.time, "perf_counter", lambda: now[0])
+
+    class Timed(L.ScriptedFakeClient):
+        durations = [100.0, 497.0]  # model time of each turn
+
+        def generate(self, *a, **k):
+            reply = super().generate(*a, **k)
+            now[0] += self.durations.pop(0)
+            return reply
+
+    fake = Timed([GOOD, GOOD, {"final": "x"}])
+    trace = G.run_question("q", fake, access=acc, deadline_s=600.0)
+    assert [r["timeout_s"] for r in fake.requests] == [pytest.approx(600.0), pytest.approx(500.0)]
+    assert trace["status"] == "failed" and trace["failure"]["kind"] == "time_limit" and len(fake.requests) == 2
+    assert [t["request_budget_s"] for t in trace["turns"]] == [600.0, 500.0] and len(trace["calls"]) == 2
+
+
+def test_review1_gemini_request_timeout_is_capped_by_the_budget(acc) -> None:
+    from google.genai import types
+    sdk = _SDK([_resp([types.Part(text="ok")])])
+    L.GeminiClient(model="gemini-3.6-flash", api_key="unused", sdk_client=sdk).generate("s", [], [], timeout_s=42.4)
+    assert sdk.models.calls[0]["config"].http_options.timeout == 42_400
+    sdk = _SDK([_resp([types.Part(text="ok")])])
+    L.GeminiClient(model="gemini-3.6-flash", api_key="unused", sdk_client=sdk).generate("s", [], [], timeout_s=None)
+    assert sdk.models.calls[0]["config"].http_options.timeout == L.REQUEST_TIMEOUT_MS
+    assert sdk.models.calls[0]["config"].http_options.retry_options.attempts == 1
+
+
+def test_review2_synthetic_call_ids_are_unique_across_replies(acc) -> None:
+    from google.genai import types
+    fc = lambda split: types.Part(function_call=types.FunctionCall(name="get_data_summary", args={"split": split}))
+    sdk = _SDK([_resp([fc("fit")]), _resp([fc("selection")]), _resp([types.Part(text="done")])])
+    trace = G.run_question("q", L.GeminiClient(model="gemini-3.6-flash", api_key="unused", sdk_client=sdk), access=acc)
+    ids = [c["call_id"] for c in trace["calls"]]
+    assert trace["status"] == "answered" and len(ids) == 2 and len(set(ids)) == 2
+    native = [c["provider_call_id"] for c in trace["calls"]]  # the adapter's own synthetic IDs, before de-duplication
+    assert len(set(native)) == 2 and all(c["id_source"] == "controller" for c in trace["calls"])
+    for req in sdk.models.calls[1:]:  # synthetic IDs are never sent to the provider (native format preserved)
+        assert all(p.function_response.id is None for c in req["contents"] if c.role == "user" for p in c.parts
+                   if p.function_response)
+
+
+def test_review2_repeated_provider_ids_get_unique_trace_ids(acc) -> None:
+    from google.genai import types
+    fc = types.Part(function_call=types.FunctionCall(id="same", name="get_data_summary", args={"split": "fit"}))
+    sdk = _SDK([_resp([fc]), _resp([fc]), _resp([types.Part(text="done")])])
+    trace = G.run_question("q", L.GeminiClient(model="gemini-3.6-flash", api_key="unused", sdk_client=sdk), access=acc)
+    assert [c["call_id"] for c in trace["calls"]] == ["same", "same#2"]
+    assert [c["provider_call_id"] for c in trace["calls"]] == ["same", "same"]
+    assert sdk.models.calls[2]["contents"][-1].parts[0].function_response.id == "same"  # provider ID sent back unchanged
+
+
+def test_review4_question_with_configured_key_is_not_sent_and_ui_is_redacted(monkeypatch, tmp_path) -> None:
+    odd = "AQ.ui-review-key-" + "w" * 30
+    from streamlit.testing.v1 import AppTest
+    settings = L.LLMSettings("gemini", "gemini-3.6-flash", odd, ".env")
+    monkeypatch.setattr(L, "load_llm_settings", lambda *a, **k: settings)
+    fake = L.ScriptedFakeClient([{"final": "never"}])
+    monkeypatch.setattr(L, "create_client", lambda s=None: fake)
+    monkeypatch.setattr(G, "APP_TRACE_FILE", str(tmp_path / "app_traces.jsonl"))
+    at = AppTest.from_file(str(ROOT / "views" / "assistant.py"), default_timeout=120)
+    at.run()
+    at.text_area(key="agent_question").input("please use " + odd).run()
+    at.button(key="agent_ask").click().run()
+    assert not at.exception and fake.requests == []
+    shown = "\n".join(m.value for m in at.markdown) + json.dumps([e.label for e in at.expander])
+    assert odd not in shown and "appears to contain an API key" in shown
+    trace = at.session_state["agent_trace"]  # the object behind the display and the download button
+    assert odd not in json.dumps(trace, default=str)
+    saved = (tmp_path / "app_traces.jsonl").read_text(encoding="utf-8")
+    assert odd not in saved
+
+
+def test_review4_model_output_containing_a_key_is_redacted_everywhere(acc, tmp_path) -> None:
+    key = "AIza" + "M" * 35
+    trace, _ = run([GOOD, {"final": "the key is " + key}], acc)
+    assert trace["status"] == "answered" and key not in json.dumps(trace) and "<redacted>" in trace["answer"]
+    G.save_trace(trace, root=tmp_path)  # redacted, so it can be saved
+
+
+@pytest.mark.parametrize("where", ["new_history", "append_reply", "append_tool_results"])
+def test_review5_history_failures_are_structured_and_keep_calls(acc, where) -> None:
+    fake = L.ScriptedFakeClient([GOOD, {"final": "x"}])
+    setattr(fake, where, lambda *a, **k: (_ for _ in ()).throw(RuntimeError(f"boom in {where}")))
+    trace = G.run_question("q", fake, access=acc)  # must not raise
+    assert trace["status"] == "failed" and f"boom in {where}" in trace["failure"]["message"]
+    assert trace["failure"]["kind"] == ("setup" if where == "new_history" else "internal")
+    if where == "append_tool_results":
+        assert len(trace["calls"]) == 1 and trace["calls"][0]["ok"]  # the completed call is retained
+
+
+def test_review5_setup_failures_are_structured(monkeypatch, acc) -> None:
+    monkeypatch.setattr(G, "load_prompt", lambda root: (_ for _ in ()).throw(OSError("prompt file missing")))
+    trace = G.run_question("q", L.ScriptedFakeClient([GOOD]), access=acc)
+    assert trace["status"] == "failed" and trace["failure"]["kind"] == "setup" and "prompt file missing" in trace["failure"]["message"]
+    monkeypatch.undo()
+    monkeypatch.setattr(X, "build_settings_record", lambda a: {}["missing"])
+    trace = G.run_question("q", L.ScriptedFakeClient([GOOD]), access=acc)
+    assert trace["status"] == "failed" and trace["failure"]["kind"] == "setup"
+
+
+def test_review5_failing_event_callback_does_not_break_the_controller(acc) -> None:
+    trace = G.run_question("q", L.ScriptedFakeClient([GOOD, {"final": "ok"}]), access=acc,
+                           on_event=lambda e: (_ for _ in ()).throw(ValueError("display failed")))
+    assert trace["status"] == "answered"
