@@ -1,0 +1,210 @@
+{
+ "answer": null,
+ "calls": [],
+ "completed_utc": "2026-12-06T15:18:36Z",
+ "counters": {
+  "corrections": 0,
+  "failed_requests": 0,
+  "function_requests": 0,
+  "llm_replies": 0
+ },
+ "created_utc": "2026-12-06T15:18:34Z",
+ "elapsed_s": 2.143,
+ "evidence": {
+  "run_ids_in_answer": [],
+  "run_ids_returned": [],
+  "source_ids_in_answer": [],
+  "source_ids_returned": [],
+  "subsets_used": [],
+  "unsupported_run_ids_in_answer": [],
+  "unsupported_source_ids_in_answer": []
+ },
+ "failure": {
+  "kind": "service",
+  "message": "Gemini API error 503: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."
+ },
+ "freeze_config_payload_sha256": "923dd1c13b9e46eae7d8e070b215f852992a2bf51ed86c22ea2fca9771fcdc92",
+ "limits": {
+  "max_corrections": 2,
+  "max_replies": 16,
+  "max_requests": 12
+ },
+ "model": "gemini-3.8-flash",
+ "prompt_file": "prompts/analysis_agent.txt",
+ "prompt_sha256": "52e4faf9d2cf20588685f291a6deecda9947fae0557863a5a0f3a920edc89c88",
+ "provider": "gemini",
+ "question": "On selection data, which recorded/predicted category pair has the most mistakes for the chosen classifier? Show three of those enquiries.",
+ "schema": "ier-agent-trace/1",
+ "sdk_version": "3.7.0",
+ "settings": {
+  "agent_splits": [
+   "fit",
+   "selection",
+   "calibration"
+  ],
+  "categories": [
+   {
+    "label": "card_arrival",
+    "name": "Card delivery"
+   },
+   {
+    "label": "card_delivery_estimate",
+    "name": "Card delivery time"
+   },
+   {
+    "label": "activate_my_card",
+    "name": "Card activation"
+   },
+   {
+    "label": "card_linking",
+    "name": "Link card to app"
+   },
+   {
+    "label": "card_not_working",
+    "name": "Card not working"
+   },
+   {
+    "label": "declined_card_payment",
+    "name": "Declined card payment"
+   },
+   {
+    "label": "card_payment_not_recognised",
+    "name": "Unrecognised card payment"
+   },
+   {
+    "label": "compromised_card",
+    "name": "Compromised card"
+   },
+   {
+    "label": "lost_or_stolen_card",
+    "name": "Lost or stolen card"
+   },
+   {
+    "label": "pin_blocked",
+    "name": "PIN blocked"
+   },
+   {
+    "label": "change_pin",
+    "name": "Change PIN"
+   },
+   {
+    "label": "card_about_to_expire",
+    "name": "Card expiring / replacement"
+   }
+  ],
+  "category_order": [
+   "card_arrival",
+   "card_delivery_estimate",
+   "activate_my_card",
+   "card_linking",
+   "card_not_working",
+   "declined_card_payment",
+   "card_payment_not_recognised",
+   "compromised_card",
+   "lost_or_stolen_card",
+   "pin_blocked",
+   "change_pin",
+   "card_about_to_expire"
+  ],
+  "chosen_classifier": {
+   "base_model_id": "minilm_lr_C10",
+   "description": "Route classifier: the chosen encoder (fixed all-MiniLM-L6-v2) classifier (minilm_lr_C10, coefficients unchanged) with temperature scaling T=0.7652 fitted on the calibration subset; adjusted probabilities",
+   "review_rule": {
+    "threshold": 0.7,
+    "type": "threshold"
+   },
+   "route_model_id": "route_minilm_lr_C10_T0.7652",
+   "temperature": 0.7651891597215025
+  },
+  "clustering": {
+   "default": {
+    "k": 12,
+    "method": "kmeans",
+    "run_id": "kmeans_k12_s0",
+    "seed": 0
+   },
+   "fitted_on": "fit",
+   "k_values": [
+    6,
+    12,
+    18
+   ],
+   "methods": [
+    "kmeans",
+    "gaussian_mixture"
+   ],
+   "seed_used_by_tools": 0
+  },
+  "development_run_id": "dev-a4ac9cfe8fe4",
+  "encoder": {
+   "name": "sentence-transformers/all-MiniLM-L6-v2",
+   "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+  },
+  "find_examples": {
+   "filter_fields": [
+    "model_id",
+    "true_intent",
+    "predicted_intent",
+    "method",
+    "k",
+    "cluster_id"
+   ],
+   "limit_range": [
+    1,
+    5
+   ]
+  },
+  "model_registry_stage": 2,
+  "models": [
+   {
+    "description": "Category-frequency baseline",
+    "entry": "baseline",
+    "model_id": "baseline_freq",
+    "probability_version": "original",
+    "saved_description": "Category-frequency baseline: the 12 fit-subset category proportions, returned for every message"
+   },
+   {
+    "description": "TF-IDF classifier",
+    "entry": "tfidf",
+    "model_id": "tfidf_lr_C10",
+    "probability_version": "original",
+    "saved_description": "TF-IDF classifier: TF-IDF (unigrams+bigrams, fit vocabulary) + multinomial L2 logistic regression, C=10, original probabilities"
+   },
+   {
+    "description": "Encoder classifier",
+    "entry": "encoder",
+    "model_id": "minilm_lr_C10",
+    "probability_version": "original",
+    "saved_description": "Encoder classifier: fixed all-MiniLM-L6-v2 embeddings (unit length) + multinomial L2 logistic regression, C=10, original probabilities"
+   },
+   {
+    "description": "Route classifier",
+    "entry": "route",
+    "model_id": "route_minilm_lr_C10_T0.7652",
+    "probability_version": "adjusted",
+    "saved_description": "Route classifier: the chosen encoder (fixed all-MiniLM-L6-v2) classifier (minilm_lr_C10, coefficients unchanged) with temperature scaling T=0.7652 fitted on the calibration subset; adjusted probabilities"
+   }
+  ],
+  "official_test": "not available to the agent (Compare models screen only)",
+  "project": "Customer-enquiry routing (BANKING77, 12 card-services categories)",
+  "route_model_id": "route_minilm_lr_C10_T0.7652"
+ },
+ "settings_sha256": "420129485712ce54d6dd0c2dd1fbcaf1a13a9dbd8ec2240375cc6bbb4ca0ee4e",
+ "status": "failed",
+ "tool_names": [
+  "get_data_summary",
+  "predict_enquiry",
+  "get_metrics",
+  "get_cluster",
+  "find_examples"
+ ],
+ "tool_specs_sha256": "a28dd5b5c13e58fc7b5deecce70bd377d5d90235efcb641b476d93a652f60501",
+ "trace_id": "e586d40f2f07",
+ "turns": [],
+ "usage_totals": {
+  "candidates_token_count": 0,
+  "prompt_token_count": 0,
+  "thoughts_token_count": 0,
+  "total_token_count": 0
+ }
+}

@@ -13,12 +13,12 @@ Required by the project specification (PDF p.23, SPEC.md SW-08..SW-10).
 
 | Category | Required | Logged | Entries |
 |---|---|---|---|
-| Design | 2 | 2 | #1, #2 |
-| Implementation | 2 | 8 | #3, #5, #7, #10, #12, #15, #17, #19 |
-| Checking / debugging | 2 | 9 | #4, #6, #8, #9, #11, #13, #14, #16, #18 |
+| Design | 2 | 3 | #1, #2, #20 |
+| Implementation | 2 | 9 | #3, #5, #7, #10, #12, #15, #17, #19, #21 |
+| Checking / debugging | 2 | 11 | #4, #6, #8, #9, #11, #13, #14, #16, #18, #22, #23 |
 | Corrected or rejected suggestion | ≥ 2 | 3 | #2 (student corrections to the AI-written spec), #6 (student corrections to AI-written tests), #9 (student corrections to the AI's Stage 2 test and missing overwrite safeguard) |
 
-_Tracker verified against the entries on 2026-11-26. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6 and #9, all student corrections of AI output, are counted._
+_Tracker verified against the entries on 2026-12-06. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6 and #9, all student corrections of AI output, are counted._
 
 ## Roles and review record
 
@@ -44,7 +44,9 @@ _Tracker verified against the entries on 2026-11-26. Process or tooling preferen
 | Stage 4 approved and committed; G-FREEZE started (2026-11-26) | Student: "The student explicitly approves starting G-FREEZE. Stage 4 has been reviewed, approved, committed and pushed." Commit `9845393`. The same instruction approved updating the stale "pending independent review" clustering wording as a documentation-only change. **G-FREEZE itself is not yet reviewed or approved.** |
 | G-FREEZE approved in principle (2026-11-26) | Student: "G-FREEZE results are approved in principle. I approve DEC-38, the new result files, and including message text in test_mistakes.csv." They asked for the rehearsal chronology, confirmation of test access only after a verified freeze, manifest integrity, the historical Stage 3 note kept unchanged, and a Stage 6 restriction on test-derived data (DEC-39). Not yet committed. |
 | G-FREEZE committed; Stage 5 started (2026-11-26) | Commit `45c3744` ("G"). Student: "The student explicitly approves starting Stage 5." Same message: AMB-06 (development subsets only, plus a combined view) and AMB-07 (characters and words; character histogram). An earlier message with only Stage 5 completion requirements was not treated as approval; the AI asked first. Stage 5 was later approved (next row). |
-| Stage 5 approved (2026-11-26) | Student: "The student approves the redesigned UI and Stage 5 implementation." The same message asked to remove the pre-redesign screenshots and not to capture new ones. Not committed; the student commits manually. |
+| Stage 5 approved (2026-11-26) | Student: "The student approves the redesigned UI and Stage 5 implementation." The same message asked to remove the pre-redesign screenshots and not to capture new ones. Committed by the student in `76723d8`. |
+| Stage 6 started (2026-12-06) | Student: "I approve starting Stage 6 — LLM Analysis Agent, subject to the approval of the remaining open design decisions." Then: "I approve all your recommendations regarding AMB-12, AMB-13 (including mistake_pairs), AMB-14, AMB-18 and DEC-13 … Use the Gemini API free tier … Proceed with Stage 6 implementation according to your proposed plan." **Stage 6 itself is not yet reviewed or approved.** |
+| Stage 6 live run (2026-12-06) | Student: "I have configured my Gemini API key in .env." Then: "I approve option B: use gemini-3.6-flash, provided it remains available on the free tier." **Stage 6 is awaiting independent review and approval.** |
 
 ---
 
@@ -638,3 +640,140 @@ Student decisions: Stage 5 approval and AMB-06/07. AI choices for review (DEC-40
   - An inspection of the redesigned website before approving. Its details were not reported, so no further results are recorded.
 - On the student's instruction, `docs/screenshots/stage5/` (the pre-redesign screenshots referred to in #17 and #18) was deleted; no new screenshots were captured.
 - After the approval: `pytest checks -q` → 259 passed; `verify_freeze` passes.
+
+---
+
+## Interaction #20 — Design: Stage 6 decisions and LLM provider
+- **Date:** 2026-12-06
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Design
+- **Corrected / rejected suggestion:** The AI's provider recommendation (paid Anthropic Claude API) was rejected by the student, who chose the Gemini API free tier to keep the project at zero additional cost. This is a cost/provider decision rather than a technical correction of AI output, so, following this log's counting rule, it is **not** counted in the tracker.
+
+### Prompt (excerpt)
+> I approve starting Stage 6 — LLM Analysis Agent, subject to the approval of the remaining open design decisions. … For each ambiguity, explain the available options, your recommended choice and the reasoning. For the LLM provider, consider cost, tool-calling reliability, implementation complexity and suitability … Do not select a paid provider, introduce an SDK, or make an external API call without my approval.
+
+### What the AI did (response excerpt)
+- Audited the repository (HEAD `76723d8` = origin/main; 259 checks; `pip check`; `verify_freeze`; full `--stage verify`) and found that the docs still called Stage 5 uncommitted and that one PROJECT_STATUS table row had been corrupted by a regex replacement.
+- Found that the shared result files keep development rows as a byte prefix recorded in the freeze manifest, and proposed reading only that prefix so the agent never reads test rows.
+- Proposed AMB-12 (group filters require `split="fit"`; intersections; empty filters allowed), AMB-13 (calibration content where saved, plus an optional `mistake_pairs` list), AMB-14 (a failed result makes the next request a correction), AMB-18 (JSONL traces), and recommended the Anthropic API with cost estimates.
+
+### My decisions (student, quoted)
+> I approve all your recommendations regarding AMB-12, AMB-13 (including mistake_pairs), AMB-14, AMB-18 and DEC-13. However, I want this project to have zero additional financial cost. For AMB-15: Use the Gemini API free tier … Commit-worthy demonstration traces should be saved, but ignore routine application traces and never expose API credentials.
+
+### Executed verification
+- The AI then read the official Gemini pricing, models, rate-limit and terms pages and the installed `google-genai` 3.7.0 source. Results are recorded in PROJECT_STATUS "Stage 6": free-tier quotas are not published for these models, and the free-tier data-use and EEA/UK/Switzerland terms apply.
+
+### Files
+SPEC.md DEC-41, DEC-42 (AMB-12/13/14/15/18 resolved), PROJECT_STATUS.md "Stage 6".
+
+---
+
+## Interaction #21 — Implementation: tools, controller, provider adapter and agent screen
+- **Date:** 2026-12-06
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Implementation
+- **Corrected / rejected suggestion:** No.
+
+### Prompt (excerpt)
+> Implement all Stage 6 requirements, including TOOL-01–13, AGT-01–14, ERR-01–10 … Enforce DEC-26 and DEC-39 at the Python data-access layer, independently of the LLM, schemas and controller … Use a scripted fake LLM client for deterministic automated testing without API calls.
+
+### What the AI did
+- `tools.py`:
+  - five tools with an allow-listed, hash-checked data-access layer
+  - shared result files read only to their development prefix
+  - provider-independent strict schemas, a fixed registry and Python validation
+  - structured results
+- `agent.py`: the bounded controller (16 / 12 / 2, one request per turn, evidence check) and trace storage.
+- `llm_client.py`:
+  - Gemini adapter with automatic function calling off and replies resent unchanged
+  - scripted fake client
+- `prompts/analysis_agent.txt` and the screen-5 view.
+- 119 new checks:
+  - each tool against reference values computed independently from the saved files
+  - open spies on direct tool calls
+  - every limit and failure path
+  - prompt injection
+  - stubbed Gemini SDK round trips
+  - AppTest of the screen
+
+### Executed verification (actual output)
+- `pytest checks/test_tools.py` → 90 passed on the first run; `pytest checks/test_agent.py` → 29 passed.
+- Mutation check: making `is_correction` always false made 4 agent checks fail. The original was restored, and the suite passed again.
+- Full suite → 378 passed; `pip check` clean; headless server: all five page paths return HTTP 200.
+
+### Files
+`tools.py`, `agent.py`, `llm_client.py`, `prompts/analysis_agent.txt`, `views/agent.py`, `app.py`, `checks/test_tools.py`, `checks/test_agent.py`, `checks/test_app.py`, `requirements.txt`, `.env.example`, `.gitignore`. Not committed.
+
+---
+
+## Interaction #22 — Checking/debugging: a stale shell API key and a misclassified error
+- **Date:** 2026-12-06
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Checking / debugging
+- **Corrected / rejected suggestion:** The AI's own first version was revised after an executed check (self-revision; not counted).
+
+### What happened
+- To check the "no key configured" message, the AI ran `python agent.py --question "test"` with no `.env` present. It expected a configuration error.
+- Instead, the command used a `GEMINI_API_KEY` exported by the student's `~/.zshrc` and made one request to the Gemini API. Google returned `400 API key not valid` (no tokens, no answer).
+- The key's shape was checked without printing it: it starts with `AIza` but has 45 characters, where standard keys have 39.
+
+### Defects found (the AI's own, fixed)
+| Finding | Fix |
+|---|---|
+| The process environment overrode the project `.env`, so a stale shell key would silently replace a newly configured one | `.env` now takes precedence; the key's source (never the value) is shown in the CLI and on the screen |
+| HTTP 400 "API key not valid" was reported as a service failure | Classified as `auth`; another 400 is still `service` |
+
+### Executed verification (actual output)
+- The saved failure trace contains neither the key nor any key-shaped string (checked).
+- New checks for `.env` precedence and the 400 classification were added; `pytest checks/test_agent.py checks/test_tools.py` → 119 passed.
+
+### Outcome
+- The live worked request is **blocked** until the student provides a valid free key. No successful live run has happened.
+
+---
+
+## Interaction #23 — Checking/debugging: live Gemini runs, overload errors and two integration defects
+- **Date:** 2026-12-06
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`); runtime LLM Gemini (`gemini-3.8-flash`, then `gemini-3.6-flash`, free tier)
+- **Category:** Checking / debugging
+- **Corrected / rejected suggestion:** The AI's own code was revised after executed live checks (self-revision; not counted). The model switch was the student's decision (option B), not a correction of AI output.
+
+### Prompt (excerpts)
+> Before I enter the key: Verify that .env is ignored by Git … Verify that the project .env takes precedence over the old shell API key … Do not read, print, modify or remove the old key in ~/.zshrc … The application is intended for academic use in Israel.
+
+> Stop the current background retry. Inspect the full logs and report the exact API errors and number of attempts. If Gemini is returning 503 overload errors, do not retry indefinitely.
+
+> I approve option B: use gemini-3.6-flash … Allow a maximum of two worked-request attempts. Set explicit request and overall execution timeouts … Reconcile the inconsistent attempt counts in your previous report. Validate the worked-request answer against the saved reference values, without hardcoding the answer or rejecting alternative valid examples.
+
+### What happened and what the AI changed
+- **Pre-key hardening:**
+  - An empty `GEMINI_API_KEY` in `.env` no longer falls back to the shell.
+  - Provider errors are redacted.
+  - Only allow-listed free-tier models are accepted.
+  - A metadata-only `--check-model` was added.
+  - Region and terms were checked: Israel is an available region.
+- **Live runs with `gemini-3.8-flash`:** 5 × 503 "high demand" and 2 × 504 "Deadline expired". The 504s were our own 120 s timeout, which the SDK sends as `X-Server-Timeout`.
+- **Defect 1:** one run got a real model reply, but the AI's trace scrubber base64-decoded the opaque thought signature (`binascii.Error: Incorrect padding`). The exception escaped the controller, so the trace was lost. A `grep` filter in the AI's retry command also hid one attempt's output. The AI's first attempt report miscounted the 503s (6 instead of 5); the corrected record is in PROJECT_STATUS "Stage 6 live verification".
+- **Defect 2:** after the switch to `gemini-3.6-flash`, the in-app run failed before any request with "partially initialized module 'agent'". The screen file `views/agent.py` shadowed the `agent.py` controller when its folder came first on `sys.path`; pytest had hidden this because `conftest.py` puts the repository root first.
+- **Defect 3 (latent):** the new key does not have the `AIza` shape, so pattern-only credential guards would miss it.
+
+### Fixes
+- The scrubber never decodes signatures.
+- An unreadable reply becomes a visible `malformed` failure; an unexpected client error becomes a recorded `internal` failure.
+- The screen was renamed `views/assistant.py` (link still `/agent`).
+- Traces are checked against the configured key's exact value.
+- Request timeout 180 s, overall time limit 600 s per question.
+- Each fix has a regression check.
+
+### Executed verification (actual output)
+- `gemini-3.6-flash` minimal request: `ping(x=1)` function call with a provider ID, 103 tokens, 10.6 s.
+- Worked request:
+  - Attempt 1: `get_metrics` OK, then 503.
+  - Attempt 2: answered (`worked_request_a2c3cd7a5a2d`, 131.2 s, 19,503 tokens).
+  - App demonstration: answered (`worked_request_app_bf75fbc98da1`, 31.6 s, 19,902 tokens).
+- Both traces pass all 22 checks against references recomputed from `predictions.csv`: unique largest pair `card_delivery_estimate` → `card_arrival`, 3 of n = 230, run `dev-a4ac9cfe8fe4`, genuine examples, dependent second call.
+- `pytest checks` → 394 passed; `pip check` and `git diff --check` clean; `--stage verify` reproduced the frozen results.
+- No key in any committable file, trace or log.
+
+### Files
+`llm_client.py`, `agent.py`, `views/assistant.py` (renamed), `app.py`, `checks/test_agent.py`, `checks/test_app.py`, `.env.example`, `results/agent_traces/demonstrations/*.json`, documentation. Not committed.

@@ -1,6 +1,5 @@
 # Intelligent Enquiry Routing — pinned dependencies
 # Python 3.11.5 (macOS arm64). Versions resolved and verified in Stage 0 (2026-11-25).
-# The LLM provider SDK will be added in Stage 6 once a provider is chosen.
 
 # Numerics / data
 numpy==2.4.6
@@ -27,6 +26,10 @@ plotly==7.2.0
 
 # Configuration
 python-dotenv==1.2.4
+
+# Analysis agent LLM provider (Stage 6, DEC-42): Google Gen AI SDK for the Gemini API free tier.
+# Its dependencies (google-auth, tenacity, ...) resolve automatically; pip check is clean.
+google-genai==3.7.0
 
 # TLS CA bundle for the reproducible dataset download (data.py)
 certifi==2026.11.20

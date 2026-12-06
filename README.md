@@ -4,19 +4,20 @@ A Python/Streamlit application that classifies banking customer enquiries into 1
 
 Final project for **Foundations of Data Science — Final Project, Option A ("Customer-Enquiry Routing App")**.
 
-> **Status (2026-11-26):** Stages 0–4 and G-FREEZE are complete, approved and committed (latest commit `45c3744`). **Stage 5 — the Streamlit application with four statistical screens — is implemented and approved by the student (not yet committed).** The three classifiers are trained on the fit subset; C and the Route classifier were chosen on selection; T and the review threshold were fitted on calibration; the message groups are fitted on the fit subset only. **The LLM analysis agent does not exist yet** (screen 5 is a placeholder; Stages 6–8 have not started). See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/HANDOFF.md](docs/HANDOFF.md).
+> **Status (2026-12-06):** Stages 0–5 and G-FREEZE are complete, approved and committed (latest commit `76723d8`). **Stage 6 — the LLM analysis agent — is implemented, passes all 394 checks, and answered the worked request live (Gemini API free tier, `gemini-3.6-flash`); it is awaiting review and is not yet committed.** The three classifiers are trained on the fit subset; C and the Route classifier were chosen on selection; T and the review threshold were fitted on calibration; the message groups are fitted on the fit subset only. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## Implemented vs planned
 
 | Implemented and tested | Planned (not implemented) |
 |---|---|
 | Reproducible, checksum-verified BANKING77 download (`data.py download` / `verify`) | |
-| Training-only exploration (`data.py explore`, `results/stage1a/`) | Screen 5: LLM analysis agent (Stage 6) |
-| Frozen 12 categories (`data/intents.json`) and `config.json` inputs | LLM analysis agent (Stage 6); agent tests, report, video (Stages 7–8) |
+| Training-only exploration (`data.py explore`, `results/stage1a/`) | |
+| Frozen 12 categories (`data/intents.json`) and `config.json` inputs | Agent test campaign, report, video (Stages 7–8) |
 | Duplicate/conflict handling and the grouped stratified 70/15/15 split (`data.py prepare`, `data/processed/`) | |
 | Stage 2 classifiers (`models.py`, `train_evaluate.py --stage 2`): frequency baseline, TF-IDF + LR, frozen MiniLM + LR; six selection scores; saved models in `models/` | |
 | Stage 3 (`train_evaluate.py --stage 3`, approved and committed): temperature scaling on calibration, review threshold, `metrics.csv` / `predictions.csv` / `calibration.csv` for fit/selection/calibration; paired-bootstrap and test-mistake functions (tested on synthetic data, not yet run on test) | |
 | Stage 4 (`train_evaluate.py --stage 4`, approved in principle): one shared PCA (20 dims) on fit embeddings; K-means and diagonal Gaussian mixture for k = 6/12/18 × seeds 0/1/2; representatives; ARI stability, entropy/mutual information, 100-shuffle test; default K-means k = 12 | |
+| Stage 6 (implemented, not yet reviewed): five agent tools with a test-refusing data-access layer (`tools.py`), bounded controller with 16 / 12 / 2 limits and traces (`agent.py`), Gemini free-tier adapter and scripted test client (`llm_client.py`), system prompt (`prompts/analysis_agent.txt`), screen 5 | |
 | G-FREEZE (`--stage freeze` / `test` / `verify`, approved in principle): hash-verified freeze record and manifest; official test subset (480) with duplicate audit; test rows for all four models; frozen review rule on test; paired bootstrap; ten test mistakes; reproducibility verification | |
 | Overwrite protection for canonical artifacts once later decisions exist or after G-FREEZE (DEC-34, DEC-35, DEC-36, DEC-38) | |
 | Streamlit application (`streamlit run app.py`, approved): Data overview, Route an enquiry, Explore request groups, Compare models — from saved files only | |
@@ -68,9 +69,9 @@ Methods (from the specification): category-frequency baseline; TF-IDF (unigrams 
 |---|---|
 | OS / hardware | macOS, Apple M2 (arm64), 16 GB RAM |
 | Python | 3.11.5 (project virtual environment `.venv`) |
-| Key packages | numpy 2.4.6 · pandas 3.1.1 · scipy 1.17.1 · scikit-learn 1.9.1 · sentence-transformers 6.3.0 · transformers 5.24.1 · torch 2.15.0 · streamlit 1.67.0 · plotly 7.2.0 · joblib 1.6.0 · python-dotenv 1.2.4 · pytest 9.2.0 |
+| Key packages | numpy 2.4.6 · pandas 3.1.1 · scipy 1.17.1 · scikit-learn 1.9.1 · sentence-transformers 6.3.0 · transformers 5.24.1 · torch 2.15.0 · streamlit 1.67.0 · plotly 7.2.0 · joblib 1.6.0 · python-dotenv 1.2.4 · google-genai 3.7.0 · pytest 9.2.0 |
 | Encoder | `sentence-transformers/all-MiniLM-L6-v2`, revision `1110a243fdf4706b3f48f1d95db1a4f5529b4d41` (pinned in `config.json` `inputs.classifiers`; run on CPU with frozen weights; weights downloaded on first use, not committed) |
-| LLM provider | Not chosen yet (Stage 6) |
+| LLM provider | Google Gemini API, **free tier only** (DEC-42); default model `gemini-3.6-flash` (allowed: `gemini-3.6-flash`, `gemini-3.8-flash`, `gemini-3.5-flash-lite`); SDK `google-genai` 3.7.0; 180 s per request, 600 s per question |
 
 All versions are pinned in [requirements.txt](requirements.txt).
 
@@ -111,7 +112,7 @@ Notes:
 - **Course PDF:** not in the repository (see "Course specification" below).
 - **macOS python.org installers:** HTTPS downloads use the pinned `certifi` CA bundle, so running "Install Certificates.command" is not needed for `data.py`.
 - **Linux torch wheels:** on Linux, `pip` may install a large CUDA-enabled `torch` build. It works on CPU-only machines too.
-- **`.env`:** copy `.env.example` to `.env` only when the LLM agent is implemented (Stage 6); never commit `.env`.
+- **`.env`:** holds the Gemini API key for the analysis agent (see "Analysis agent"); it is git-ignored and must never be committed.
 - **VS Code:** "Python: Select Interpreter" → `.venv`. This is recommended, not required by the checks.
 
 ### Training and evaluation (Stages 2–4 and G-FREEZE implemented)
@@ -194,7 +195,7 @@ The app loads the saved models and results only; it never trains or recomputes s
 | Route an enquiry | Paste text and press Route: suggested category, confidence, automatic route or human review (saved rule), top three, all 12 calibrated probabilities, model ID, T, rule; CSV export |
 | Explore request groups | K-means / Gaussian mixture, k = 6 / 12 / 18 (saved seed-0 runs; default K-means k = 12); sizes, category counts, representatives; Group quality and the shuffled-MI histogram |
 | Compare models | Four models × fit / selection / calibration / official test: scores, per-category table, confusion matrix, mistakes; training and selection; confidence and review; TF-IDF versus encoder bootstrap |
-| Ask the analysis agent | Placeholder only (Stage 6 not started) |
+| Ask the analysis agent | Type a question and press Ask: answer with source IDs and run references, an expandable record of every function call, argument and result, and clear failure messages. Development data only (no official test data). Needs a Gemini API key; without one, Ask is disabled and the other screens work normally |
 
 Navigation is grouped in the sidebar (Operations, Analytics, Assistant). Route is the default page at `/`; other pages are at `/overview`, `/compare`, `/groups` and `/agent`. Confidence is shown as a percentage, and undefined statistics as "Undefined" (an empty cell in CSV downloads). The theme is in `.streamlit/config.toml`.
 
@@ -228,6 +229,33 @@ The raw files are kept byte-for-byte unchanged. Source, licence, attribution, si
 
 **Development split** (seed 42, grouped by normalised duplicates, stratified by category): fit 1,071 · selection 230 · calibration 229 (total 1,530). Per-category counts: [data/processed/split_counts.csv](data/processed/split_counts.csv). The official test file is not prepared until the G-FREEZE gate.
 
+## Analysis agent (Stage 6)
+
+The agent screen and `python agent.py` use the **Google Gemini API free tier** (no billing, no cost). The model chooses one of five Python functions per turn; the application validates and runs it on the saved development results and returns the result to the model, up to 16 model replies, 12 function requests and 2 corrected requests per question.
+
+**Get a free API key (about 2 minutes):**
+1. Open <https://aistudio.google.com/apikey> and sign in with a Google account.
+2. Click **Create API key**. Let it create a new project, or pick one **without a billing account**: a project without billing stays on the free tier. Do not enable billing.
+3. Copy the key, then in the repository root:
+   ```bash
+   cp .env.example .env        # Windows: copy .env.example .env
+   ```
+   and set `GEMINI_API_KEY=<your key>` in `.env`. If `.env` defines `GEMINI_API_KEY` (even empty), any `GEMINI_API_KEY` exported in your shell is ignored.
+4. Optional: check the free-tier limits of that project at <https://aistudio.google.com/rate-limit>.
+
+**Run:**
+```bash
+streamlit run app.py                       # then open "Ask the analysis agent"
+python agent.py --check-model              # metadata only: is the configured free-tier model available to the key?
+python agent.py --question "How many selection messages concern Card delivery?"
+```
+
+**Data use:** on the free tier, Google may use prompts and responses to improve its products, and human reviewers may read them (Gemini API terms, "Unpaid Services"). The agent sends only questions and the project's public BANKING77 results; do not type personal or confidential information. The terms also require Paid Services when offering API clients to users in the EEA, Switzerland or the UK.
+
+**Traces:** each question's trace (calls, arguments, results, answer, token usage, time) is appended to `results/agent_traces/app_traces.jsonl` (git-ignored). Demonstration traces are saved under `results/agent_traces/demonstrations/` and committed: the worked request via the CLI (`worked_request_a2c3cd7a5a2d.json`) and via the app (`worked_request_app_bf75fbc98da1.json`), plus genuine 503 failures (`service_failure_503_*.json`). Traces never contain the API key.
+
+**Data boundary:** agent tools accept only `fit`, `selection` and `calibration`. Official test data and test-derived results are refused (`INVALID_SPLIT`) before any file is opened; they are shown only on Compare models.
+
 ## Course specification (not included in this repository)
 
 The authoritative requirements are in the course PDF `FoDS_Final_Project_A_Agentic_Programming.pdf` (Foundations of Data Science, Final Project Option A). It is course material and is **deliberately not committed** (it is listed in `.gitignore`). Collaborators should download their own copy from the course website / learning platform, or ask the lecturer, and place it at the repository root under that exact filename. [SPEC.md](SPEC.md) restates every requirement with PDF page references.
@@ -247,6 +275,9 @@ config.json        fixed input settings (`inputs`) and determined settings (`det
 data.py            dataset download, integrity checks, duplicate/conflict analysis, exploration, split
 models.py          baseline, TF-IDF + LR, frozen MiniLM + LR, stable log-loss, selection rules, temperature scaling, review rule, PCA + clustering
 app.py, app_data.py, app_charts.py  Streamlit app (UI), data layer and Route inference, figures
+tools.py, agent.py, llm_client.py  agent tools + data-access layer, bounded controller + traces, Gemini adapter
+prompts/analysis_agent.txt  agent system prompt
+results/agent_traces/  agent traces (app_traces.jsonl git-ignored; demonstrations/ committed)
 train_evaluate.py  pipeline (`--stage 2`: training + selection; `--stage 3`: calibration + development evaluation; `--stage 4`: clustering + group quality; `--stage freeze/test/verify`: G-FREEZE)
 models/            saved Stage 2 models + model_registry.json; route_classifier.json (T + review rule, Stage 3); clustering/ (PCA, 18 runs, registry, Stage 4)
 results/selection_scores.csv, results/baseline_selection_score.csv   Stage 2 selection scores
@@ -259,7 +290,7 @@ data/processed/    fit/selection/calibration subsets, split manifest and count t
 data/raw_manifest.json  dataset source, licence, checksums (raw files themselves are git-ignored)
 results/stage1a/   training-only exploration outputs
 docs/              HANDOFF.md (start here) and stage notes (category proposal; Stage 4 clustering evidence)
-checks/            pytest checks (environment, data acquisition/exploration, split, Stage 2 models, Stage 3 calibration/evaluation, Stage 4 clustering)
+checks/            pytest checks (environment, data acquisition/exploration, split, Stage 2 models, Stage 3 calibration/evaluation, Stage 4 clustering, G-FREEZE, app, Stage 6 tools and agent)
 ```
 
 Planned directories (created when needed): `prompts/`.

@@ -124,6 +124,8 @@ Stage 1 is split into two approval steps.
 
 ## Stage 6 — LLM Analysis Agent
 
+> **Status (2026-12-06):** complete (DEC-41, DEC-42: Gemini API free tier, `gemini-3.6-flash`); 394 checks pass; live worked request answered and validated (CLI and app; traces in `results/agent_traces/demonstrations/`); awaiting review and approval; not committed.
+
 - **Objectives:** choose LLM provider (user decision); implement tools, schemas, registry, validation, controller with limits, prompt, trace saving, screen 5; run the worked request live.
 - **Dependencies:** Stage 5 (screen integration) and saved results; user approval of provider and API-key handling via `.env`.
 - **Deliverables:** `tools.py`, `agent.py`, `llm_client.py`, `prompts/analysis_agent.txt`, settings record builder, screen 5, saved traces, worked-request trace; provider SDK added to `requirements.txt`; `.env.example` updated with provider variable names (no values).

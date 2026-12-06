@@ -1,4 +1,4 @@
-"""Intelligent Enquiry Routing — Streamlit application (Stage 5).
+"""Intelligent Enquiry Routing — Streamlit application (Stages 5-6).
 
     streamlit run app.py
 
@@ -6,7 +6,8 @@ Application shell: theme, product identity, grouped navigation and the system-st
 panel. Each screen lives in ``views/`` and reads saved, frozen artifacts through
 ``app_data`` (data layer) and ``app_ui`` (cached loaders and components). Nothing is
 trained, refitted, recalibrated, re-selected or re-evaluated; the only computation on
-new data is Route inference for a pasted enquiry.
+new data is Route inference for a pasted enquiry. The analysis-agent screen (Stage 6)
+runs the bounded controller in ``agent.py`` and writes only agent traces.
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ pages = {
         st.Page("views/groups.py", title="Explore request groups", icon=":material/bubble_chart:", url_path="groups"),
     ],
     "Assistant": [
-        st.Page("views/agent.py", title="Analysis agent · soon", icon=":material/forum:", url_path="agent"),
+        st.Page("views/assistant.py", title="Ask the analysis agent", icon=":material/forum:", url_path="agent"),
     ],
 }
 

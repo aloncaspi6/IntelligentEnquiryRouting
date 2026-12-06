@@ -53,3 +53,14 @@ FoDS_Final_Project_A_Agentic_Programming.pdf
 .vscode/*
 !.vscode/settings.json
 !.vscode/extensions.json
+
+# --- Stage 6: routine analysis-agent traces from the app (demonstration traces are committed) ---
+results/agent_traces/app_traces.jsonl
+
+# --- Local logs, temporary/backup files and local tool settings (never deliverables) ---
+# Not *.jsonl: Stage 7's required agent_traces.jsonl must stay committable.
+*.log
+*.tmp
+*.bak
+*.orig
+.claude/settings.local.json

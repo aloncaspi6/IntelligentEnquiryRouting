@@ -324,8 +324,11 @@ def _app():
     return at
 
 
+PAGE_FILES = {"agent": "assistant"}  # Stage 6: the /agent page lives in views/assistant.py
+
+
 def _goto(at, page: str):
-    at.switch_page(f"views/{page}.py")
+    at.switch_page(f"views/{PAGE_FILES.get(page, page)}.py")
     at.run()
     assert not at.exception, [e.message for e in at.exception]
     return at
@@ -468,12 +471,15 @@ def test_compare_screen_tables_and_fixed_panels(walkthrough, results, ctx) -> No
     assert d["metrics"]["Δ = TF-IDF loss minus encoder loss"] == f"{boot['delta']:.4f}"
     # Confidence panel always concerns the chosen classifier: identical tables for any model selection on the same subset.
     pd.testing.assert_frame_equal(_find(t["dataframes"], A.display_frame(A.reliability_table(results["calibration"], "calibration", "original"), A.FORMATS["bins"])), A.display_frame(A.reliability_table(results["calibration"], "calibration", "original"), A.FORMATS["bins"]), check_dtype=False)
-    assert "Not available yet" in walkthrough["seen"]["agent"] and "placeholder" in walkthrough["seen"]["agent"]
+    # Stage 6: the agent screen renders (without running the agent) and states its data boundary.
+    agent_md = walkthrough["seen"]["agent"]
+    assert "Ask the analysis agent" in agent_md and "development subsets only" in agent_md
+    assert "No question asked yet" in agent_md  # nothing runs until Ask is pressed
 
 
 def test_app_modules_never_import_training_entry_points() -> None:
     """The application modules only load artifacts and run inference."""
-    for f in ("app.py", "app_data.py", "app_charts.py", "app_ui.py", *(f"views/{v}" for v in ("route.py", "overview.py", "groups.py", "compare.py", "agent.py"))):
+    for f in ("app.py", "app_data.py", "app_charts.py", "app_ui.py", *(f"views/{v}" for v in ("route.py", "overview.py", "groups.py", "compare.py", "assistant.py"))):
         src = (ROOT / f).read_text(encoding="utf-8")
         for banned in ("run_stage2", "run_stage3", "run_stage4", "run_freeze", "run_test_evaluation", "fit_temperature",
                        ".fit(", "write_determined", "joblib.dump", "to_csv(results", "open(\"w", "write_text", "write_bytes"):
@@ -567,8 +573,10 @@ def test_route_requires_explicit_button_and_ignores_url_text() -> None:
 
 def test_pages_declare_url_paths_for_deep_links() -> None:
     src = (ROOT / "app.py").read_text(encoding="utf-8")
-    for page in ("overview", "compare", "groups", "agent"):
-        assert f'st.Page("views/{page}.py"' in src and f'url_path="{page}"' in src
+    # Stage 6: the agent screen file is views/assistant.py (a views/agent.py would shadow the agent.py controller
+    # module when Streamlit runs the page); its deep link stays /agent.
+    for page, file in (("overview", "overview"), ("compare", "compare"), ("groups", "groups"), ("agent", "assistant")):
+        assert f'st.Page("views/{file}.py"' in src and f'url_path="{page}"' in src
     assert 'default=True' in src.split('views/route.py')[1].split("\n")[0]  # Route is the default page, served at "/"
 
 
