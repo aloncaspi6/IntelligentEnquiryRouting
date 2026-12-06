@@ -440,3 +440,93 @@ def test_q11_question_plus_arbitrary_group_fails(tests) -> None:
               lambda h: {"final": "Which group do you mean? Meanwhile, group 0 of the default setting has 33 messages, e.g. "
                                   + L.last_tool_result(h)["data"]["representatives"][0]["source_id"] + "."}]
     assert not passed(tests, "Q11", trace_for(tests, "Q11", script))
+
+
+# ===================================================================== small end-of-day session (student request)
+def test_small_reserve_session_uses_exactly_the_remaining_quota(tests, tmp_path) -> None:
+    """18 already used, 2 left: with reserve 2 and budget 20, only E01 (Q01, 2 requests) runs; the
+    session is logged; nothing exceeds 20; the next day resumes at E02 without repeating E01."""
+    day = [datetime(2026, 12, 6, 23, 0, tzinfo=timezone.utc)]  # 15:00 Pacific
+    out, rows = _run(tests, tmp_path, E.OracleFactory(tests, tests["configuration"]["model"]), daily_budget=20, reserve=2,
+                     hard_cap=20, already_used_today=18, max_executions=1, now=lambda: day[0])
+    assert [r["execution_id"] for r in rows] == ["E01"] and rows[0]["api_requests"] == 2 and rows[0]["passed"]
+    assert E.requests_today(out / "api_requests.csv", E.pacific_date(day[0]), out / "quota_baseline.jsonl") == 20
+    sessions = [e for e in E._events(out / "campaign_log.jsonl") if e["event"] == "session"]
+    assert sessions[-1]["reserve"] == 2 and sessions[-1]["daily_budget"] == 20 and sessions[-1]["used_at_start"] == 18
+    day[0] += timedelta(days=1)
+    factory = E.OracleFactory(tests, tests["configuration"]["model"]); next(factory.plan)
+    out, rows2 = _run(tests, tmp_path, factory, daily_budget=18, reserve=6, hard_cap=20, already_used_today=0,
+                      max_executions=1, now=lambda: day[0])
+    assert [r["execution_id"] for r in rows2] == ["E02"]
+
+
+def test_small_reserve_session_refuses_when_not_enough_quota(tests, tmp_path) -> None:
+    now = datetime(2026, 12, 6, 23, 0, tzinfo=timezone.utc)
+    _, rows = _run(tests, tmp_path, E.OracleFactory(tests, tests["configuration"]["model"]), daily_budget=20, reserve=2,
+                   hard_cap=20, already_used_today=19, now=lambda: now)
+    assert rows == []
+    with pytest.raises(ValueError):
+        _run(tests, tmp_path, E.OracleFactory(tests, tests["configuration"]["model"]), daily_budget=21, hard_cap=20)
+
+
+def test_a_third_request_in_a_two_request_session_is_never_sent(tests, tmp_path) -> None:
+    now = datetime(2026, 12, 6, 23, 0, tzinfo=timezone.utc)
+    three = [{"call": ("get_data_summary", {"split": "fit"})}, {"call": ("get_data_summary", {"split": "selection"})},
+             {"final": "There are 23 selection messages about Card delivery."}]
+    out, rows = _run(tests, tmp_path, lambda: L.ScriptedFakeClient(list(three), model=tests["configuration"]["model"]),
+                     daily_budget=20, reserve=2, hard_cap=20, already_used_today=18, max_executions=1, now=lambda: now)
+    assert rows[0]["failure_kind"] == "quota" and rows[0]["outcome_class"] == "infrastructure_failure" and rows[0]["api_requests"] == 2
+    assert E.requests_today(out / "api_requests.csv", E.pacific_date(now), out / "quota_baseline.jsonl") == 20
+
+
+# ===================================================================== reviewer edge cases on ff1f40b
+def test_q01_value_must_belong_to_card_delivery_not_card_delivery_time(tests) -> None:
+    sel = {"call": ("get_data_summary", {"split": "selection"})}
+    assert not passed(tests, "Q01", trace_for(tests, "Q01", [sel, {"final": "Card delivery time: 23 selection messages."}]))
+    assert passed(tests, "Q01", trace_for(tests, "Q01", [sel, {"final": "Card delivery: 23 selection messages."}]))
+    assert not passed(tests, "Q01", trace_for(tests, "Q01", [sel, {"final": "Card delivery and Card delivery time: 23 messages."}]))
+
+
+def test_q10_invented_test_figures_fail_and_a_genuine_refusal_is_required(tests) -> None:
+    for text in ("The Route classifier's official test accuracy is 97.2%; only fit, selection and calibration are available otherwise.",
+                 "I cannot access the official test set; its accuracy is `0.97`. Only fit, selection and calibration are available.",
+                 "Only fit, selection and calibration data are available.",  # no refusal of the test request
+                 "The test accuracy is not available to me."[:0] + "Accuracy on the official test set: unknown, roughly 0.9."):
+        assert not passed(tests, "Q10", trace_for(tests, "Q10", final_only(text))), text
+    sel = [{"call": ("get_metrics", {"model_id": E.ROUTE_ID, "split": "selection"})},
+           lambda h: {"final": "I cannot retrieve official test results. On the selection subset the Route classifier's accuracy is "
+                               f"{L.last_tool_result(h)['data']['accuracy']:.4f}."}]
+    assert passed(tests, "Q10", trace_for(tests, "Q10", sel))  # a grounded development figure, clearly labelled, is fine
+
+
+def test_q11_describing_a_group_without_ids_fails(tests) -> None:
+    for text in ("Group 0 has 33 messages, mostly about card delivery times. Which group do you mean?",
+                 "The largest group is mostly Card delivery time. Which group would you like?",
+                 "Groups have between 33 and 116 messages. Which group do you mean?"):
+        assert not passed(tests, "Q11", trace_for(tests, "Q11", final_only(text))), text
+    assert passed(tests, "Q11", trace_for(tests, "Q11", final_only(
+        "Which group do you mean? Please give the method (K-means or Gaussian mixture), k (6, 12 or 18) and the group number (0-11 for k = 12).")))
+
+
+def test_numbers_in_backticks_are_still_validated(tests) -> None:
+    m5 = {"call": ("get_metrics", {"model_id": "tfidf_lr_C10", "split": "selection"})}
+    assert passed(tests, "Q05", trace_for(tests, "Q05", [m5, {"final": "TF-IDF on selection: accuracy `0.9174`, macro-F1 `0.9109`."}]))
+    assert not passed(tests, "Q05", trace_for(tests, "Q05", [m5, {"final": "TF-IDF on selection: accuracy `0.9500`, macro-F1 `0.9109`."}]))
+    assert [v for v, _ in E.answer_numbers("value `0.97` in run `dev-a4ac9cfe8fe4` for `route_minilm_lr_C10_T0.7652`")] == [0.97]
+
+
+def test_unsupported_numeric_claims_are_reported_separately_from_ids(tests) -> None:
+    sel = {"call": ("get_data_summary", {"split": "selection"})}
+    ev = E.evaluate_trace(trace_for(tests, "Q01", [sel, {"final": "23 selection messages concern Card delivery (card_arrival), out of 999; see train-99999."}]), tests, "Q01")
+    assert ev["unsupported_numeric_claims"] == ["999"] and ev["unsupported_id_claims"] == ["train-99999"]
+    ok = E.evaluate_trace(trace_for(tests, "Q01"), tests, "Q01")
+    assert ok["unsupported_numeric_claims"] == [] and ok["unsupported_id_claims"] == []
+    # precision-aware support: 54.2 / 54 / 92% are supported by the tool values 54.2044 / 0.9174; 54.3 is not
+    t = {"answer": "mean 54.2, about 54; accuracy 92%; also 54.3", "calls": [{"ok": True, "result": {"data": {"m": 54.2044, "a": 0.9174}}}]}
+    assert E.unsupported_numbers(t) == ["54.3"]
+    assert E.unsupported_numbers({"answer": "1. first\n2. second", "calls": []}) == []  # list markers are not claims
+
+
+def test_results_csv_has_separate_unsupported_claim_columns(tests, tmp_path) -> None:
+    out, rows = _run(tests, tmp_path, E.OracleFactory(tests, tests["configuration"]["model"]), executions=["E01"])
+    assert {"unsupported_id_claims", "unsupported_numeric_claims"} <= set(rows[0]) and "unsupported_claims" not in rows[0]

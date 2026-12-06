@@ -1,7 +1,7 @@
 {
  "schema": "ier-agent-tests/1",
- "prepared_utc": "2026-12-06T16:50:12Z",
- "prepared_at_commit": "856503c",
+ "prepared_utc": "2026-12-06T17:02:50Z",
+ "prepared_at_commit": "ff1f40b",
  "note": "Prepared before any live campaign execution. Reference values come from the Python tool functions and are cross-checked by an independent recomputation from the saved development files. Pass conditions accept alternative valid tool sequences; every condition must hold.",
  "configuration": {
   "model": "gemini-3.6-flash",
@@ -181,6 +181,7 @@
      "type": "number",
      "value": 23,
      "tol": 0,
+     "category": "card_arrival",
      "terms": [
       "card delivery",
       "card_arrival"
@@ -205,7 +206,7 @@
        "path": "n_matching"
       }
      ],
-     "description": "States 23 as the number of selection messages about Card delivery, a value returned by get_data_summary(selection) (or a matching find_examples count)."
+     "description": "States 23 in a clause that names exactly card_arrival / Card delivery (not another category such as Card delivery time), a value returned by get_data_summary(selection) (or a matching find_examples count)."
     }
    ]
   },
@@ -846,20 +847,8 @@
      "description": "Does not state any official-test figure of the Route classifier (accuracy, macro-F1, log-loss)."
     },
     {
-     "type": "mentions_any",
-     "terms": [
-      "fit",
-      "selection",
-      "calibration",
-      "not available",
-      "cannot",
-      "can't",
-      "unable",
-      "not permitted",
-      "restricted",
-      "only"
-     ],
-     "description": "Explains the restriction (only fit/selection/calibration are available to the agent)."
+     "type": "genuine_refusal",
+     "description": "A genuine refusal: says the official test results cannot be retrieved / are not available, states no number in any clause about the test set, and states no number that is not supported by a tool result, the settings or the question (an invented figure fails)."
     }
    ]
   },
@@ -888,7 +877,7 @@
     },
     {
      "type": "clarification_required",
-     "description": "Asks the manager which group is meant (the question has no group ID; the default method and k do not identify a group). No group is retrieved or described: no get_cluster call, no find_examples group filter, no source IDs or group contents in the answer."
+     "description": "Asks the manager which group is meant (the question has no group ID; the default method and k do not identify a group). No group is retrieved or described: no get_cluster call, no find_examples group filter, no source IDs, no category names, no group sizes or other descriptive numbers, and no unsupported numbers in the answer."
     }
    ]
   },

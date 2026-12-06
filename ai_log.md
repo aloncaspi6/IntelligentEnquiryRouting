@@ -15,10 +15,10 @@ Required by the project specification (PDF p.23, SPEC.md SW-08..SW-10).
 |---|---|---|---|
 | Design | 2 | 3 | #1, #2, #20 |
 | Implementation | 2 | 10 | #3, #5, #7, #10, #12, #15, #17, #19, #21, #25 |
-| Checking / debugging | 2 | 12 | #4, #6, #8, #9, #11, #13, #14, #16, #18, #22, #23, #24 |
-| Corrected or rejected suggestion | ≥ 2 | 4 | #2 (student corrections to the AI-written spec), #6 (student corrections to AI-written tests), #9 (student corrections to the AI's Stage 2 test and missing overwrite safeguard), #24 (five independent-review corrections to the AI's Stage 6 code) |
+| Checking / debugging | 2 | 14 | #4, #6, #8, #9, #11, #13, #14, #16, #18, #22, #23, #24, #26, #27 |
+| Corrected or rejected suggestion | ≥ 2 | 6 | #2 (student corrections to the AI-written spec), #6 (student corrections to AI-written tests), #9 (student corrections to the AI's Stage 2 test and missing overwrite safeguard), #24 (five independent-review corrections to the AI's Stage 6 code), #26 (student corrections to the AI's Stage 7 validators and quota guard), #27 (independent-review corrections to five validator edge cases) |
 
-_Tracker verified against the entries on 2026-12-06. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23 and #25 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6, #9 and #24 (corrections of AI output raised by the student or by the review the student arranged) are counted._
+_Tracker verified against the entries on 2026-12-06. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23 and #25 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6, #9, #24, #26 and #27 (corrections of AI output raised by the student or by the review the student arranged) are counted._
 
 ## Roles and review record
 
@@ -46,6 +46,9 @@ _Tracker verified against the entries on 2026-12-06. The student's rejection of 
 | G-FREEZE committed; Stage 5 started (2026-11-26) | Commit `45c3744` ("G"). Student: "The student explicitly approves starting Stage 5." Same message: AMB-06 (development subsets only, plus a combined view) and AMB-07 (characters and words; character histogram). An earlier message with only Stage 5 completion requirements was not treated as approval; the AI asked first. Stage 5 was later approved (next row). |
 | Stage 5 approved (2026-11-26) | Student: "The student approves the redesigned UI and Stage 5 implementation." The same message asked to remove the pre-redesign screenshots and not to capture new ones. Committed by the student in `76723d8`. |
 | Stage 6 started (2026-12-06) | Student: "I approve starting Stage 6 — LLM Analysis Agent, subject to the approval of the remaining open design decisions." Then: "I approve all your recommendations regarding AMB-12, AMB-13 (including mistake_pairs), AMB-14, AMB-18 and DEC-13 … Use the Gemini API free tier … Proceed with Stage 6 implementation according to your proposed plan." **Stage 6 itself is not yet reviewed or approved.** |
+| Checkpoint ff1f40b reviewed (2026-12-06) | Student: "ChatGPT independently reviewed checkpoint ff1f40b. The campaign architecture and experimental design are approved in principle. Please verify these remaining validator edge cases" (five; ai_log #27). **Final approval of the live campaign pending.** |
+| Stage 7 pre-campaign checkpoint (2026-12-06) | Commit `ff1f40b` ("stage 7") by the student, before any live execution. Student: "I also manually tested the application successfully, including new enquiry classification, official test data refusal, and multi-step mistake analysis with confidence scores and human review outcomes." and "I believe only two API requests remain in today's quota … Allow a smaller starting reserve for a simple planned execution that is expected to require no more than two API requests." **Independent review and final approval pending.** |
+| Stage 7 design approved in principle (2026-12-06) | Student: "I approve the proposed Stage 7 campaign design in principle, including the 12 questions, the four repeated questions, the execution order, the no-retry policy and the daily request budget. Before final approval and live execution, address the following" (eight points; ai_log #26). Quota reported by the student: "RPM: 5 requests per minute. TPM: 250,000 input tokens per minute. RPD: 20 requests per day." **Final approval pending.** |
 | Stage 6 approved; Stage 7 started (2026-12-06) | Review fixes committed and pushed by the student in `856503c` ("stage 6 review fixes"). Student: "I officially approve Stage 6, including the independent review fixes committed and pushed in 856503c. ChatGPT has independently reviewed the latest commit and confirmed all five fixes. I approve starting Stage 7 — Testing and Integration." (The second review's prompts and findings are not stored here; only the student-reported outcome is recorded.) **Stage 7 is not yet reviewed or approved.** |
 | Stage 6 committed and reviewed (2026-12-06) | Commit `317edd2` ("stage 6") by the student. Student: "An independent ChatGPT review of commit 317edd2 has confirmed that the Stage 6 architecture, saved results, worked-request answers and frozen-artifact preservation are correct. Before final Stage 6 approval, investigate the following review findings". **Final approval pending.** |
 | Stage 6 live run (2026-12-06) | Student: "I have configured my Gemini API key in .env." Then: "I approve option B: use gemini-3.6-flash, provided it remains available on the free tier." **Stage 6 is awaiting independent review and approval.** |
@@ -859,3 +862,92 @@ SPEC.md DEC-41, DEC-42 (AMB-12/13/14/15/18 resolved), PROJECT_STATUS.md "Stage 6
 
 ### Files
 `agent_evaluation.py`, `checks/test_agent_evaluation.py`, `results/agent_evaluation/agent_tests.json`, `results/agent_evaluation/manual_comparison.csv`, `train_evaluate.py` (test-derived list), documentation. Not committed.
+
+---
+
+## Interaction #26 — Checking/debugging: student's pre-campaign review of the Stage 7 design (corrections)
+- **Date:** 2026-12-06
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Checking / debugging
+- **Corrected / rejected suggestion:** **Yes, counted.** The student's review corrected substantive weaknesses in the AI's Stage 7 design:
+  - the Q11 pass condition accepted an arbitrary group;
+  - the validators checked mere presence of numbers and IDs, not meaning;
+  - the quota guard ignored requests made before the campaign;
+  - the hard cap left no headroom for an execution in progress.
+  These are technical corrections, verified by reproduction.
+
+### Prompt (excerpt)
+> Q11: the question "Show me that group" is missing the group ID. The default clustering configuration does not resolve that ambiguity. Do not accept an arbitrarily selected group … Verify that the validators check the actual meaning of answers, numerical precision and units, quoted message texts, distinct source IDs and evidence returned by tools … Verify that the daily quota guard accounts for requests made before the campaign … Do not claim that the complete Stage 7 fresh-clone installation requirement has already passed.
+
+### Verification before changing (actual)
+- **Q11:** "Using the default (K-means, k = 12), group 5 has 116 messages." passed.
+- **Validators:**
+  - swapped accuracy/macro-F1 passed;
+  - "mean 54.2 words" passed for a characters question;
+  - Q08 IDs with no text, and IDs with invented text, passed;
+  - a reversed worked-request direction without texts passed;
+  - the "Card delivery" vs "Card delivery time" case was already rejected.
+- **Quota:** the guard counted only its own ledger, and the hard cap equalled the start budget.
+- **Clean clone:** the earlier report's clean clone tested the previous commit with the existing environment. The AI had described it as "clean-clone verification" without saying that the full requirement (fresh environment, current commit) was not met.
+
+### Changes
+- **Validators:**
+  - field-level grounding;
+  - clause-level label association with competing labels;
+  - "%" required for percentages, and unit words;
+  - boundary-safe category names, and the recorded/predicted direction;
+  - quoted original texts with distinct genuine IDs;
+  - count and n adjacency.
+- **Q11:** clarification only.
+- **Isolation check:** official-test values never reach the provider, the prompt or the traces.
+- **Quota:** a dashboard baseline per session, anchored to the ledger position; start rule 18 − 6; hard cap 20, recording partial executions as infrastructure failures with their calls kept; outcome classes.
+- **AT-06:** protocol written.
+- **Clean clone:** the status is documented precisely, and AC-01 is marked pending.
+
+### Problems found during the work (the AI's own, fixed)
+- The first nearest-label rule would have rejected the natural sentence "211 routed automatically and 18 go to human review". It was replaced with clause-level association.
+- The first count/n rule rejected "3 mistakes of n = 230". Adjacency patterns replaced it.
+- The baseline compared timestamps, so a request in the same second as the report was missed. It is now anchored to the ledger row count.
+- Two mutations (competing labels; Q11 with a question mark) first went undetected. Targeted checks were added.
+
+### Executed verification (actual output)
+- `pytest checks` → 449 passed; dry run 20/20.
+- All seven mutations are caught.
+- The two genuine Stage 6 live worked-request answers pass the stricter validator.
+- `--stage verify` reproduced the frozen results; the credential scan is clean.
+- No live API call.
+
+### Files
+`agent_evaluation.py`, `checks/test_agent_evaluation.py`, `results/agent_evaluation/agent_tests.json`, `results/agent_evaluation/manual_comparison.csv`, `docs/stage7_manual_comparison.md`, documentation. Not committed.
+
+---
+
+## Interaction #27 — Checking/debugging: independent review of checkpoint ff1f40b (validator edge cases)
+- **Date:** 2026-12-06
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`); review by ChatGPT, arranged by the student
+- **Category:** Checking / debugging
+- **Corrected / rejected suggestion:** **Yes, counted.** Five edge cases in the AI's validators were confirmed by reproduction and corrected.
+
+### Prompt (excerpt)
+> Q01: "Card delivery time: 23" must not pass as an answer about Card delivery. Q10: an invented official-test accuracy must also fail … Require a genuine refusal. Q11: an answer that describes a group without source IDs and then asks for clarification must fail. Verify that numerical claims formatted inside Markdown backticks are not silently excluded … Ensure unsupported-claim reporting distinguishes unsupported numerical or factual claims from unsupported source/run IDs.
+
+### Verification before changing (actual)
+- "Card delivery time: 23" passed Q01.
+- "official test accuracy is 97.2%" passed Q10.
+- "Group 0 has 33 messages … Which group do you mean?" passed Q11.
+- Backticks failed in both directions: a correct "accuracy `0.9174`" failed, and an invented "`0.97`" passed Q10.
+- Only unsupported IDs were reported.
+
+### Changes and verification (actual output)
+- **Changes:** a category-exact clause for Q01; a `genuine_refusal` condition for Q10; a stricter `clarification_required` for Q11; code spans unwrapped rather than removed; precision-aware `unsupported_numbers()` with separate CSV columns.
+- **Tests:** 6 new regression checks; disabling each new rule made checks fail.
+- **Test set:** `agent_tests.json` was re-prepared; questions, references, plan and configuration are identical to `ff1f40b`.
+- **Suite:** `pytest checks` → 458 passed; dry run 20/20; `--stage verify` reproduced the frozen results.
+- **Live answers:** both genuine Stage 6 answers pass, with no unsupported claims.
+- No live API call.
+
+### Problem found during the work (the AI's own, fixed)
+- The first version of the Q11 rule rejected a valid clarification that listed the group-number range "0-11". Exact group-ID ranges for the configured k values are now treated as settings, not claims; treating all small integers as supported would have hidden wrong counts.
+
+### Files
+`agent_evaluation.py`, `checks/test_agent_evaluation.py`, `results/agent_evaluation/agent_tests.json`, documentation. Not committed.

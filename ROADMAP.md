@@ -135,7 +135,7 @@ Stage 1 is split into two approval steps.
 
 ## Stage 7 — Testing and Integration — approved 2026-12-06; in progress
 
-> **Status (2026-12-06):** offline preparation complete (12 questions with references and pass conditions in `results/agent_evaluation/agent_tests.json`, runner `agent_evaluation.py` with a quota guard and request ledger, 30 offline checks, clean-clone verification). The 20 live executions wait for the student's approval of the campaign (DEC-43). Quota for gemini-3.6-flash: 5 RPM, 250k input TPM, 20 RPD.
+> **Status (2026-12-06):** campaign design approved in principle; the eight pre-campaign review points are addressed (meaning-level validators, Q11 clarification-only, test-value isolation check, pre-campaign quota baseline, hard cap at 20 with in-flight headroom, AT-06 protocol). Pre-campaign checkpoint committed (`ff1f40b`) and reviewed; five validator edge cases fixed (`agent_tests.json` re-prepared: questions, references, plan and configuration unchanged); logged session options for small end-of-day sessions added; 458 offline checks pass. Pending: independent review and final approval, a follow-up commit, a full fresh-clone installation check (AC-01, not yet verified) and the 20 live executions. Quota for gemini-3.6-flash: 5 RPM, 250k input TPM, 20 RPD.
 
 - **Objectives:** agent test campaign; full-pipeline reproducibility; check coverage of SW-02..06; integration polish.
 - **Dependencies:** Stage 6.

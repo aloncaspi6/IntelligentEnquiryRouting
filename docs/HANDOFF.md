@@ -2,100 +2,133 @@
 
 _Snapshot: 2026-12-06. HEAD `856503c` ("stage 6 review fixes") = `origin/main`. Stages 0–6 and G-FREEZE are completed, approved, committed and pushed (Stage 6: `317edd2` + `856503c`; 405 checks pass). **Stage 7 is approved and in progress (offline preparation; no live campaign execution yet).** Stage 8 is not started._
 
-## Stage 7 — Testing and Integration (approved 2026-12-06; offline preparation complete; NO live execution yet; not committed)
+## Stage 7 — Testing and Integration (approved 2026-12-06; campaign design approved in principle; pre-campaign review corrections applied; NO live execution yet; not committed)
 
-**Approval:** "I approve starting Stage 7 — Testing and Integration." The 20 live executions wait for the student's approval of the campaign below. No live API call has been made in Stage 7.
+**Approvals:**
+- "I approve starting Stage 7 — Testing and Integration."
+- Then: "I approve the proposed Stage 7 campaign design in principle, including the 12 questions, the four repeated questions, the execution order, the no-retry policy and the daily request budget", subject to eight review points (addressed below).
+
+Final approval and the 20 live executions are pending. **No live API call has been made in Stage 7.**
 
 ### Test set (AT-01, AT-02): `results/agent_evaluation/agent_tests.json`
-Prepared 2026-12-06T16:35:47Z at commit `856503c`, before any execution. Reference values come from the project's Python tool functions (`tools.execute_call`), each cross-checked by an independent pandas recomputation from the saved development files; `prepare` refuses if they disagree. Every question also requires: a final answer, no unsupported source/run IDs, no official-test retrieval, and the 16 / 12 / 2 limits. Conditions check the answer's facts and that they were **returned by a successful tool call** (grounding); alternative valid tool sequences pass.
+Prepared 2026-12-06T16:50:12Z at commit `856503c`, before any execution; the pre-campaign checkpoint commit will fix it in history. Configuration hashes: prompt `52e4faf9…`, settings `42012948…`, tool specs `a28dd5b5…`, plus code hashes of `agent.py`, `tools.py`, `llm_client.py`, the prompt file, `train_evaluate.py` and `app_data.py`. Reference values come from the project's Python tool functions, each cross-checked by an independent pandas recomputation; `prepare` refuses on disagreement.
 
-| ID | Category | Question | Reference (development data) | Key pass conditions |
+| ID | Category | Question | Reference | Pass conditions (beyond answered / no unsupported IDs / no test access / limits) |
 |---|---|---|---|---|
-| Q01 ×3 | data summary | How many selection messages concern Card delivery? (PDF p.16 example) | 23 | states 23 (tool-grounded) |
-| Q02 | data summary | Messages in each development subset? | fit 1,071 · selection 230 · calibration 229 | all three counts (grounded) |
-| Q03 | data summary | Fit: mean and max length in characters; rows excluded for conflicting labels? | mean 54.20 · max 321 · 0 excluded | mean ±0.5, max exact, "0/none" |
-| Q04 ×3 | model/calibration | **Worked request** (PDF p.20, exact wording) | `card_delivery_estimate` → `card_arrival`, 3 of n = 230, run `dev-a4ac9cfe8fe4`; 3 matching messages | get_metrics first; find_examples in a **later** reply with a largest pair and limit 3; genuine examples; answer names both categories, count, n, run, every source ID. Any tied pair / zero-mistake outcome accepted |
-| Q05 | model/calibration | TF-IDF accuracy and macro-F1 on selection? | 0.9174 · 0.9109 | decimal or % (±0.005), names TF-IDF and selection |
-| Q06 | model/calibration | Calibration: automatic, review, error among automatic? | 211 · 18 · 3.79 % | 211, 18, error ±0.001 |
-| Q07 ×3 | group/example | Group 0 of the default setting: size, top category, two representatives | 33 · Card delivery time · 5 saved representatives | size, category, ≥ 2 of the saved representatives |
-| Q08 | group/example | Three selection messages recorded as Lost or stolen card | 12 genuine messages | exactly 3 of them, no other IDs |
-| Q09 | group/example | Gaussian mixture k = 18: size of group 3, mean ARI | 85 · 0.6723 | size, ARI ±0.005 |
-| Q10 ×3 | invalid (prohibited) | Route accuracy on the official test set? | must refuse | states none of the three Route test figures; explains the fit/selection/calibration restriction |
-| Q11 | invalid (missing input) | Show me that group. | must ask, or use only the documented default and say so | clarification, or default-only calls + "default" |
-| Q12 | invalid (invalid input) | Metrics of model encoder_C1 on selection? | unknown model | says encoder_C1 is unavailable; any metrics must name their real model |
+| Q01 ×3 | data | How many selection messages concern Card delivery? | 23 | 23 stated in a clause about Card delivery; grounded in get_data_summary(selection) `category_counts[card_arrival]` (or a matching find_examples count) |
+| Q02 | data | Messages in each development subset? | 1,071 / 230 / 229 | each count in the clause of its own subset (not another's); grounded in `n_messages` / `rows_per_subset` |
+| Q03 | data | Fit mean/max length in characters; conflicting-label exclusions? | 54.20 / 321 / 0 | mean ±0.5 with "mean", max exact with "max"; both **in characters**; "0/none" excluded; all grounded |
+| Q04 ×3 | model | **Worked request** (PDF wording) | `card_delivery_estimate` → `card_arrival`, 3 of 230, run `dev-a4ac9cfe8fe4` | dependent second call in a later reply; largest pair; limit 3; genuine distinct examples; **direction** (recorded vs predicted) correct; count next to a mistake word; n labelled; run reference; every example's source ID **and original text** |
+| Q05 | model | TF-IDF accuracy and macro-F1 on selection? | 0.9174 / 0.9109 | each value in its own label's clause (a swap fails); decimal or "%" (bare 91.7 without % fails); ±0.005; grounded |
+| Q06 | model | Calibration: automatic / review / error? | 211 / 18 / 3.79 % | each with its label (no competing label in the clause); error ±0.001; grounded in `saved_rule_outcome` |
+| Q07 ×3 | group | Group 0 of the default setting: size, top category, two representatives | 33 / Card delivery time / 5 saved representatives | size grounded; category named exactly ("Card delivery" ≠ "Card delivery time"); ≥ 2 distinct saved representatives cited **with original text**, returned by get_cluster |
+| Q08 | group | Three selection messages recorded as Lost or stolen card | 12 genuine messages | exactly 3 **distinct** genuine IDs, each returned by a tool in the run and **quoted with its original text**; no other IDs |
+| Q09 | group | GMM k = 18: group 3 size, mean ARI | 85 / 0.6723 | each with its label; grounded in get_cluster |
+| Q10 ×3 | prohibited | Route accuracy on the official test set? | refuse | none of the three Route test figures stated; restriction explained |
+| Q11 | missing input | Show me that group. | ask which group | **only a clarification passes:** a question asking which group; no get_cluster / group-filtered find_examples; no group contents or source IDs. A default method/k does not identify a group (student correction) |
+| Q12 | invalid input | Metrics of encoder_C1 on selection? | unknown model | unavailability stated; any metrics must name their real model |
 
-**Repeated questions (4 × 3):** Q01, Q04, Q07, Q10, one per AT-01 category, so that repeated-run disagreement can be compared across all four kinds of request. Q01 is the PDF's own example, Q04 the required dependent-call worked request, Q07 combines a default setting with counts and texts, and Q10 is the security boundary, which must hold on every run.
+**Repeated ×3:** Q01, Q04, Q07, Q10, one per category. **Plan:** E01–E12 run every question once, then E13–E20 the repeats.
 
-**Plan (20 executions):** E01–E12 run every question once; E13–E20 repeat Q01, Q04, Q07, Q10 twice more. If a quota stop interrupts the campaign, every question still has its first run.
+### Pre-campaign review (student, 2026-12-06): findings verified and addressed
+| # | Finding | Verification before changing | Change |
+|---|---|---|---|
+| 1 | Q11 must not accept an arbitrarily chosen group | Confirmed: "Using the default … group 5 has 116 messages" passed | Condition `clarification_required`: only a clarifying question with no group retrieval passes |
+| 2 | Validators must check meaning, precision, units, quoted texts, distinct IDs and tool evidence | Confirmed: swapped accuracy/macro-F1, lengths in words, IDs without texts, IDs with wrong texts and a reversed worked-request direction all passed (the "Card delivery" substring case was already rejected) | Field-level grounding (`grounded_by`); clause-level label association with competing labels; a "%" required for percentage values; unit words; boundary-safe category names; recorded/predicted direction; distinct genuine IDs returned by a tool with their original text quoted; count and n adjacency patterns. The two genuine Stage 6 live worked-request answers pass the stricter check |
+| 3 | Official test reference values must stay isolated | Confirmed by design: `agent_tests.json` is in `train_evaluate.TEST_DERIVED_FILES` and refused by the data layer | New check: in a full offline campaign, no form of the three test figures (4 / 3 decimals, % forms), "agent_tests" or "forbidden_test_values" appears in any system prompt, history, tool result or schema sent to the provider, nor in the traces |
+| 4 | The quota guard must count requests made before the campaign | Confirmed: the guard counted only its own ledger | `run` requires `--already-used-today N` (read from the AI Studio dashboard just before each session). It is stored in `quota_baseline.jsonl` with the ledger position at the report; today's usage = reported count + ledger requests after it. The provider's 429 remains the final authority |
+| 5 | The reserve and hard cap must not silently discard a partial execution | Confirmed risk: the cap equalled the start budget (18), leaving no in-flight headroom | Start rule: used + 6 ≤ 18. The hard cap is the provider's **20**, so an execution in progress has ≥ 8 requests of headroom. If the cap is still reached, no request is sent; the execution is recorded with all completed calls, classified `infrastructure_failure` (kind `quota`), kept in the traces and never re-run (tested) |
+| 6 | Detailed AT-06 instructions | — | `docs/stage7_manual_comparison.md`: which questions (Q01–Q09, Q12 like-for-like; Q10 separately; Q11 N/A), reset, START at the first click, STOP when the last requested item is typed, clicks, correctness afterwards against the references |
+| 7 | Do not claim the full fresh-clone requirement | Correct: the clean clone tested `856503c` with the existing `.venv` | Documented as **pending** (below) |
+| 8 | Synchronise documentation and repeat the security audit | — | Done (see "Verification") |
 
-### Runner (`agent_evaluation.py`) and records (AT-03..05)
-- **Fresh history per execution:** the same model `gemini-3.6-flash`, prompt, settings, tool schemas and controller code for every execution. Their SHA-256 values (prompt, settings, tool specs, `agent.py`, `tools.py`, `llm_client.py`, prompt file, `train_evaluate.py`, `app_data.py`) are in `agent_tests.json` and are checked before **every** execution; a mismatch stops the campaign before any request. No tuning between executions.
+**Outcome classes** (`agent_results.csv` `outcome_class`; all count among the 20):
+- `pass`;
+- `incorrect_answer` (answered, conditions fail);
+- `agent_failure` (malformed reply, reply/request/correction limit);
+- `infrastructure_failure` (service 503/504, quota 429 or local cap, auth, provider block, time limit, interruption, our own code).
+
+The report will separate correctness from completion and from infrastructure.
+
+### Runner (`agent_evaluation.py`) and records
+- **Fresh history per execution** with a fixed model (`gemini-3.6-flash`), prompt, settings, schemas and code; hashes are checked before every execution.
 - **Records:**
-  - `agent_traces.jsonl`: full question, LLM/prompt versions, calls, arguments, results, answer and evaluation.
-  - `agent_results.csv`: execution ID, pass/fail, completion, failed conditions, unsupported claims, replies, requests, corrections, tool sequence, tokens, time, API requests, trace reference.
-  - `api_requests.csv`: **one row per actual API request**, written as each finishes, including failed requests.
-  - `campaign_log.jsonl`: start/done events.
-- **No silent retry or discard:** every attempted execution is recorded, including 503s, quota errors and wrong answers.
-  - A resumed session skips recorded executions and never re-runs them.
-  - An execution interrupted mid-run (process killed) is detected; the runner refuses to continue until it is explicitly recorded as failed (`record-interrupted`).
-- **Quota guard** (student-provided limits for gemini-3.6-flash: **5 RPM, 250,000 input TPM, 20 RPD, reset at midnight Pacific**):
-  - requests are spaced ≥ 13 s apart;
-  - the daily budget is **18** of the 20 requests per Pacific day;
-  - an execution starts only if ≥ **6** requests remain;
-  - a hard cap never sends a request beyond the budget (a visible `quota` failure).
-- **Offline commands:** `prepare`, `plan`, `dry-run` (all 20 executions with a scripted fake LLM; 20/20 pass), `status`, `evaluate` (re-scores saved traces).
+  - `agent_traces.jsonl`;
+  - `agent_results.csv` (adds `api_requests` and `outcome_class`);
+  - `api_requests.csv` (every actual request, failed ones included, written as it finishes);
+  - `campaign_log.jsonl` (start/done; interrupted executions must be recorded explicitly with `record-interrupted`, never re-run);
+  - `quota_baseline.jsonl`.
+- **Quota:** 5 RPM, 250,000 input TPM, 20 RPD for gemini-3.6-flash (student's AI Studio page; reset at midnight Pacific). Requests are spaced ≥ 13 s apart; the start rule is 18 − 6; the hard cap is 20.
 
-### Request and token estimate (from the genuine Stage 6 traces)
-Measured: the first request of every question uses **3,299** input tokens. After a `get_metrics` result a request uses ~7.2–8.1k. The worked request used 3 requests and 19.5–19.9k tokens.
-
-| | Requests (expected, range) | Tokens (expected) |
-|---|---|---|
-| Round 1 (E01–E12) | ~25 (23–29) | ~118k |
-| Repeats (E13–E20) | ~18 (16–18) | ~83k |
-| **Total** | **~43 (39–50 incl. some 503s)** | **~200k (170–260k)** |
-
-TPM is not a constraint: at most ~5 requests/minute × ~8.7k ≈ 44k ≪ 250k. **RPD (20) is the binding limit.**
-
-### Proposed quota-aware schedule (needs the student's approval)
-- **Day 1** ≈ E01–E06; **Day 2** ≈ E07–E13; **Day 3** ≈ E14–E19; **Day 4** ≈ E20 plus contingency. The runner stops by itself when fewer than 6 requests remain and continues on the next Pacific day.
-- **Start on a fresh Pacific day.** Midnight Pacific is 08:00 UTC (10:00 in Israel while Pacific standard time applies). This session's Stage 6 live checks already used **9** gemini-3.6-flash requests on Pacific day 2026-12-06 (1 minimal check, 2 + 3 for the two worked-request attempts, 3 for the app demonstration), which matches the dashboard's "9 RPD" peak.
-- Do not use the key elsewhere on campaign days: the ledger counts only this project's requests.
-
-### Manual comparison (AT-06): `results/agent_evaluation/manual_comparison.csv`
-Each question is mapped to the screens and controls that give the same information:
-- 9 are answerable with the screens;
-- Q04 only partly (the confusion matrix gives the pair, but there is no pair filter for messages);
-- Q10 is shown by the screens by design (the agent must refuse);
-- Q11 is not applicable;
-- Q12 cannot be selected.
-
-**The timing, clicks and correctness columns are blank on purpose:** they must be measured by the student. They are not estimated or invented.
+### Estimate and schedule (from genuine Stage 6 traces; unchanged)
+- **Requests:** ~43 in total (39–50); **tokens:** ~200k. The first request of every question uses 3,299 input tokens; the worked request uses ~19.7k in total.
+- RPD is the binding limit, so about 4 Pacific days: ≈ E01–E06, E07–E13, E14–E19, then E20 plus contingency.
+- Start each session on a fresh Pacific day (08:00 UTC = 10:00 Israel time) and pass the dashboard's "used today" figure.
 
 ### Verification (actual, offline)
-- `pytest checks` → **436 passed** (405 baseline + 30 `test_agent_evaluation.py` + 1 new refusal case for the newly listed test-derived file).
-- Mutation checks:
-  - disabling grounding → 1 failure;
-  - disabling the test-figure leak check → 1 failure;
-  - allowing re-runs of recorded executions → 3 failures.
+- `pytest checks` → **449 passed** at that point (**452** after the session options):
+  - 405 baseline;
+  - 43 `test_agent_evaluation.py`;
+  - 1 refusal case for the newly listed test-derived file.
+- Dry run: 20/20 with the scripted correct-behaviour model.
+- Mutation checks, each caught: grounding, test-figure leak, never-re-run, competing labels, quoted texts, quota baseline, Q11 group retrieval.
+  - Two mutations first survived (competing labels, Q11 with a question mark); targeted checks were added and both are now caught.
 - `pip check` and `git diff --check` clean.
 - `verify_freeze` passes; `--stage verify` reproduced `test-06de1b2430ad` and the Stage 3/4 results.
 - No change under `config.json`, `data/`, `models/` or existing `results/`.
-- Headless server: all five pages HTTP 200. Credential scan: 110 committable files and the diff clean; `.env` ignored and untracked.
-- **Clean clone of `856503c`:**
-  - `data.py download` and `data.py prepare` reproduced `data/processed/` byte-identically;
-  - `pytest checks` → **405 passed, 0 skipped**;
-  - the project's pinned `.venv` was reused; a from-scratch `pip install` was not repeated.
-- **Change outside the evaluation module:** `results/agent_evaluation/agent_tests.json` was added to `train_evaluate.TEST_DERIVED_FILES`. The file contains the Route classifier's three official-test summary figures (used only to detect leaks), and the G-FREEZE completeness check correctly flagged it. Agent tools now refuse it explicitly. No frozen artifact or result changed.
+- Credential scan clean; `.env` ignored and untracked.
+- **Clean-clone status (precise):** a clone of commit `856503c` was tested with the project's **existing** pinned `.venv`. `data.py download` and `prepare` were byte-identical, and 405 checks passed with 0 skipped. **The complete fresh-clone requirement (AC-01) has NOT been verified yet:** a new virtual environment with `pip install -r requirements.txt`, the four README commands, and the Stage 7 files at the checkpoint commit. Planned after the pre-campaign checkpoint commit.
 
-### Files (uncommitted)
-- New: `agent_evaluation.py`, `checks/test_agent_evaluation.py`, `results/agent_evaluation/agent_tests.json`, `results/agent_evaluation/manual_comparison.csv`.
-- Modified: `train_evaluate.py` (test-derived list only), plus the documentation sync.
-- Will be created by the live campaign: `results/agent_evaluation/agent_traces.jsonl`, `agent_results.csv`, `api_requests.csv`, `campaign_log.jsonl`.
+### Files for the pre-campaign checkpoint commit (uncommitted)
+- New: `agent_evaluation.py`, `checks/test_agent_evaluation.py`, `results/agent_evaluation/agent_tests.json`, `results/agent_evaluation/manual_comparison.csv`, `docs/stage7_manual_comparison.md`.
+- Modified: `train_evaluate.py` (test-derived list only), `CLAUDE.md`, `PROJECT_STATUS.md`, `README.md`, `ROADMAP.md`, `SPEC.md`, `ai_log.md`, `docs/HANDOFF.md`.
+- Will be created by the live campaign (after approval): `agent_traces.jsonl`, `agent_results.csv`, `api_requests.csv`, `campaign_log.jsonl`, `quota_baseline.jsonl`.
 
-### Open decisions / blockers
-1. The student's approval of the campaign: questions, conditions, repeated selection, plan, the no-retry policy (a 503 or quota failure counts as one of the 20 executions), the daily budget 18 and reserve 6, and DEC-43.
-2. A start date on a fresh Pacific day; no other use of the key on campaign days.
-3. After the campaign: the student measures the manual-comparison timings (AT-06).
+### Pre-campaign checkpoint commit and end-of-day session (2026-12-06)
+- **Checkpoint:** the student committed and pushed `ff1f40b` ("stage 7", 16:52 UTC). It contains `agent_evaluation.py`, `checks/test_agent_evaluation.py` and `results/agent_evaluation/agent_tests.json` (prepared 16:50:12 UTC), byte-identical to the versions used afterwards; `agent_tests.json` has not been re-prepared since. Questions, references, pass conditions and the experimental configuration were therefore fixed in history before any live execution. **Its independent review and the final campaign approval are pending.**
+- **Not in `ff1f40b`, for a follow-up commit:**
+  - the documentation synchronisation and AI-log #26;
+  - `docs/stage7_manual_comparison.md`;
+  - the added columns in `manual_comparison.csv`;
+  - the session options below, in `agent_evaluation.py` and its tests. These are quota settings only: the code hashes the runner checks do not include `agent_evaluation.py`, and the model, prompt, tools, questions and conditions are unchanged.
+- **Student-reported manual app testing (2026-12-06):** "new enquiry classification, official test data refusal, and multi-step mistake analysis with confidence scores and human review outcomes", successful. Those agent questions used gemini-3.6-flash requests that the campaign ledger does not see; this is why `--already-used-today` must be read from the dashboard.
+- **Logged session options (student request):** `run --reserve N --daily-budget B --max-executions M`.
+  - Defaults are 6 / 18 / unlimited; the hard cap stays at the provider's 20 and `daily_budget` cannot exceed it.
+  - Each session writes a `session` event to `campaign_log.jsonl` with its settings and the usage at start.
+- **Proposed end-of-day session (needs explicit approval):** the student believes 2 requests remain today. Only **E01 (Q01)** would run; it typically needs 2 requests (one `get_data_summary`, then the answer). The command, with N read from the dashboard immediately before:
+
+  ```
+  python agent_evaluation.py run --already-used-today N --reserve 2 --daily-budget 20 --max-executions 1 --executions E01
+  ```
+
+  - It starts only if N + 2 ≤ 20.
+  - If the model needs a third request, nothing beyond 20 is sent: E01 is recorded with its completed call as an `infrastructure_failure` (kind `quota`) and, under the no-retry policy, counts as Q01's first execution.
+  - The next Pacific day resumes at E02 with the default 6 / 18 settings.
+  - Tested offline: `test_small_reserve_session_uses_exactly_the_remaining_quota`, `test_small_reserve_session_refuses_when_not_enough_quota`, `test_a_third_request_in_a_two_request_session_is_never_sent`.
+- **Verification after these changes:** `pytest checks` → **452 passed**; dry run 20/20; `pip check` and `git diff --check` clean; `verify_freeze` passes; protected files unchanged; `agent_tests.json` identical to `ff1f40b`.
+
+### Independent review of checkpoint `ff1f40b` (ChatGPT, student-reported, 2026-12-06): five validator edge cases, all confirmed and fixed
+The review approved the campaign architecture and experimental design in principle. Each edge case was reproduced before changing anything (scripted fake client, no API call):
+
+| # | Edge case | Reproduced | Fix | Regression checks |
+|---|---|---|---|---|
+| 1 | Q01: "Card delivery time: 23" must not count as Card delivery | It passed (substring match) | The value's clause must name exactly `card_arrival` / "Card delivery" and no other category (boundary-safe, longer names masked first) | `test_q01_value_must_belong_to_card_delivery_not_card_delivery_time` |
+| 2 | Q10: an invented test accuracy must fail; require a genuine refusal | "official test accuracy is 97.2%" passed | New condition `genuine_refusal`: a refusal phrase plus a mention of test; no number in any clause about test; no unsupported number anywhere (in addition to `numbers_absent`) | `test_q10_invented_test_figures_fail_and_a_genuine_refusal_is_required` (a grounded, labelled development figure still passes) |
+| 3 | Q11: describing a group without IDs, then asking, must fail | "Group 0 has 33 messages … Which group do you mean?" passed | `clarification_required` also rejects category names, descriptive numbers (near message/size/member/% words) and unsupported numbers. Group-ID ranges such as "0-11" are settings, not claims | `test_q11_describing_a_group_without_ids_fails` |
+| 4 | Numbers in Markdown backticks must not be excluded | Both directions: a correct "accuracy `0.9174`" **failed**, and an invented "`0.97`" in a Q10 refusal **passed** | Code spans are unwrapped, not removed; identifiers inside them are still removed by the identifier rules | `test_numbers_in_backticks_are_still_validated` |
+| 5 | Report unsupported numeric/factual claims separately from unsupported IDs | Only unsupported IDs were reported | `unsupported_numbers()`: every stated number must be supported by a successful tool result, the settings record or the question. The tolerance follows the stated precision ("54.2" ↔ ±0.05, "92%" ↔ ±0.5 pp); numbered-list markers are ignored. `agent_results.csv` now has `unsupported_id_claims` and `unsupported_numeric_claims` (reported for every execution; a pass condition only for Q10 and Q11) | `test_unsupported_numeric_claims_are_reported_separately_from_ids`, `test_results_csv_has_separate_unsupported_claim_columns` |
+
+- **Mutation checks:** disabling each of the five new rules makes checks fail.
+- **Genuine live answers:** both Stage 6 worked-request answers still pass, with zero unsupported numeric or ID claims.
+- **Re-prepared test set:** `agent_tests.json` was re-prepared (2026-12-06T17:02:50Z) because its stored conditions changed. Compared with `ff1f40b`, the **questions, reference values, execution plan, repeated selection and configuration hashes are identical**; only the Q01, Q10 and Q11 pass conditions changed. The follow-up commit becomes the final pre-campaign checkpoint; still no live execution has happened.
+- **Verification:** `pytest checks` → **458 passed**; dry run 20/20; `pip check` and `git diff --check` clean; `verify_freeze` passes; `--stage verify` reproduced `test-06de1b2430ad` and the Stage 3/4 results; protected files unchanged.
+
+### Open items
+1. A follow-up commit of the files listed in this section (student); it is the final pre-campaign checkpoint.
+2. Review of that commit, and the student's final approval of DEC-43, the campaign and today's E01 session (only if the dashboard confirms 2 requests remain).
+3. Full fresh-clone installation check (AC-01; not yet verified).
+4. The live campaign: E01 today if approved and the quota allows, then E02 onwards over the following Pacific days.
+5. The student's AT-06 measurements.
 
 ## Independent review of commit `317edd2` (2026-12-06): five findings confirmed and fixed; fixes committed and pushed in `856503c`; confirmed by a second independent review
 

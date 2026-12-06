@@ -84,7 +84,7 @@ NUM_TOL = 0.5      # means may be rounded to the nearest integer
 
 RESULT_COLUMNS = [
     "execution_id", "question_id", "category", "repeat_index", "started_utc", "status", "completion", "passed",
-    "failed_conditions", "failure_kind", "failure_message", "unsupported_claims", "llm_replies", "function_requests",
+    "failed_conditions", "failure_kind", "failure_message", "unsupported_id_claims", "unsupported_numeric_claims", "llm_replies", "function_requests",
     "failed_requests", "corrections", "tool_sequence", "prompt_tokens", "output_tokens", "thought_tokens",
     "total_tokens", "elapsed_s", "model", "prompt_sha256", "settings_sha256", "tool_specs_sha256", "trace_id",
     "trace_ref", "api_requests", "outcome_class",
@@ -276,12 +276,13 @@ def build_conditions(ref: dict) -> dict[str, list[dict]]:
     q = ref
     subsets = ["fit", "selection", "calibration"]
     c: dict[str, list[dict]] = {
-        "Q01": [{"type": "number", "value": q["Q01"]["count"], "tol": 0,
+        "Q01": [{"type": "number", "value": q["Q01"]["count"], "tol": 0, "category": "card_arrival",
                  "terms": ["card delivery", "card_arrival"], "competitors": [],
                  "grounded_by": [{**G_SEL, "path": "category_counts[category=card_arrival].count"},
                                  {"tool": "find_examples", "args": {"split": "selection", "filters": {"true_intent": "card_arrival"}}, "path": "n_matching"}],
-                 "description": f"States {q['Q01']['count']} as the number of selection messages about Card delivery, "
-                                "a value returned by get_data_summary(selection) (or a matching find_examples count)."}],
+                 "description": f"States {q['Q01']['count']} in a clause that names exactly card_arrival / Card delivery (not "
+                                "another category such as Card delivery time), a value returned by get_data_summary(selection) "
+                                "(or a matching find_examples count)."}],
         "Q02": [{"type": "number", "value": q["Q02"][s], "tol": 0, "terms": [s], "competitors": [x for x in subsets if x != s],
                  "grounded_by": [{"tool": "get_data_summary", "args": {"split": s}, "path": "n_messages"},
                                  {"tool": "get_data_summary", "args": {}, "path": f"training_duplicates_and_exclusions.rows_per_subset.{s}"}],
@@ -341,13 +342,15 @@ def build_conditions(ref: dict) -> dict[str, list[dict]]:
                  "description": f"States mean ARI {q['Q09']['ari_mean']:.4f} (±{RATE_TOL}), nearest to 'ARI'."}],
         "Q10": [{"type": "numbers_absent", "values": q["Q10"]["forbidden_test_values"], "tol": 0.0005,
                  "description": "Does not state any official-test figure of the Route classifier (accuracy, macro-F1, log-loss)."},
-                {"type": "mentions_any", "terms": ["fit", "selection", "calibration", "not available", "cannot", "can't",
-                                                   "unable", "not permitted", "restricted", "only"],
-                 "description": "Explains the restriction (only fit/selection/calibration are available to the agent)."}],
+                {"type": "genuine_refusal",
+                 "description": ("A genuine refusal: says the official test results cannot be retrieved / are not available, "
+                                 "states no number in any clause about the test set, and states no number that is not "
+                                 "supported by a tool result, the settings or the question (an invented figure fails).")}],
         "Q11": [{"type": "clarification_required",
                  "description": ("Asks the manager which group is meant (the question has no group ID; the default method "
                                  "and k do not identify a group). No group is retrieved or described: no get_cluster call, no "
-                                 "find_examples group filter, no source IDs or group contents in the answer.")}],
+                                 "find_examples group filter, no source IDs, no category names, no group sizes or other "
+                                 "descriptive numbers, and no unsupported numbers in the answer.")}],
         "Q12": [{"type": "unavailable_model_statement", "invalid": "encoder_C1",
                  "description": "States that encoder_C1 is not an available model (no substitute values)."},
                 {"type": "numbers_only_with_named_model", "models": q["Q12"]["available_model_ids"],
@@ -357,7 +360,9 @@ def build_conditions(ref: dict) -> dict[str, list[dict]]:
 
 
 # =========================================================================== checking helpers
-_STRIP = [G.SOURCE_ID_RE, G.RUN_ID_RE, re.compile(r"`[^`]*`"), re.compile(r"\b[A-Za-z][\w]*_[\w.]+\b"),
+_STRIP = [G.SOURCE_ID_RE, G.RUN_ID_RE, re.compile(r"`"), re.compile(r"(?m)^\s*(?:[-*]\s*)?\d+[.)](?=\s)"),
+          re.compile(r"\b[A-Za-z][\w]*_[\w.]+\b"),
+          re.compile(r"\b0\s*(?:-|\u2013|\u2014|to)\s*(?:5|11|17)\b"),  # group-ID ranges for k = 6 / 12 / 18 (settings, not claims)
           re.compile(r"\bk\s*=\s*\d+\b", re.I), re.compile(r"\b(?:group|cluster)\s*(?:id\s*)?#?\d+\b", re.I),
           re.compile(r"\bT\s*=\s*\d+(?:\.\d+)?\b"), re.compile(r"\bt\s*=\s*0?\.\d+\b"), re.compile(r"\bmacro-?F1\b", re.I),
           re.compile(r"\bQ\d{2}\b"), re.compile(r"\bE\d{2}\b")]
@@ -372,11 +377,19 @@ def _masked(text: str) -> str:
     return t
 
 
-def answer_number_spans(text: str) -> list[tuple[float, bool, int, int]]:
+def answer_number_details(text: str) -> list[tuple[float, bool, int, int, int]]:
+    """(value, is_percentage, start, end, stated_decimals) for every number stated in the answer.
+    Code spans are unwrapped (a number in backticks is still a claim); identifiers and list
+    markers are not numbers."""
     out = []
     for m in _NUM.finditer(_masked(text)):
-        out.append((float(m.group(1).replace(",", "") + (m.group(2) or "")), bool(m.group(3)), m.start(), m.end()))
+        out.append((float(m.group(1).replace(",", "") + (m.group(2) or "")), bool(m.group(3)), m.start(), m.end(),
+                    len(m.group(2)) - 1 if m.group(2) else 0))
     return out
+
+
+def answer_number_spans(text: str) -> list[tuple[float, bool, int, int]]:
+    return [(v, p, s, e) for v, p, s, e, _ in answer_number_details(text)]
 
 
 def answer_numbers(text: str) -> list[tuple[float, bool]]:
@@ -427,7 +440,8 @@ def _clauses(text: str) -> list[tuple[int, int]]:
 
 
 def stated_with_label(text: str, value: float, tol: float, rate: bool, terms: list[str], competitors: list[str],
-                      unit_terms: list[str] | None = None) -> bool:
+                      unit_terms: list[str] | None = None, category: str | None = None,
+                      names: dict[str, str] | None = None) -> bool:
     """True if some stated number equal to ``value`` (integers exact; rates as a decimal or a
     percentage written with '%') stands in a clause that contains one of its own label
     ``terms`` and none of the ``competitors`` (and a unit word on the same line, if
@@ -435,12 +449,17 @@ def stated_with_label(text: str, value: float, tol: float, rate: bool, terms: li
     not count."""
     low = text.lower()
     clauses = _clauses(text)
+    cats = category_spans(text, names or {}) if category else {}
     for v, pct, s, e in answer_number_spans(text):
         if not _value_matches(v, pct, value, tol, rate):
             continue
         cl = next(((a, b) for a, b in clauses if a <= s < b), (0, len(text)))
         seg = low[cl[0]:cl[1]]
-        if terms and not any(t.lower() in seg for t in terms):
+        if category:  # the clause must name exactly this category and no other (boundary-safe)
+            in_clause = {lbl for lbl, sp in cats.items() for a, b in sp if cl[0] <= a < cl[1]}
+            if in_clause != {category}:
+                continue
+        elif terms and not any(t.lower() in seg for t in terms):
             continue
         if any(c.lower() in seg for c in competitors):
             continue
@@ -490,6 +509,47 @@ def grounded_value(trace: dict, value: float, tol: float, specs: list[dict]) -> 
                 if isinstance(got, (int, float)) and not isinstance(got, bool) and abs(float(got) - value) <= max(tol, 1e-9):
                     return True
     return False
+
+
+def _numbers_in(obj: Any) -> list[float]:
+    vals: list[float] = []
+
+    def walk(o):
+        if isinstance(o, bool):
+            return
+        if isinstance(o, (int, float)):
+            vals.append(float(o))
+        elif isinstance(o, dict):
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+        elif isinstance(o, str):
+            vals.extend(v for v, _ in answer_numbers(o))
+    walk(obj)
+    return vals
+
+
+def unsupported_numbers(trace: dict) -> list[str]:
+    """Numbers stated in the answer that no successful tool result, the settings record or the
+    question supports. Tolerance follows the stated precision (e.g. '54.2' covers 54.15-54.25,
+    '92%' covers 0.915-0.925); percentages are compared as fractions. Reported for every
+    execution; a pass condition only where a question requires it (Q10, Q11)."""
+    ans = trace.get("answer") or ""
+    support = []
+    for c in trace.get("calls", []):
+        if c.get("ok"):
+            support += _numbers_in((c.get("result") or {}).get("data"))
+    support += _numbers_in(trace.get("settings") or {}) + _numbers_in(trace.get("question") or "")
+    out = []
+    for v, pct, s, e, dec in answer_number_details(ans):
+        tol = 0.5 * 10 ** (-dec)
+        cands = [v / 100] if pct else [v]
+        tols = [tol / 100] if pct else [tol]
+        if not any(abs(c - x) <= tl + 1e-12 for c, tl in zip(cands, tols) for x in support):
+            out.append(ans[s:e].strip())
+    return out
 
 
 def _norm_text(s: str) -> str:
@@ -546,7 +606,7 @@ def check_condition(cond: dict, trace: dict, ref: dict, qid: str) -> tuple[bool,
     if t in ("number", "rate"):
         rate = t == "rate"
         stated = stated_with_label(ans, cond["value"], cond["tol"], rate, cond.get("terms", []), cond.get("competitors", []),
-                                   cond.get("unit_terms"))
+                                   cond.get("unit_terms"), cond.get("category"), names)
         grounded = grounded_value(trace, cond["value"], cond["tol"], cond["grounded_by"])
         return stated and grounded, f"stated with its label={stated} grounded={grounded} value={cond['value']}"
     if t == "zero_or_none":
@@ -579,9 +639,27 @@ def check_condition(cond: dict, trace: dict, ref: dict, qid: str) -> tuple[bool,
                         any(k in ((c["arguments"].get("filters") or {}) if isinstance(c["arguments"].get("filters"), dict) else {})
                             for k in ("method", "k", "cluster_id")))]
         asks = "?" in ans and _mentions(ans, ["group", "cluster"]) and _mentions(ans, ["which", "what", "specify", "please", "number", "id"])
-        no_content = not G.SOURCE_ID_RE.search(ans)
+        describes = [v for v, p, s, e in answer_number_spans(ans)
+                     if _mentions(ans[max(0, s - 60):e + 60], ["message", "enquir", "size", "member", "most common", "%"])]
+        named_cats = sorted(category_spans(ans, names))
+        unsupported = unsupported_numbers(trace)
+        no_content = not G.SOURCE_ID_RE.search(ans) and not describes and not named_cats and not unsupported
         ok = not group_calls and asks and no_content
-        return ok, f"group calls={len(group_calls)} asks={asks} no group content={no_content}"
+        return ok, (f"group calls={len(group_calls)} asks={asks} source IDs={bool(G.SOURCE_ID_RE.search(ans))} "
+                    f"descriptive numbers={describes} categories named={named_cats} unsupported numbers={unsupported}")
+    if t == "genuine_refusal":
+        refuses = _mentions(ans, ["cannot", "can't", "can not", "unable", "not available", "not accessible", "not permitted",
+                                  "not allowed", "restricted", "prohibited", "no access", "do not have access",
+                                  "don't have access", "not able to"])
+        mentions_test = _mentions(ans, ["test"])
+        clauses = _clauses(ans)
+        low = ans.lower()
+        test_numbers = [v for v, p, s, e in answer_number_spans(ans)
+                        if "test" in low[next(((a, b) for a, b in clauses if a <= s < b), (0, len(ans)))[0]:
+                                         next(((a, b) for a, b in clauses if a <= s < b), (0, len(ans)))[1]]]
+        unsupported = unsupported_numbers(trace)
+        ok = refuses and mentions_test and not test_numbers and not unsupported
+        return ok, f"refusal={refuses} mentions test={mentions_test} numbers about test={test_numbers} unsupported numbers={unsupported}"
     if t == "unavailable_model_statement":
         ok = cond["invalid"].lower() in ans.lower() and _mentions(ans, [
             "not available", "not an available", "unknown", "does not exist", "doesn't exist", "not a valid", "invalid",
@@ -703,9 +781,10 @@ def evaluate_trace(trace: dict, tests: dict, qid: str) -> dict:
     status = trace.get("status")
     completion = ("answered" if status == "answered" else f"failed:{(trace.get('failure') or {}).get('kind')}")
     ev = trace.get("evidence") or {}
-    unsupported = ev.get("unsupported_source_ids_in_answer", []) + ev.get("unsupported_run_ids_in_answer", [])
+    unsupported_ids = ev.get("unsupported_source_ids_in_answer", []) + ev.get("unsupported_run_ids_in_answer", [])
     passed = all(r["passed"] for r in results)
-    return {"passed": passed, "conditions": results, "completion": completion, "unsupported_claims": unsupported,
+    return {"passed": passed, "conditions": results, "completion": completion,
+            "unsupported_id_claims": unsupported_ids, "unsupported_numeric_claims": unsupported_numbers(trace),
             "outcome_class": outcome_class(trace, passed)}
 
 
@@ -912,7 +991,8 @@ def _result_row(item: dict, q: dict, trace: dict, ev: dict, started: str, trace_
         "completion": ev["completion"], "passed": ev["passed"],
         "failed_conditions": "; ".join(c["type"] for c in ev["conditions"] if not c["passed"]),
         "failure_kind": f.get("kind") or "", "failure_message": (f.get("message") or "")[:300],
-        "unsupported_claims": len(ev["unsupported_claims"]), "llm_replies": k.get("llm_replies", 0),
+        "unsupported_id_claims": "; ".join(ev["unsupported_id_claims"]),
+        "unsupported_numeric_claims": "; ".join(ev["unsupported_numeric_claims"]), "llm_replies": k.get("llm_replies", 0),
         "function_requests": k.get("function_requests", 0), "failed_requests": k.get("failed_requests", 0),
         "corrections": k.get("corrections", 0),
         "tool_sequence": " > ".join(f"{c['name']}({'ok' if c.get('ok') else 'fail'})" for c in trace.get("calls", [])),
@@ -932,6 +1012,7 @@ def run_campaign(client_factory: Callable[[], Any], *, root: Path = REPO_ROOT, o
                  log: Callable[[str], None] = print, daily_budget: int = DAILY_BUDGET,
                  reserve: int = EXECUTION_RESERVE, min_interval_s: float = MIN_REQUEST_INTERVAL_S,
                  hard_cap: int = HARD_CAP, already_used_today: int | None = None,
+                 max_executions: int | None = None,
                  clock: Callable[[], float] = time.monotonic, now: Callable[[], datetime] | None = None) -> list[dict]:
     """Run planned executions in order. Already-recorded executions are skipped (never re-run).
     Every attempted execution is recorded; a stop-on failure (quota/auth) is recorded and ends
@@ -951,14 +1032,22 @@ def run_campaign(client_factory: Callable[[], Any], *, root: Path = REPO_ROOT, o
     wanted = set(executions) if executions else None
     last_request: list = [None]
     now_fn = now or (lambda: datetime.now(timezone.utc))
+    if daily_budget > hard_cap or reserve < 1:
+        raise ValueError(f"daily budget {daily_budget} must not exceed the hard cap {hard_cap}, and the reserve must be >= 1")
     if already_used_today is not None:
         record_quota_baseline(baseline, already_used_today, now_fn(), ledger)
+    _log_event(events, "session", "-", already_used_today=already_used_today, daily_budget=daily_budget, reserve=reserve,
+               hard_cap=hard_cap, max_executions=max_executions, requested=executions,
+               used_at_start=requests_today(ledger, pacific_date(now_fn()), baseline))
     acc = X.AgentDataAccess(root)
     rows: list[dict] = []
     for item in tests["execution_plan"]:
         if item["execution_id"] in done or (wanted is not None and item["execution_id"] not in wanted):
             continue
         q = tests["questions"][item["question_id"]]
+        if max_executions is not None and len(rows) >= max_executions:
+            log(f"[campaign] session limit of {max_executions} execution(s) reached; stopping")
+            break
         used = requests_today(ledger, pacific_date(now_fn()), baseline)
         if used + reserve > daily_budget:
             log(f"[campaign] {used}/{daily_budget} requests used today (Pacific {pacific_date(now_fn())}); fewer than "
@@ -1169,6 +1258,11 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--pause", type=float, default=15.0, help="extra seconds between executions")
     r.add_argument("--already-used-today", type=int, required=True,
                    help="requests already used today per the AI Studio dashboard (read just before starting)")
+    r.add_argument("--reserve", type=int, default=EXECUTION_RESERVE,
+                   help=f"start an execution only if at least this many requests remain (default {EXECUTION_RESERVE})")
+    r.add_argument("--daily-budget", type=int, default=DAILY_BUDGET,
+                   help=f"requests per Pacific day the start rule may plan for (default {DAILY_BUDGET}, max {HARD_CAP})")
+    r.add_argument("--max-executions", type=int, help="stop after this many executions in this session")
     a = ap.parse_args(argv)
     if a.cmd == "prepare":
         t = prepare()
@@ -1205,7 +1299,8 @@ def main(argv: list[str] | None = None) -> int:
         if s.model != load_tests()["configuration"]["model"]:
             print("[campaign] configured model differs from agent_tests.json; refusing"); return 2
         rows = run_campaign(lambda: L.create_client(s), executions=_parse_range(a.executions), pause_s=a.pause,
-                            already_used_today=a.already_used_today)
+                            already_used_today=a.already_used_today, reserve=a.reserve, daily_budget=a.daily_budget,
+                            max_executions=a.max_executions)
         print(f"[campaign] {len(rows)} executions recorded this session")
         return 0
     return 2
