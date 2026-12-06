@@ -1,6 +1,6 @@
 # ROADMAP.md — Intelligent Enquiry Routing
 
-**Progress (2026-11-26):** Stage 0 ✅ · Stage 1 (1A + 1B) ✅ · pre-Stage-2 test cleanup ✅ · **Stage 2 ✅** (`3e01aa4`) · **pre-Stage-3 cleanup ✅** (`76e0547`); all reviewed, approved, committed and pushed. **Stage 3 ✅** (`493c912`, independently reviewed, approved, committed and pushed). **Stage 4 ✅** (`9845393`). **G-FREEZE ✅** (`45c3744`). **Stage 5 ✅ approved by the student (2026-11-26); not yet committed.** 259 checks pass. **Stages 6–8: not started.**
+**Progress (2026-12-06):** Stage 0 ✅ · Stage 1 (1A + 1B) ✅ · pre-Stage-2 cleanup ✅ · Stage 2 ✅ (`3e01aa4`) · pre-Stage-3 cleanup ✅ (`76e0547`) · Stage 3 ✅ (`493c912`) · Stage 4 ✅ (`9845393`) · G-FREEZE ✅ (`45c3744`) · Stage 5 ✅ (`76723d8`) · **Stage 6 ✅** (`317edd2` + review fixes `856503c`; independently reviewed and approved) — all committed and pushed. 405 checks pass. **Stage 7: approved, in progress** (offline preparation; no live campaign execution yet). **Stage 8: not started.**
 
 Requirement IDs refer to [SPEC.md](SPEC.md). Each stage starts only after the previous stage's completion criteria are met **and the user has approved the next stage**. Every stage ends by updating `PROJECT_STATUS.md`, `SPEC.md` (new `DEC-*` / resolved `AMB-*`), `README.md` and `ai_log.md` where relevant.
 
@@ -111,7 +111,7 @@ Stage 1 is split into two approval steps.
 - **Test adaptations (done):** the seven documented items run against explicitly isolated, non-frozen temporary configs (`checks/conftest.py::nonfrozen_config_text`) or assert that the freeze is present and verified. Three development-row structure tests that the Stage 4 audit missed, and three consequences of authorised changes, were also adapted (PROJECT_STATUS "Known issues"). Production protections were not relaxed.
 - **Completion criteria:** test results saved; hash recorded in STATUS; no decision changed afterwards. **Status: met; approved in principle (2026-11-26).** The chronology of test access is in PROJECT_STATUS "G-FREEZE clarifications".
 
-## Stage 5 — Statistical Web Application — implemented and approved 2026-11-26 (not committed)
+## Stage 5 — Statistical Web Application — ✅ completed, approved and committed (`76723d8`)
 
 - **Delivered:** `app.py` (navigation shell), `views/` (one file per screen), `app_ui.py`, `app_data.py`, `app_charts.py`, `.streamlit/config.toml` (run: `streamlit run app.py`). Four statistical screens from saved files only, plus an agent placeholder. `checks/test_app.py` has 57 checks (AppTest walkthrough). The presentation was redesigned on the student's request, with no scientific change. AMB-06/07 were resolved by the student (DEC-40). No frozen artifact changed; no new dependency. Approved by the student (2026-11-26).
 
@@ -122,9 +122,9 @@ Stage 1 is split into two approval steps.
 - **Tests:** app helper functions unit-tested (Route result for a known text; empty input handled; review-every-enquiry display path; exported CSV columns/values equal displayed values; ten-bin table always 10 rows; misclassified list ≤ 10); app starts headless (`streamlit run app.py --server.headless true`) without errors; manual walkthrough recorded in STATUS.
 - **Completion criteria:** all four statistical screens satisfy their SPEC IDs from saved files. **Status: met (2026-11-26); approved by the student, including the redesigned UI.** Coverage table: PROJECT_STATUS "Stage 5".
 
-## Stage 6 — LLM Analysis Agent
+## Stage 6 — LLM Analysis Agent — ✅ completed, independently reviewed, approved and committed (`317edd2` + `856503c`)
 
-> **Status (2026-12-06):** complete (DEC-41, DEC-42: Gemini API free tier, `gemini-3.6-flash`); 394 checks pass; live worked request answered and validated (CLI and app; traces in `results/agent_traces/demonstrations/`); awaiting review and approval; not committed.
+> **Status (2026-12-06):** completed (DEC-41, DEC-42: Gemini API free tier, `gemini-3.6-flash`); live worked request answered and validated (CLI and app; traces in `results/agent_traces/demonstrations/`); five independent-review findings fixed in `856503c`; 405 checks pass; approved by the student.
 
 - **Objectives:** choose LLM provider (user decision); implement tools, schemas, registry, validation, controller with limits, prompt, trace saving, screen 5; run the worked request live.
 - **Dependencies:** Stage 5 (screen integration) and saved results; user approval of provider and API-key handling via `.env`.
@@ -133,7 +133,9 @@ Stage 1 is split into two approval steps.
 - **Tests (no LLM needed — use a scripted fake LLM client):** each tool against real saved data (reference values); schema/validation rejects `split="test"` with `INVALID_SPLIT` without opening test files — enforced at the **data-access layer** (DEC-26), covering every file in `train_evaluate.TEST_DERIVED_FILES` and every `subset == 'test'` row (DEC-39), verified by spying on file opens for a direct tool call that bypasses the controller; unknown tool name; unknown model ID; `cluster_id ≥ k`; limit outside 1..5; category filter without `model_id`; group filter missing fields; injected instructions in source text do not alter allowed functions; 16-reply, 12-request and 2-correction limits; malformed reply and service exception produce visible failures with retained trace. Then one live run of the worked request.
 - **Completion criteria:** all agent checks pass with the fake client; live worked request succeeds and its trace is saved.
 
-## Stage 7 — Testing and Integration
+## Stage 7 — Testing and Integration — approved 2026-12-06; in progress
+
+> **Status (2026-12-06):** offline preparation complete (12 questions with references and pass conditions in `results/agent_evaluation/agent_tests.json`, runner `agent_evaluation.py` with a quota guard and request ledger, 30 offline checks, clean-clone verification). The 20 live executions wait for the student's approval of the campaign (DEC-43). Quota for gemini-3.6-flash: 5 RPM, 250k input TPM, 20 RPD.
 
 - **Objectives:** agent test campaign; full-pipeline reproducibility; check coverage of SW-02..06; integration polish.
 - **Dependencies:** Stage 6.

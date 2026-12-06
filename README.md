@@ -4,7 +4,7 @@ A Python/Streamlit application that classifies banking customer enquiries into 1
 
 Final project for **Foundations of Data Science — Final Project, Option A ("Customer-Enquiry Routing App")**.
 
-> **Status (2026-12-06):** Stages 0–5 and G-FREEZE are complete, approved and committed (latest commit `76723d8`). **Stage 6 — the LLM analysis agent — is committed (`317edd2`) and answered the worked request live (Gemini API free tier, `gemini-3.6-flash`). Fixes for five independent-review findings pass all 405 checks and await final approval (not yet committed).** The three classifiers are trained on the fit subset; C and the Route classifier were chosen on selection; T and the review threshold were fitted on calibration; the message groups are fitted on the fit subset only. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/HANDOFF.md](docs/HANDOFF.md).
+> **Status (2026-12-06):** Stages 0–6 and G-FREEZE are complete, approved, committed and pushed (Stage 6: `317edd2` plus independent-review fixes `856503c`; 405 checks pass). The LLM analysis agent answered the worked request live (Gemini API free tier, `gemini-3.6-flash`). **Stage 7 (testing and integration) is approved and in progress; Stage 8 has not started.** The three classifiers are trained on the fit subset; C and the Route classifier were chosen on selection; T and the review threshold were fitted on calibration; the message groups are fitted on the fit subset only. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## Implemented vs planned
 
@@ -12,13 +12,13 @@ Final project for **Foundations of Data Science — Final Project, Option A ("Cu
 |---|---|
 | Reproducible, checksum-verified BANKING77 download (`data.py download` / `verify`) | |
 | Training-only exploration (`data.py explore`, `results/stage1a/`) | |
-| Frozen 12 categories (`data/intents.json`) and `config.json` inputs | Agent test campaign, report, video (Stages 7–8) |
+| Frozen 12 categories (`data/intents.json`) and `config.json` inputs | Agent test campaign: 20 live executions (Stage 7, in progress); report, video (Stage 8) |
 | Duplicate/conflict handling and the grouped stratified 70/15/15 split (`data.py prepare`, `data/processed/`) | |
 | Stage 2 classifiers (`models.py`, `train_evaluate.py --stage 2`): frequency baseline, TF-IDF + LR, frozen MiniLM + LR; six selection scores; saved models in `models/` | |
 | Stage 3 (`train_evaluate.py --stage 3`, approved and committed): temperature scaling on calibration, review threshold, `metrics.csv` / `predictions.csv` / `calibration.csv` for fit/selection/calibration; paired-bootstrap and test-mistake functions (tested on synthetic data, not yet run on test) | |
-| Stage 4 (`train_evaluate.py --stage 4`, approved in principle): one shared PCA (20 dims) on fit embeddings; K-means and diagonal Gaussian mixture for k = 6/12/18 × seeds 0/1/2; representatives; ARI stability, entropy/mutual information, 100-shuffle test; default K-means k = 12 | |
-| Stage 6 (implemented, not yet reviewed): five agent tools with a test-refusing data-access layer (`tools.py`), bounded controller with 16 / 12 / 2 limits and traces (`agent.py`), Gemini free-tier adapter and scripted test client (`llm_client.py`), system prompt (`prompts/analysis_agent.txt`), screen 5 | |
-| G-FREEZE (`--stage freeze` / `test` / `verify`, approved in principle): hash-verified freeze record and manifest; official test subset (480) with duplicate audit; test rows for all four models; frozen review rule on test; paired bootstrap; ten test mistakes; reproducibility verification | |
+| Stage 4 (`train_evaluate.py --stage 4`, approved and committed): one shared PCA (20 dims) on fit embeddings; K-means and diagonal Gaussian mixture for k = 6/12/18 × seeds 0/1/2; representatives; ARI stability, entropy/mutual information, 100-shuffle test; default K-means k = 12 | |
+| Stage 6 (approved; `317edd2` + `856503c`): five agent tools with a test-refusing data-access layer (`tools.py`), bounded controller with 16 / 12 / 2 limits and traces (`agent.py`), Gemini free-tier adapter and scripted test client (`llm_client.py`), system prompt (`prompts/analysis_agent.txt`), screen 5 | |
+| G-FREEZE (`--stage freeze` / `test` / `verify`, approved and committed): hash-verified freeze record and manifest; official test subset (480) with duplicate audit; test rows for all four models; frozen review rule on test; paired bootstrap; ten test mistakes; reproducibility verification | |
 | Overwrite protection for canonical artifacts once later decisions exist or after G-FREEZE (DEC-34, DEC-35, DEC-36, DEC-38) | |
 | Streamlit application (`streamlit run app.py`, approved): Data overview, Route an enquiry, Explore request groups, Compare models — from saved files only | |
 | 252 automated checks (`checks/`) | |
@@ -30,9 +30,9 @@ A bank's customer-support manager pastes an enquiry and gets:
 - a suggested category and either **automatic route** or **needs human review**, based on a confidence threshold chosen from held-out calibration data,
 - tools to inspect data, compare models, browse message groups and ask an analysis agent questions answered from saved results with traceable evidence.
 
-## Application screens (Stage 5; screen 5 planned)
+## Application screens (Stages 5–6)
 
-| Screen | What it will do |
+| Screen | What it does |
 |---|---|
 | 1. Data overview | Subset/category selection, counts, text-length distribution, source messages with IDs |
 | 2. Route an enquiry | 12 calibrated probabilities, top three, suggested category, review status, model ID, CSV export |
@@ -40,7 +40,7 @@ A bank's customer-support manager pastes an enquiry and gets:
 | 4. Compare models | Baseline vs TF-IDF vs MiniLM-encoder vs calibrated Route classifier; scores, confusion matrix, mistakes, reliability, review-rule outcomes, paired bootstrap |
 | 5. Ask the analysis agent | LLM requests five validated Python tools; answer with source IDs and an expandable call trace |
 
-## Planned architecture
+## Architecture
 
 ```
 train_evaluate.py ──► data.py / models.py ──► models/, results/, config.json, data/intents.json
@@ -253,6 +253,8 @@ python agent.py --question "How many selection messages concern Card delivery?"
 **Data use:** on the free tier, Google may use prompts and responses to improve its products, and human reviewers may read them (Gemini API terms, "Unpaid Services"). The agent sends only questions and the project's public BANKING77 results; do not type personal or confidential information. The terms also require Paid Services when offering API clients to users in the EEA, Switzerland or the UK.
 
 **Traces:** each question's trace (calls, arguments, results, answer, token usage, time) is appended to `results/agent_traces/app_traces.jsonl` (git-ignored). Demonstration traces are saved under `results/agent_traces/demonstrations/` and committed: the worked request via the CLI (`worked_request_a2c3cd7a5a2d.json`) and via the app (`worked_request_app_bf75fbc98da1.json`), plus genuine 503 failures (`service_failure_503_*.json`). Traces never contain the API key.
+
+**Stage 7 test campaign** (`agent_evaluation.py`; files in `results/agent_evaluation/`): `python agent_evaluation.py prepare` writes `agent_tests.json` (12 questions, reference values, pass conditions, 20-execution plan); `dry-run` runs the whole plan offline with a scripted model; `run` executes the live campaign (paced for the free tier: 5 requests/minute, 20 requests/day, at most 18 used per Pacific day, resumable without re-running recorded executions); `status` and `evaluate` work offline.
 
 **Data boundary:** agent tools accept only `fit`, `selection` and `calibration`. Official test data and test-derived results are refused (`INVALID_SPLIT`) before any file is opened; they are shown only on Compare models.
 

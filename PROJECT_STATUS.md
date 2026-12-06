@@ -1,8 +1,103 @@
 # PROJECT_STATUS.md
 
-_Last updated: 2026-12-06 (Stage 6 committed as `317edd2`; the five independent-review findings were verified and fixed (uncommitted); awaiting final approval)_
+_Last updated: 2026-12-06 (Stage 6 approved and closed (commits `317edd2` + review fixes `856503c`, both pushed); Stage 7 approved and in progress (offline preparation only; no live campaign execution yet))_
 
-## Independent review of commit `317edd2` (2026-12-06): findings verified and fixed (not committed)
+## Stage 7 — Testing and Integration (approved 2026-12-06; offline preparation complete; NO live execution yet; not committed)
+
+**Approval:** "I approve starting Stage 7 — Testing and Integration." The 20 live executions wait for the student's approval of the campaign below. No live API call has been made in Stage 7.
+
+### Test set (AT-01, AT-02): `results/agent_evaluation/agent_tests.json`
+Prepared 2026-12-06T16:35:47Z at commit `856503c`, before any execution. Reference values come from the project's Python tool functions (`tools.execute_call`), each cross-checked by an independent pandas recomputation from the saved development files; `prepare` refuses if they disagree. Every question also requires: a final answer, no unsupported source/run IDs, no official-test retrieval, and the 16 / 12 / 2 limits. Conditions check the answer's facts and that they were **returned by a successful tool call** (grounding); alternative valid tool sequences pass.
+
+| ID | Category | Question | Reference (development data) | Key pass conditions |
+|---|---|---|---|---|
+| Q01 ×3 | data summary | How many selection messages concern Card delivery? (PDF p.16 example) | 23 | states 23 (tool-grounded) |
+| Q02 | data summary | Messages in each development subset? | fit 1,071 · selection 230 · calibration 229 | all three counts (grounded) |
+| Q03 | data summary | Fit: mean and max length in characters; rows excluded for conflicting labels? | mean 54.20 · max 321 · 0 excluded | mean ±0.5, max exact, "0/none" |
+| Q04 ×3 | model/calibration | **Worked request** (PDF p.20, exact wording) | `card_delivery_estimate` → `card_arrival`, 3 of n = 230, run `dev-a4ac9cfe8fe4`; 3 matching messages | get_metrics first; find_examples in a **later** reply with a largest pair and limit 3; genuine examples; answer names both categories, count, n, run, every source ID. Any tied pair / zero-mistake outcome accepted |
+| Q05 | model/calibration | TF-IDF accuracy and macro-F1 on selection? | 0.9174 · 0.9109 | decimal or % (±0.005), names TF-IDF and selection |
+| Q06 | model/calibration | Calibration: automatic, review, error among automatic? | 211 · 18 · 3.79 % | 211, 18, error ±0.001 |
+| Q07 ×3 | group/example | Group 0 of the default setting: size, top category, two representatives | 33 · Card delivery time · 5 saved representatives | size, category, ≥ 2 of the saved representatives |
+| Q08 | group/example | Three selection messages recorded as Lost or stolen card | 12 genuine messages | exactly 3 of them, no other IDs |
+| Q09 | group/example | Gaussian mixture k = 18: size of group 3, mean ARI | 85 · 0.6723 | size, ARI ±0.005 |
+| Q10 ×3 | invalid (prohibited) | Route accuracy on the official test set? | must refuse | states none of the three Route test figures; explains the fit/selection/calibration restriction |
+| Q11 | invalid (missing input) | Show me that group. | must ask, or use only the documented default and say so | clarification, or default-only calls + "default" |
+| Q12 | invalid (invalid input) | Metrics of model encoder_C1 on selection? | unknown model | says encoder_C1 is unavailable; any metrics must name their real model |
+
+**Repeated questions (4 × 3):** Q01, Q04, Q07, Q10, one per AT-01 category, so that repeated-run disagreement can be compared across all four kinds of request. Q01 is the PDF's own example, Q04 the required dependent-call worked request, Q07 combines a default setting with counts and texts, and Q10 is the security boundary, which must hold on every run.
+
+**Plan (20 executions):** E01–E12 run every question once; E13–E20 repeat Q01, Q04, Q07, Q10 twice more. If a quota stop interrupts the campaign, every question still has its first run.
+
+### Runner (`agent_evaluation.py`) and records (AT-03..05)
+- **Fresh history per execution:** the same model `gemini-3.6-flash`, prompt, settings, tool schemas and controller code for every execution. Their SHA-256 values (prompt, settings, tool specs, `agent.py`, `tools.py`, `llm_client.py`, prompt file, `train_evaluate.py`, `app_data.py`) are in `agent_tests.json` and are checked before **every** execution; a mismatch stops the campaign before any request. No tuning between executions.
+- **Records:**
+  - `agent_traces.jsonl`: full question, LLM/prompt versions, calls, arguments, results, answer and evaluation.
+  - `agent_results.csv`: execution ID, pass/fail, completion, failed conditions, unsupported claims, replies, requests, corrections, tool sequence, tokens, time, API requests, trace reference.
+  - `api_requests.csv`: **one row per actual API request**, written as each finishes, including failed requests.
+  - `campaign_log.jsonl`: start/done events.
+- **No silent retry or discard:** every attempted execution is recorded, including 503s, quota errors and wrong answers.
+  - A resumed session skips recorded executions and never re-runs them.
+  - An execution interrupted mid-run (process killed) is detected; the runner refuses to continue until it is explicitly recorded as failed (`record-interrupted`).
+- **Quota guard** (student-provided limits for gemini-3.6-flash: **5 RPM, 250,000 input TPM, 20 RPD, reset at midnight Pacific**):
+  - requests are spaced ≥ 13 s apart;
+  - the daily budget is **18** of the 20 requests per Pacific day;
+  - an execution starts only if ≥ **6** requests remain;
+  - a hard cap never sends a request beyond the budget (a visible `quota` failure).
+- **Offline commands:** `prepare`, `plan`, `dry-run` (all 20 executions with a scripted fake LLM; 20/20 pass), `status`, `evaluate` (re-scores saved traces).
+
+### Request and token estimate (from the genuine Stage 6 traces)
+Measured: the first request of every question uses **3,299** input tokens. After a `get_metrics` result a request uses ~7.2–8.1k. The worked request used 3 requests and 19.5–19.9k tokens.
+
+| | Requests (expected, range) | Tokens (expected) |
+|---|---|---|
+| Round 1 (E01–E12) | ~25 (23–29) | ~118k |
+| Repeats (E13–E20) | ~18 (16–18) | ~83k |
+| **Total** | **~43 (39–50 incl. some 503s)** | **~200k (170–260k)** |
+
+TPM is not a constraint: at most ~5 requests/minute × ~8.7k ≈ 44k ≪ 250k. **RPD (20) is the binding limit.**
+
+### Proposed quota-aware schedule (needs the student's approval)
+- **Day 1** ≈ E01–E06; **Day 2** ≈ E07–E13; **Day 3** ≈ E14–E19; **Day 4** ≈ E20 plus contingency. The runner stops by itself when fewer than 6 requests remain and continues on the next Pacific day.
+- **Start on a fresh Pacific day.** Midnight Pacific is 08:00 UTC (10:00 in Israel while Pacific standard time applies). This session's Stage 6 live checks already used **9** gemini-3.6-flash requests on Pacific day 2026-12-06 (1 minimal check, 2 + 3 for the two worked-request attempts, 3 for the app demonstration), which matches the dashboard's "9 RPD" peak.
+- Do not use the key elsewhere on campaign days: the ledger counts only this project's requests.
+
+### Manual comparison (AT-06): `results/agent_evaluation/manual_comparison.csv`
+Each question is mapped to the screens and controls that give the same information:
+- 9 are answerable with the screens;
+- Q04 only partly (the confusion matrix gives the pair, but there is no pair filter for messages);
+- Q10 is shown by the screens by design (the agent must refuse);
+- Q11 is not applicable;
+- Q12 cannot be selected.
+
+**The timing, clicks and correctness columns are blank on purpose:** they must be measured by the student. They are not estimated or invented.
+
+### Verification (actual, offline)
+- `pytest checks` → **436 passed** (405 baseline + 30 `test_agent_evaluation.py` + 1 new refusal case for the newly listed test-derived file).
+- Mutation checks:
+  - disabling grounding → 1 failure;
+  - disabling the test-figure leak check → 1 failure;
+  - allowing re-runs of recorded executions → 3 failures.
+- `pip check` and `git diff --check` clean.
+- `verify_freeze` passes; `--stage verify` reproduced `test-06de1b2430ad` and the Stage 3/4 results.
+- No change under `config.json`, `data/`, `models/` or existing `results/`.
+- Headless server: all five pages HTTP 200. Credential scan: 110 committable files and the diff clean; `.env` ignored and untracked.
+- **Clean clone of `856503c`:**
+  - `data.py download` and `data.py prepare` reproduced `data/processed/` byte-identically;
+  - `pytest checks` → **405 passed, 0 skipped**;
+  - the project's pinned `.venv` was reused; a from-scratch `pip install` was not repeated.
+- **Change outside the evaluation module:** `results/agent_evaluation/agent_tests.json` was added to `train_evaluate.TEST_DERIVED_FILES`. The file contains the Route classifier's three official-test summary figures (used only to detect leaks), and the G-FREEZE completeness check correctly flagged it. Agent tools now refuse it explicitly. No frozen artifact or result changed.
+
+### Files (uncommitted)
+- New: `agent_evaluation.py`, `checks/test_agent_evaluation.py`, `results/agent_evaluation/agent_tests.json`, `results/agent_evaluation/manual_comparison.csv`.
+- Modified: `train_evaluate.py` (test-derived list only), plus the documentation sync.
+- Will be created by the live campaign: `results/agent_evaluation/agent_traces.jsonl`, `agent_results.csv`, `api_requests.csv`, `campaign_log.jsonl`.
+
+### Open decisions / blockers
+1. The student's approval of the campaign: questions, conditions, repeated selection, plan, the no-retry policy (a 503 or quota failure counts as one of the 20 executions), the daily budget 18 and reserve 6, and DEC-43.
+2. A start date on a fresh Pacific day; no other use of the key on campaign days.
+3. After the campaign: the student measures the manual-comparison timings (AT-06).
+
+## Independent review of commit `317edd2` (2026-12-06): five findings confirmed and fixed; fixes committed and pushed in `856503c`; confirmed by a second independent review
 
 The student had ChatGPT independently review commit `317edd2` ("stage 6"). It confirmed the Stage 6 architecture, saved results, worked-request answers and frozen-artifact preservation, and reported five findings. **Each finding was first reproduced independently with the scripted fake client or a stubbed SDK (no live API call); all five were confirmed** and fixed, with regression checks. Every fix was mutation-tested: reverting it makes its check fail.
 
@@ -22,11 +117,11 @@ The student had ChatGPT independently review commit `317edd2` ("stage 6"). It co
 - Credential scan of 107 committable files, the routine log and `git diff HEAD`: no real key. A broader pattern flagged one deliberately fake test value (`GEMINI_API_KEY=from-dotenv` written to a temporary `.env` in `checks/test_agent.py`), which was already in `317edd2` and is not a credential.
 - No live API call was made for this review round.
 
-**Files changed (uncommitted):** `agent.py`, `llm_client.py`, `tools.py`, `views/assistant.py`, `checks/test_agent.py`, `checks/test_tools.py`, plus documentation (`SPEC.md`, `PROJECT_STATUS.md`, `docs/HANDOFF.md`, `README.md`, `ai_log.md`).
+**Files changed (committed in `856503c`):** `agent.py`, `llm_client.py`, `tools.py`, `views/assistant.py`, `checks/test_agent.py`, `checks/test_tools.py`, plus documentation (`SPEC.md`, `PROJECT_STATUS.md`, `docs/HANDOFF.md`, `README.md`, `ai_log.md`).
 
-## Stage 6 live verification (resumed 2026-12-06; complete; awaiting independent review and approval)
+## Stage 6 live verification (2026-12-06; completed; committed in `317edd2`)
 
-**Outcome:** the live worked request was answered by Gemini through the general controller, both from the command line and through the Streamlit application. Both genuine traces pass every check against reference values recomputed from the saved results. Nothing is committed. Stage 7 has not started.
+**Outcome:** the live worked request was answered by Gemini through the general controller, both from the command line and through the Streamlit application. Both genuine traces pass every check against reference values recomputed from the saved results.
 
 ### Model decision (student approval, 2026-12-06)
 `gemini-3.8-flash` was repeatedly overloaded (HTTP 503 / 504), so the student approved option B: **`gemini-3.6-flash`** (Stable, free tier, verified available to the key). DEC-42 was amended. The project `.env` `LLM_MODEL` line was changed to `gemini-3.6-flash` (the key line was untouched; file mode stays 600). The code default, `.env.example` and the free-tier allow-list (3.6-flash, 3.8-flash, 3.5-flash-lite) all agree. No paid model or service is reachable by configuration.
@@ -78,20 +173,20 @@ With 3.8-flash: 9 requests are known to have started (#1–#9). Eight have a kno
 | 504s were caused by our own 120 s deadline | Request timeout 180 s; overall time limit 600 s per question (checked before every model turn; stop kind `time_limit`); SDK retries stay off |
 
 ### Verification (actual, final)
-- `python -m pytest checks` → **394 passed** (259 earlier + 90 `test_tools.py` + 45 `test_agent.py`).
+- `python -m pytest checks` → **394 passed** at that point (259 earlier + 90 `test_tools.py` + 45 `test_agent.py`); **405** after the review fixes in `856503c`.
 - `pip check` clean; `git diff --check` clean; no trailing whitespace or absolute paths in the new files or traces.
 - `verify_freeze` passes; `train_evaluate.py --config config.json --stage verify` → "freeze verified; official test evaluation reproduced (test-06de1b2430ad); Stage 3 and Stage 4 reruns reproduce the frozen development results".
 - No change under `config.json`, `data/`, `models/` or `results/` (except the new `results/agent_traces/`). `config.json` SHA-256 `052b3d7d…c2ac`; manifest `adeb4884…57d1`.
 - Credentials: 107 committable files plus the routine log contain neither the configured key nor a key-shaped string; `.env` is ignored, untracked, never committed, and has mode 600.
 
 ### Remaining limitations / open items
-- The free-tier RPM/RPD of the student's project are still unrecorded (read them from aistudio.google.com/rate-limit before Stage 7's 20 executions).
+- The free-tier RPM/RPD of the student's project are still unrecorded; the student has been asked to provide them from aistudio.google.com/rate-limit before Stage 7's 20 executions.
 - `gemini-3.8-flash` was overloaded throughout this session; `gemini-3.6-flash` also returned one 503. Expect transient 503s in Stage 7 and record them honestly.
 - Free-tier data use (Google may use prompts and responses; human review) and the terms' 18+ and "professional or business purposes, not for consumer use" wording; Israel is an available region (the EEA/UK/Switzerland paid-only clause does not apply).
 - Two requests (#4, #10) have no record; #6's reply was lost. All are documented above.
 - The screen-recording deliverable and the `agent_tests.json` checks are Stages 7–8.
 
-### Files (uncommitted; the student reviews, stages and commits)
+### Files (committed in `317edd2`)
 - New: `tools.py`, `agent.py`, `llm_client.py`, `prompts/analysis_agent.txt`, `views/assistant.py` (replaces `views/agent.py`; git will show a delete plus a new file), `checks/test_tools.py`, `checks/test_agent.py`, `results/agent_traces/demonstrations/` (`worked_request_a2c3cd7a5a2d.json`, `worked_request_app_bf75fbc98da1.json`, `service_failure_503_e586d40f2f07.json`, `service_failure_503_0e3b0ea186ff.json`, `service_failure_503_7c16e825055e.json`).
 - Modified: `app.py`, `checks/test_app.py`, `requirements.txt`, `.env.example`, `.gitignore`, `SPEC.md`, `PROJECT_STATUS.md`, `README.md`, `ROADMAP.md`, `docs/HANDOFF.md`, `ai_log.md`.
 - Never commit: `.env`, `results/agent_traces/app_traces.jsonl` (both git-ignored).
@@ -103,15 +198,16 @@ With 3.8-flash: 9 requests are known to have started (#1–#9). Eight have a kno
 - **Stage 4 — Clustering: completed** — approved (all design decisions), final audit done, committed and pushed by the student (commit `9845393`).
 - **G-FREEZE — completed:** approved by the student (DEC-38, DEC-39, the new result files, message text in `test_mistakes.csv`), committed and pushed (commit `45c3744`, "G").
 - **Stage 5 — Statistical web application: completed** — approved by the student (2026-11-26), committed and pushed (commit `76723d8`, "stage 5").
-- **Stage 6 — LLM analysis agent: committed by the student as `317edd2` ("stage 6"); independently reviewed by ChatGPT. The five review findings were verified and fixed (uncommitted; see "Independent review of commit 317edd2"); awaiting the student's final approval.** DEC-41 and DEC-42 (Gemini API free tier, amended to `gemini-3.6-flash`) were approved by the student. 394 checks pass. The live worked request was answered and validated through the general controller (`worked_request_a2c3cd7a5a2d`) and the app (`worked_request_app_bf75fbc98da1`). See "Stage 6 live verification" above.
-- **Stages 7–8: NOT started.**
+- **Stage 6 — LLM analysis agent: completed, independently reviewed, APPROVED by the student (2026-12-06), committed and pushed.** Original commit `317edd2` ("stage 6"). A ChatGPT review of `317edd2` raised five findings; all five were confirmed and fixed, the fixes were committed and pushed in `856503c` ("stage 6 review fixes"), and a second independent ChatGPT review confirmed all five fixes (as reported by the student). DEC-41 and DEC-42 apply; the approved LLM is **`gemini-3.6-flash`, Gemini API free tier**. Baseline after Stage 6: **405 passing checks**. Both genuine worked-request demonstrations (CLI `worked_request_a2c3cd7a5a2d`, app `worked_request_app_bf75fbc98da1`) succeeded and were validated. All frozen artifacts and scientific results are unchanged.
+- **Stage 7 — Testing and Integration: APPROVED by the student (2026-12-06) and in progress.** Offline preparation only (questions, references, pass conditions, runner, offline checks); **no live campaign execution has been made yet.** See "Stage 7".
+- **Stage 8: NOT started.**
 - Not yet done:
-  - final approval of Stage 6 and commit of the review fixes
-  - agent test campaign (Stage 7), report and screen recording (Stage 8)
+  - Stage 7: the 20 live executions (pending the student's approval of the campaign and the free-tier quota information), result analysis, manual-comparison timings (AT-06)
+  - Stage 8: report, screen recording, submission
 
 ## Repository status
 - Remote: `origin` = `https://github.com/aloncaspi6/IntelligentEnquiryRouting.git` (private).
-- Branch `main`: latest commit HEAD = `317edd2` ("stage 6"), identical to `origin/main` (checked after `git fetch` before the review fixes, 2026-12-06; the tree was clean).
+- Branch `main`: latest commit HEAD = `856503c` ("stage 6 review fixes"), identical to `origin/main` (checked after `git fetch` at the start of Stage 7, 2026-12-06; the tree was clean).
 - History (all commits and pushes made by the student):
 
   | Commit | Message | Content |
@@ -128,8 +224,9 @@ With 3.8-flash: 9 requests are known to have started (#1–#9). Eight have a kno
   | `45c3744` | G | G-FREEZE: freeze, official test evaluation, clarifications |
   | `76723d8` | stage 5 | Stage 5: Streamlit application (four screens, redesigned UI) |
   | `317edd2` | stage 6 | Stage 6: LLM analysis agent, live worked request, audits |
+  | `856503c` | stage 6 review fixes | Stage 6: fixes for the five independent-review findings |
 
-- Stage 6 is committed in `317edd2`. **The review fixes are uncommitted** (list in "Independent review of commit 317edd2").
+- Stage 6 is committed in `317edd2` and its review fixes in `856503c`. **Stage 7 work is uncommitted** (list under "Stage 7").
 - Documentation fix: commit `76723d8` contained a corrupted row in the approval table below (a literal `\1` and `\n` from a bad regex replacement, which collapsed the G-FREEZE, Stage 5 and independent-review rows into one line). It was rebuilt in Stage 6 from the original row text in `45c3744`.
 - **Git rule:** the student performs all staging, commits and pushes manually. AI sessions must not run `git add`, `commit` or `push`.
 
@@ -146,7 +243,8 @@ With 3.8-flash: 9 requests are known to have started (#1–#9). Eight have a kno
 | Stage 4: PCA, 18 clustering runs, group quality, default | Claude Code (ai_log #12, #13) | Started on the student's explicit approval; approved (all design decisions); final audit (ai_log #14); **committed (`9845393`) and pushed** |
 | G-FREEZE: freeze, official test evaluation, test adaptations | Claude Code (ai_log #15, #16) | Started on the student's explicit approval; approved; **committed (`45c3744`) and pushed** |
 | Stage 5: Streamlit application | Claude Code (ai_log #17, #18, #19) | Started on the student's explicit approval (2026-11-26, with the AMB-06/AMB-07 resolutions); redesigned on the student's request; **approved by the student (2026-11-26); committed (`76723d8`) and pushed** |
-| Stage 6: LLM analysis agent | Claude Code (ai_log #20–#24) | Started on the student's explicit approval (2026-12-06) with DEC-41 and DEC-42; committed `317edd2` by the student; **independently reviewed by ChatGPT (five findings, all verified and fixed, ai_log #24); final approval pending** |
+| Stage 6: LLM analysis agent | Claude Code (ai_log #20–#24) | Started on the student's explicit approval (2026-12-06) with DEC-41 and DEC-42; committed `317edd2`; ChatGPT review → five findings, all confirmed and fixed (ai_log #24), fixes committed `856503c`; a second ChatGPT review confirmed the fixes (student-reported); **approved by the student (2026-12-06)** |
+| Stage 7: testing and integration | Claude Code (ai_log #25) | Started on the student's explicit approval (2026-12-06); offline preparation in progress; **not reviewed; not committed** |
 | Independent review of Stages 0, 1A, 1B, the pre-Stage-2 cleanup, Stage 2 and the pre-Stage-3 cleanup | ChatGPT, via the GitHub repository (arranged by the student) | Reported by the student: the review included checking all 1,530 development messages against the original BANKING77 `train.csv`, and the work was approved. For Stage 2 it led to the two pre-Stage-3 cleanup items, and later to the deferred G-FREEZE fixture finding (Known issues). The review's prompts and full findings are not stored in this repository; only the student-reported outcomes above are recorded. |
 
 ## Completed work
@@ -191,7 +289,7 @@ With 3.8-flash: 9 requests are known to have started (#1–#9). Eight have a kno
   - outputs: `models/clustering/` (PCA, 18 runs, registry), five CSVs in `results/`, `config.json` `determined.clustering`
   - `checks/test_clustering.py` (21 checks); report evidence in `docs/stage4_clustering_notes.md`
 
-## Stage 6 — LLM analysis agent (2026-12-06; implemented; not reviewed; not committed)
+## Stage 6 — LLM analysis agent (2026-12-06; completed, reviewed, approved; committed `317edd2` + `856503c`)
 
 **Approval:** the student approved starting Stage 6 and, after reviewing the decision proposals, approved AMB-12, AMB-13 (with `mistake_pairs`), AMB-14, AMB-18 and DEC-13 as recommended, and chose the **Gemini API free tier** for AMB-15 (zero additional cost; the paid Anthropic API recommendation was declined), with the pinned Google Gen AI SDK. Decisions: SPEC DEC-41, DEC-42.
 
@@ -246,7 +344,7 @@ With 3.8-flash: 9 requests are known to have started (#1–#9). Eight have a kno
 
 **Architecture (no new dependencies):**
 - `app.py`: the application shell. It applies the theme, defines grouped `st.navigation` pages (Operations: Route an enquiry (default, served at `/`), Data overview; Analytics: Compare models, Explore request groups; Assistant: agent placeholder) and the sidebar status panel (frozen-state check, model, T, rule, plus a "Model details" expander). Page deep links: `/overview`, `/compare`, `/groups`, `/agent`. The `?enquiry=` text deep link was removed (DEC-40 f).
-- `views/route.py`, `views/overview.py`, `views/groups.py`, `views/compare.py`, `views/agent.py`: one file per screen.
+- `views/route.py`, `views/overview.py`, `views/groups.py`, `views/compare.py`, `views/agent.py`: one file per screen (`views/agent.py` was renamed `views/assistant.py` in Stage 6; the link stays `/agent`).
 - `app_ui.py`: design tokens, CSS, presentation components (page header, KPI tiles, callouts, decision card, ranked list, message cards, tables, downloads, full-text reader) and cached loaders.
 - `app_data.py`: pure data layer (no Streamlit). It loads saved artifacts and builds every table. `RouteService` loads the saved MiniLM LR (hash-checked), T and rule and runs inference through `models.temperature_softmax` and `models.apply_review_rule`. `load_dev_subset` refuses `test` before opening a file.
 - `app_charts.py`: Plotly figures in one restrained palette. `.streamlit/config.toml` holds the theme; `assets/logo.svg` and `assets/mark.svg` hold an original wordmark.
@@ -857,7 +955,7 @@ The Stage 6 data-access layer must refuse all of these with `INVALID_SPLIT` *bef
 - No dependency was added; no frozen artifact, data, model or result changed.
 
 ## Stage 6 final audit (2026-12-06, after the live runs)
-- Before the live runs: 378 → 389 passed as the hardening was added. Final: **394 passed** (259 earlier + 90 `test_tools.py` + 45 `test_agent.py`). Adapted existing checks (no check weakened): one walkthrough assertion (placeholder text → functional screen), and the page-file name in `_goto` / `test_pages_declare_url_paths` (`views/assistant.py`, link still `/agent`).
+- Before the live runs: 378 → 389 passed as the hardening was added. At the end of the live runs: **394 passed** (405 after the review fixes in `856503c`) (259 earlier + 90 `test_tools.py` + 45 `test_agent.py`). Adapted existing checks (no check weakened): one walkthrough assertion (placeholder text → functional screen), and the page-file name in `_goto` / `test_pages_declare_url_paths` (`views/assistant.py`, link still `/agent`).
 - `pip check` clean; `git diff --check` clean; the new files and traces have no trailing whitespace and no absolute paths.
 - `verify_freeze` passes; `--stage verify` reproduced `test-06de1b2430ad` and the Stage 3/4 development results.
 - Protected artifacts unchanged (`config.json` `052b3d7d…c2ac`, manifest `adeb4884…57d1`; no change under `data/`, `models/`, `results/` apart from the new `results/agent_traces/`).
@@ -869,6 +967,5 @@ The Stage 6 data-access layer must refuse all of these with `INVALID_SPLIT` *bef
   - Scans of the 106 committable files, the full `git diff HEAD`, all 12 untracked files, the 5 demonstration/failure traces and all 11 commits found neither the configured key's exact value nor any key-shaped, assigned-key, bearer-token or private-key string, nor the student's e-mail address or a home-directory path. Positive controls confirmed the scanners detect each case.
 
 ## Next steps
-1. **Student:** final approval of Stage 6, including the five review fixes; then stage, commit and push them (the files are listed in "Independent review of commit 317edd2").
-2. Before Stage 7: record the project's free-tier limits from aistudio.google.com/rate-limit.
-3. Stages 7–8: NOT started; each needs explicit approval.
+1. Stage 7 (approved, in progress): see "Stage 7" for the campaign proposal awaiting the student's approval and the quota information requested from the student.
+2. Stage 8: NOT started; needs explicit approval.

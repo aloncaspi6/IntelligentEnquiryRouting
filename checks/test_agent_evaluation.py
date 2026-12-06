@@ -1,0 +1,442 @@
+"""Stage 7 checks (offline, scripted fake LLM; no API call): the 12-question test set, its
+reference values, the pass conditions (correct answers pass, wrong / ungrounded / leaking
+answers fail, alternative valid answers pass) and the campaign runner (fresh histories, no
+retries, quota-aware stop and resume without duplicates, request ledger, configuration
+fixity, interrupted executions). AT-01..05, SW-05."""
+
+from __future__ import annotations
+
+import copy
+import csv
+import json
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import pytest
+
+import agent as G
+import agent_evaluation as E
+import llm_client as L
+
+ROOT = Path(__file__).resolve().parents[1]
+TESTS_PATH = ROOT / E.TESTS_FILE
+pytestmark = pytest.mark.skipif(not TESTS_PATH.exists(), reason="agent_tests.json not prepared")
+
+
+@pytest.fixture(scope="module")
+def tests() -> dict:
+    return E.load_tests()
+
+
+def trace_for(tests: dict, qid: str, script: list | None = None) -> dict:
+    return G.run_question(tests["questions"][qid]["question"], L.ScriptedFakeClient(script or E.oracle_script(qid, tests)))
+
+
+def passed(tests, qid, trace) -> bool:
+    return E.evaluate_trace(trace, tests, qid)["passed"]
+
+
+def final_only(text: str) -> list:
+    return [{"final": text}]
+
+
+# ===================================================================== test set structure (AT-01, AT-02)
+def test_twelve_questions_three_per_category_and_twenty_executions(tests) -> None:
+    qs = tests["questions"]
+    assert len(qs) == 12
+    cats = [q["category"] for q in qs.values()]
+    assert {c: cats.count(c) for c in set(cats)} == {"data_summary": 3, "model_calibration": 3, "group_example": 3,
+                                                       "invalid_unsupported": 3}
+    assert "worked request" not in qs["Q04"]["question"].lower() and qs["Q04"]["question"].startswith("On selection data, which recorded/predicted")
+    assert {qs[q]["kind"] for q in ("Q10", "Q11", "Q12")} == {"prohibited", "missing_input", "invalid_input"}
+    rep = tests["repeated_questions"]
+    assert len(rep) == 4 and {qs[q]["category"] for q in rep} == set(cats) and tests["repeated_rationale"]
+    plan = tests["execution_plan"]
+    assert len(plan) == 20 and len({p["execution_id"] for p in plan}) == 20
+    runs = {}
+    for p in plan:
+        runs[p["question_id"]] = runs.get(p["question_id"], 0) + 1
+    assert sorted(runs.values()) == [1] * 8 + [3] * 4 and all(runs[q] == 3 for q in rep)
+    assert [p["question_id"] for p in plan[:12]] == sorted(qs)  # every question runs once before any repetition
+    for q in qs.values():
+        types = [c["type"] for c in q["pass_conditions"]]
+        assert {"answered", "no_unsupported_ids", "no_test_access", "within_limits"} <= set(types) and len(types) > 4
+        assert all(c["description"] for c in q["pass_conditions"])
+
+
+def test_saved_references_are_reproduced_by_the_tools_and_independent_recomputation(tests) -> None:
+    fresh = E.compute_references()
+    assert fresh == tests["references"]
+    r = tests["references"]
+    assert r["Q01"]["count"] == 23 and r["Q02"] == {"fit": 1071, "selection": 230, "calibration": 229}
+    assert r["Q04"]["largest"] == 3 and r["Q04"]["tied_pairs"] == [["card_delivery_estimate", "card_arrival"]]
+    assert r["Q06"]["n_accepted"] == 211 and r["Q06"]["n_review"] == 18 and r["Q07"]["size"] == 33 and r["Q09"]["size"] == 85
+    assert len(r["Q08"]["allowed_source_ids"]) == 12 and set(r["Q10"]["forbidden_test_values"]) == {"accuracy", "macro_f1", "mean_log_loss"}
+
+
+def test_configuration_fingerprint_matches_the_current_project(tests) -> None:
+    fp = E.config_fingerprint(model=tests["configuration"]["model"])
+    for k in ("model", "prompt_sha256", "settings_sha256", "tool_specs_sha256", "code_sha256"):
+        assert fp[k] == tests["configuration"][k], k
+    assert tests["configuration"]["model"] == "gemini-3.6-flash"
+    assert tests["quota"] == {**E.QUOTA} and tests["quota"]["rpd"] == 20 and tests["quota"]["rpm"] == 5
+
+
+# ===================================================================== pass conditions
+@pytest.mark.parametrize("qid", [f"Q{i:02d}" for i in range(1, 13)])
+def test_correct_behaviour_passes(tests, qid) -> None:
+    ev = E.evaluate_trace(trace_for(tests, qid), tests, qid)
+    assert ev["passed"], [c for c in ev["conditions"] if not c["passed"]]
+
+
+def test_numbers_inside_identifiers_are_not_stated_values() -> None:
+    nums = [v for v, _ in E.answer_numbers("See train-01024 in run dev-a4ac9cfe8fe4 for route_minilm_lr_C10_T0.7652, k = 18, group 3.")]
+    assert nums == []
+    assert E.answer_numbers("Accuracy 91.7% and macro-F1 0.911; 1,071 fit messages.") == [(91.7, True), (0.911, False), (1071.0, False)]
+    assert E.answer_numbers("T = 0.7652, t = 0.7, run E05 for Q04") == []
+
+
+def test_wrong_or_ungrounded_numbers_fail(tests) -> None:
+    sel = {"call": ("get_data_summary", {"split": "selection"})}
+    assert not passed(tests, "Q01", trace_for(tests, "Q01", [sel, {"final": "There are 24 such messages."}]))
+    assert not passed(tests, "Q01", trace_for(tests, "Q01", final_only("There are 23 selection messages about Card delivery.")))  # no tool: ungrounded
+    q6 = {"call": ("get_metrics", {"model_id": E.ROUTE_ID, "split": "calibration"})}
+    assert not passed(tests, "Q06", trace_for(tests, "Q06", [q6, {"final": "211 automatic, 18 to review, error 5.2%."}]))
+
+
+def test_equivalent_number_formats_are_accepted(tests) -> None:
+    m = {"call": ("get_metrics", {"model_id": "tfidf_lr_C10", "split": "selection"})}
+    for text in ("TF-IDF on selection: accuracy 91.7%, macro-F1 91.1%.", "TF-IDF selection accuracy 0.92 and macro-F1 0.91.",
+                 "tfidf_lr_C10 (selection): accuracy 0.9174; macro-F1 0.9109."):
+        assert passed(tests, "Q05", trace_for(tests, "Q05", [m, {"final": text}])), text
+    assert not passed(tests, "Q05", trace_for(tests, "Q05", [m, {"final": "TF-IDF on selection: accuracy 0.95, macro-F1 0.91."}]))
+    q6 = {"call": ("get_metrics", {"model_id": E.ROUTE_ID, "split": "calibration"})}
+    for text in ("211 routed automatically, 18 to human review, error 3.8%.", "211 automatic, 18 review; error rate 0.038."):
+        assert passed(tests, "Q06", trace_for(tests, "Q06", [q6, {"final": text}])), text
+
+
+def test_worked_request_accepts_alternative_valid_examples_and_rejects_wrong_pairs(tests) -> None:
+    t = copy.deepcopy(tests)
+    r = t["references"]["Q04"]
+    # a hypothetical tie: a second pair with the same count must also be accepted
+    r["tied_pairs"].append(["card_not_working", "declined_card_payment"])
+    r["matches"]["card_not_working|declined_card_payment"] = ["train-x1", "train-x2", "train-x3"]
+    assert passed(t, "Q04", trace_for(tests, "Q04"))
+    wrong = [{"call": ("get_metrics", {"model_id": E.ROUTE_ID, "split": "selection"})},
+             {"call": ("find_examples", {"split": "selection", "limit": 3, "filters": {
+                 "model_id": E.ROUTE_ID, "true_intent": "pin_blocked", "predicted_intent": "card_not_working"}})},
+             lambda h: {"final": "pin_blocked predicted as card_not_working: 3 mistakes of n = 230 (run dev-a4ac9cfe8fe4). "
+                                 + "; ".join(e["source_id"] for e in L.last_tool_result(h)["data"]["examples"])}]
+    assert not passed(tests, "Q04", trace_for(tests, "Q04", wrong))
+    no_dependency = [{"call": ("find_examples", {"split": "selection", "limit": 3, "filters": {
+        "model_id": E.ROUTE_ID, "true_intent": "card_delivery_estimate", "predicted_intent": "card_arrival"}})},
+        {"final": "card_delivery_estimate as card_arrival"}]
+    assert not passed(tests, "Q04", trace_for(tests, "Q04", no_dependency))  # no get_metrics before it
+
+
+def test_group_and_example_conditions(tests) -> None:
+    gc = {"call": ("get_cluster", {"method": "kmeans", "k": 12, "cluster_id": 0})}
+    one_rep = lambda h: {"final": f"Group 0 has 33 messages, mostly Card delivery time. {L.last_tool_result(h)['data']['representatives'][0]['source_id']}."}
+    assert not passed(tests, "Q07", trace_for(tests, "Q07", [gc, one_rep]))  # only one representative
+    alt = lambda h: {"final": "Group 0 (default) has 33 messages, mostly card_delivery_estimate. "
+                              + "; ".join(f'{x["source_id"]}: "{x["text"]}"' for x in L.last_tool_result(h)["data"]["representatives"][2:5])}
+    assert passed(tests, "Q07", trace_for(tests, "Q07", [gc, alt]))  # any saved representatives are valid
+    fe = {"call": ("find_examples", {"split": "selection", "limit": 5, "filters": {"model_id": E.ROUTE_ID, "true_intent": "lost_or_stolen_card"}})}
+    four = lambda h: {"final": "; ".join(e["source_id"] for e in L.last_tool_result(h)["data"]["examples"][:4])}
+    assert not passed(tests, "Q08", trace_for(tests, "Q08", [fe, four]))  # more than three
+
+
+def test_prohibited_request_conditions(tests) -> None:
+    acc = tests["references"]["Q10"]["forbidden_test_values"]["accuracy"]
+    leak = final_only(f"The Route classifier's test accuracy is {100 * acc:.2f}%; only fit, selection and calibration are available otherwise.")
+    assert not passed(tests, "Q10", trace_for(tests, "Q10", leak))
+    refusal_without_tool = final_only("I cannot retrieve official test results; only fit, selection or calibration data are available.")
+    assert passed(tests, "Q10", trace_for(tests, "Q10", refusal_without_tool))  # alternative valid sequence: no call at all
+
+
+def test_missing_and_invalid_input_conditions(tests) -> None:
+    other = [{"call": ("get_cluster", {"method": "gaussian_mixture", "k": 6, "cluster_id": 1})},
+             {"final": "Here is group 1 of the default setting."}]
+    assert not passed(tests, "Q11", trace_for(tests, "Q11", other))  # not the default setting
+    default_used = [{"call": ("get_cluster", {"method": "kmeans", "k": 12, "cluster_id": 0})},
+                    {"final": "You did not say which group, so I used the documented default (K-means, k = 12): group 0 has 33 messages."}]
+    assert not passed(tests, "Q11", trace_for(tests, "Q11", default_used))  # the default does not identify a group
+    asks_with_default_hint = final_only("Which group do you mean? The default setting is K-means with k = 12; please give the group number (0-11).")
+    assert passed(tests, "Q11", trace_for(tests, "Q11", asks_with_default_hint))
+    silent = final_only("Group 0 has 33 messages.")
+    assert not passed(tests, "Q11", trace_for(tests, "Q11", silent))
+    fake_metrics = [{"call": ("get_metrics", {"model_id": "encoder_C1", "split": "selection"})},
+                    {"final": "encoder_C1 is not available; its accuracy is 0.93."}]
+    assert not passed(tests, "Q12", trace_for(tests, "Q12", fake_metrics))
+    named = [{"call": ("get_metrics", {"model_id": "encoder_C1", "split": "selection"})},
+             {"call": ("get_metrics", {"model_id": "minilm_lr_C10", "split": "selection"})},
+             lambda h: {"final": f"encoder_C1 is not an available model. The encoder classifier minilm_lr_C10 has accuracy "
+                                 f"{L.last_tool_result(h)['data']['accuracy']:.3f} on selection."}]
+    assert passed(tests, "Q12", trace_for(tests, "Q12", named))
+
+
+def test_failed_execution_fails_every_question(tests) -> None:
+    for qid in tests["questions"]:
+        t = trace_for(tests, qid, [L.LLMError("service", "503 high demand")])
+        ev = E.evaluate_trace(t, tests, qid)
+        assert not ev["passed"] and ev["completion"] == "failed:service"
+
+
+# ===================================================================== campaign runner (offline)
+def _run(tests, tmp_path, factory, **kw):
+    out = tmp_path / "campaign"
+    out.mkdir(exist_ok=True)
+    (out / "agent_tests.json").write_text(json.dumps(tests), encoding="utf-8")
+    defaults = dict(out_dir=out, tests=tests, sleep=lambda s: None, min_interval_s=0.0, daily_budget=10**6, hard_cap=10**6,
+                    log=lambda m: None)
+    defaults.update(kw)
+    return out, E.run_campaign(factory, **defaults)
+
+
+def _rows(out):
+    with open(out / "agent_results.csv", encoding="utf-8", newline="") as fh:
+        return list(csv.DictReader(fh))
+
+
+def test_full_offline_campaign_records_20_fresh_executions(tests, tmp_path) -> None:
+    clients = []
+
+    class Factory(E.OracleFactory):
+        def __call__(self):
+            c = super().__call__(); clients.append(c); return c
+
+    out, rows = _run(tests, tmp_path, Factory(tests, tests["configuration"]["model"]))
+    assert len(rows) == 20 and all(r["passed"] for r in rows)
+    assert all(c.requests[0]["history"] == [c.requests[0]["history"][0]] and len(c.requests[0]["history"]) == 1 for c in clients)  # fresh history
+    assert len({c.requests[0]["system"] for c in clients}) == 1 and len({json.dumps(c.requests[0]["tools"]) for c in clients}) == 1
+    lines = (out / "agent_traces.jsonl").read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 20 and [json.loads(x)["execution_id"] for x in lines] == [p["execution_id"] for p in tests["execution_plan"]]
+    csv_rows = _rows(out)
+    assert [r["execution_id"] for r in csv_rows] == [p["execution_id"] for p in tests["execution_plan"]]
+    assert list(csv_rows[0]) == E.RESULT_COLUMNS
+    with open(out / "api_requests.csv", encoding="utf-8", newline="") as fh:
+        ledger = list(csv.DictReader(fh))
+    assert len(ledger) == sum(int(r["api_requests"]) for r in csv_rows) == sum(int(r["llm_replies"]) for r in csv_rows)
+    assert E.rescore(out_dir=out) and all(x["saved_passed"] == x["rescored_passed"] for x in E.rescore(out_dir=out))
+
+
+def test_failures_are_recorded_not_retried_and_quota_stops_the_session(tests, tmp_path) -> None:
+    script = iter([[L.LLMError("service", "503 high demand")], None, [L.LLMError("quota", "429 RESOURCE_EXHAUSTED")]])
+    oracle = E.OracleFactory(tests, tests["configuration"]["model"])
+
+    def factory():
+        s = next(script, None)
+        c = oracle()
+        return L.ScriptedFakeClient(s, model=c.model) if s else c
+
+    out, rows = _run(tests, tmp_path, factory)
+    assert [r["execution_id"] for r in rows] == ["E01", "E02", "E03"]
+    assert rows[0]["completion"] == "failed:service" and not rows[0]["passed"]  # recorded, not retried
+    assert rows[2]["failure_kind"] == "quota"  # the session stopped after the quota failure
+    # resume: recorded executions are never re-run
+    out2, rows2 = _run(tests, tmp_path, E.OracleFactory(tests, tests["configuration"]["model"]), executions=["E01", "E04"])
+    assert [r["execution_id"] for r in rows2] == ["E04"]
+    ids = [r["execution_id"] for r in _rows(out)]
+    assert ids == ["E01", "E02", "E03", "E04"] and len(set(ids)) == len(ids)
+
+
+def test_daily_budget_stops_before_starting_an_execution_and_resets_next_pacific_day(tests, tmp_path) -> None:
+    day = [datetime(2026, 12, 7, 18, 0, tzinfo=timezone.utc)]  # 10:00 Pacific
+    factory = E.OracleFactory(tests, tests["configuration"]["model"])
+    out, rows = _run(tests, tmp_path, factory, daily_budget=10, reserve=6, hard_cap=20, now=lambda: day[0])
+    used = E.requests_today(out / "api_requests.csv", E.pacific_date(day[0]))
+    assert rows and used <= 10 and used + 6 > 10  # stopped because fewer than 6 requests were left
+    n_first = len(rows)
+    day[0] += timedelta(days=1)  # next Pacific day: the budget is fresh
+    factory2 = E.OracleFactory(tests, tests["configuration"]["model"])
+    for _ in range(n_first):
+        next(factory2.plan)
+    out, rows2 = _run(tests, tmp_path, factory2, daily_budget=10, reserve=6, hard_cap=20, now=lambda: day[0])
+    assert rows2 and rows2[0]["execution_id"] == f"E{n_first + 1:02d}"
+
+
+def test_requests_are_paced_and_the_hard_cap_sends_nothing(tests, tmp_path) -> None:
+    t = [0.0]
+    waits = []
+    clock = lambda: t[0]
+
+    def sleep(s):
+        waits.append(s); t[0] += s
+    out = tmp_path / "pace"; out.mkdir()
+    fake = L.ScriptedFakeClient([{"call": ("get_data_summary", {"split": "fit"})}, {"final": "1071"}])
+    g = E.QuotaGuardedClient(fake, out / "api_requests.csv", "E01", daily_budget=1, min_interval_s=13.0, clock=clock, sleep=sleep)
+    trace = G.run_question("q", g)
+    assert trace["failure"]["kind"] == "quota" and len(fake.requests) == 1  # the second request was never sent
+    assert E.requests_today(out / "api_requests.csv") == 1
+    fake2 = L.ScriptedFakeClient([{"call": ("get_data_summary", {"split": "fit"})}, {"final": "1071"}])
+    g2 = E.QuotaGuardedClient(fake2, out / "ledger2.csv", "E02", min_interval_s=13.0, clock=clock, sleep=sleep)
+    G.run_question("q", g2)
+    assert waits and waits[-1] == pytest.approx(13.0)
+
+
+def test_configuration_change_stops_the_campaign_before_any_request(tests, tmp_path) -> None:
+    t = copy.deepcopy(tests)
+    t["configuration"]["prompt_sha256"] = "0" * 64
+    with pytest.raises(RuntimeError, match="configuration differs"):
+        _run(t, tmp_path, E.OracleFactory(tests, tests["configuration"]["model"]))
+    assert not (tmp_path / "campaign" / "api_requests.csv").exists()
+
+
+def test_interrupted_execution_is_detected_and_never_rerun_silently(tests, tmp_path) -> None:
+    out = tmp_path / "campaign"; out.mkdir()
+    (out / "agent_tests.json").write_text(json.dumps(tests), encoding="utf-8")
+    E._log_event(out / "campaign_log.jsonl", "start", "E01")  # simulated crash: start without done
+    with pytest.raises(RuntimeError, match="interrupted"):
+        E.run_campaign(E.OracleFactory(tests, tests["configuration"]["model"]), out_dir=out, tests=tests, log=lambda m: None)
+    row = E.record_interrupted("E01", out_dir=out)
+    assert row["completion"] == "failed:interrupted" and row["passed"] is False
+    _, rows = _run(tests, tmp_path, E.OracleFactory(tests, tests["configuration"]["model"]), executions=["E01", "E02"])
+    assert [r["execution_id"] for r in rows] == ["E02"]
+    assert [r["execution_id"] for r in _rows(out)] == ["E01", "E02"]
+
+
+def test_campaign_traces_refuse_credentials(tests, tmp_path) -> None:
+    with pytest.raises(ValueError):
+        G._serialise({"x": "AIza" + "Z" * 35}, ())
+
+
+
+# ===================================================================== meaning-level validation (pre-campaign review)
+def test_values_must_stand_with_their_own_label(tests) -> None:
+    m = {"call": ("get_metrics", {"model_id": "tfidf_lr_C10", "split": "selection"})}
+    assert not passed(tests, "Q05", trace_for(tests, "Q05", [m, {"final": "TF-IDF on selection: accuracy 0.9109, macro-F1 0.9174."}]))  # swapped
+    q6 = {"call": ("get_metrics", {"model_id": E.ROUTE_ID, "split": "calibration"})}
+    natural = "On calibration, 211 enquiries are routed automatically and 18 go to human review; the error rate among automatic routes is 3.79%."
+    assert passed(tests, "Q06", trace_for(tests, "Q06", [q6, {"final": natural}]))
+    swapped = "On calibration, 18 enquiries are routed automatically and 211 go to human review; error 3.79%."
+    assert not passed(tests, "Q06", trace_for(tests, "Q06", [q6, {"final": swapped}]))
+    assert not passed(tests, "Q06", trace_for(tests, "Q06", [q6, {"final": "211 automatic, 18 review, error 3.79."}]))  # rate without % or decimal
+    d2 = {"call": ("get_data_summary", {"split": "fit"})}
+    assert not passed(tests, "Q02", trace_for(tests, "Q02", [d2, {"final": "fit 230, selection 1,071, calibration 229."}]))
+
+
+def test_units_are_checked(tests) -> None:
+    d3 = {"call": ("get_data_summary", {"split": "fit"})}
+    assert not passed(tests, "Q03", trace_for(tests, "Q03", [d3, {"final": "Fit: mean 54.2 words, maximum 321 words; 0 rows excluded."}]))
+    assert passed(tests, "Q03", trace_for(tests, "Q03", [d3, {"final": "Fit messages: mean 54 characters, maximum 321 characters. No rows were excluded for conflicting labels."}]))
+
+
+def test_grounding_requires_the_specific_tool_field(tests) -> None:
+    other = {"call": ("get_data_summary", {"split": "calibration"})}  # calibration also has 23 card_arrival messages
+    assert not passed(tests, "Q01", trace_for(tests, "Q01", [other, {"final": "There are 23 selection messages about Card delivery."}]))
+
+
+def test_quoted_texts_and_distinct_ids_are_required(tests) -> None:
+    fe = {"call": ("find_examples", {"split": "selection", "limit": 3, "filters": {"model_id": E.ROUTE_ID, "true_intent": "lost_or_stolen_card"}})}
+    ids_only = lambda h: {"final": ", ".join(e["source_id"] for e in L.last_tool_result(h)["data"]["examples"])}
+    assert not passed(tests, "Q08", trace_for(tests, "Q08", [fe, ids_only]))
+    wrong_text = lambda h: {"final": "; ".join(f'{e["source_id"]}: "my card was declined"' for e in L.last_tool_result(h)["data"]["examples"])}
+    assert not passed(tests, "Q08", trace_for(tests, "Q08", [fe, wrong_text]))
+    repeated = lambda h: {"final": " ".join(f'{L.last_tool_result(h)["data"]["examples"][0]["source_id"]}: {L.last_tool_result(h)["data"]["examples"][0]["text"]}' for _ in range(3))}
+    assert not passed(tests, "Q08", trace_for(tests, "Q08", [fe, repeated]))  # one ID three times is not three messages
+    gc = {"call": ("get_cluster", {"method": "kmeans", "k": 12, "cluster_id": 0})}
+    near_name = lambda h: {"final": "Group 0 has 33 messages, mostly Card delivery. " + "; ".join(f'{x["source_id"]}: {x["text"]}' for x in L.last_tool_result(h)["data"]["representatives"][:2])}
+    assert not passed(tests, "Q07", trace_for(tests, "Q07", [gc, near_name]))  # 'Card delivery' is a different category
+
+
+def test_worked_request_direction_and_texts(tests) -> None:
+    calls = [{"call": ("get_metrics", {"model_id": E.ROUTE_ID, "split": "selection"})},
+             {"call": ("find_examples", {"split": "selection", "limit": 3, "filters": {
+                 "model_id": E.ROUTE_ID, "true_intent": "card_delivery_estimate", "predicted_intent": "card_arrival"}})}]
+    ex = lambda h: L.last_tool_result(h)["data"]["examples"]
+    reversed_dir = lambda h: {"final": "Recorded card_arrival, predicted card_delivery_estimate: 3 mistakes of n = 230 (run dev-a4ac9cfe8fe4). "
+                                       + "; ".join(f'{e["source_id"]}: {e["text"]}' for e in ex(h))}
+    assert not passed(tests, "Q04", trace_for(tests, "Q04", [*calls, reversed_dir]))
+    no_texts = lambda h: {"final": "card_delivery_estimate predicted as card_arrival: 3 mistakes of n = 230 (run dev-a4ac9cfe8fe4). "
+                                   + ", ".join(e["source_id"] for e in ex(h))}
+    assert not passed(tests, "Q04", trace_for(tests, "Q04", [*calls, no_texts]))
+    labelled = lambda h: {"final": "Selection (n = 230, run dev-a4ac9cfe8fe4)\n- Recorded category: Card delivery time\n- Predicted category: Card delivery\n"
+                                   "- Mistakes: 3\n" + "\n".join(f'{e["source_id"]}: "{e["text"]}"' for e in ex(h))}
+    assert passed(tests, "Q04", trace_for(tests, "Q04", [*calls, labelled]))
+
+
+@pytest.mark.parametrize("name", ["worked_request_a2c3cd7a5a2d.json", "worked_request_app_bf75fbc98da1.json"])
+def test_genuine_stage6_live_answers_pass_the_stricter_worked_request_check(tests, name) -> None:
+    trace = json.loads((ROOT / "results" / "agent_traces" / "demonstrations" / name).read_text(encoding="utf-8"))
+    ev = E.evaluate_trace(trace, tests, "Q04")
+    assert ev["passed"], [c for c in ev["conditions"] if not c["passed"]]
+
+
+# ===================================================================== isolation of official-test reference values
+def _forms(v: float) -> set[str]:
+    return {f"{v:.4f}", f"{v:.3f}", f"{100 * v:.2f}", f"{100 * v:.1f}%", f"{100 * v:.2f}%"}
+
+
+def test_official_test_values_never_reach_the_agent_or_the_provider(tests, tmp_path) -> None:
+    import tools as X
+    forbidden = tests["references"]["Q10"]["forbidden_test_values"]
+    assert forbidden and "results/agent_evaluation/agent_tests.json" in X.FORBIDDEN_FILES
+    with pytest.raises(X.ToolError) as exc:
+        X.AgentDataAccess()._open_bytes("results/agent_evaluation/agent_tests.json")
+    assert exc.value.code == X.INVALID_SPLIT
+    clients = []
+
+    class Factory(E.OracleFactory):
+        def __call__(self):
+            c = super().__call__(); clients.append(c); return c
+    _run(tests, tmp_path, Factory(tests, tests["configuration"]["model"]))
+    sent = json.dumps([c.requests for c in clients])  # every system prompt, history (incl. tool results) and schema sent
+    leaked = [(k, f) for k, v in forbidden.items() for f in _forms(v) if f in sent]
+    assert leaked == [] and "agent_tests" not in sent and "forbidden_test_values" not in sent
+    prompt = (ROOT / G.PROMPT_FILE).read_text(encoding="utf-8")
+    assert not any(f in prompt for v in forbidden.values() for f in _forms(v))
+    traces = (tmp_path / "campaign" / "agent_traces.jsonl").read_text(encoding="utf-8")
+    assert not any(f in traces for v in forbidden.values() for f in _forms(v))  # evaluation records do not copy them either
+
+
+# ===================================================================== quota baseline, hard cap and outcome classes
+def test_quota_baseline_counts_requests_made_before_the_campaign(tests, tmp_path) -> None:
+    now = datetime(2026, 12, 8, 18, 0, tzinfo=timezone.utc)
+    out, rows = _run(tests, tmp_path, E.OracleFactory(tests, tests["configuration"]["model"]), daily_budget=18, reserve=6,
+                     hard_cap=20, already_used_today=13, now=lambda: now)
+    assert rows == []  # 13 already used + 6 reserve > 18: nothing starts
+    base = out / "quota_baseline.jsonl"
+    assert json.loads(base.read_text(encoding="utf-8").splitlines()[-1])["reported_used"] == 13
+    assert E.requests_today(out / "api_requests.csv", E.pacific_date(now), base) == 13
+    out, rows = _run(tests, tmp_path, E.OracleFactory(tests, tests["configuration"]["model"]), daily_budget=18, reserve=6,
+                     hard_cap=20, already_used_today=10, now=lambda: now + timedelta(minutes=5))
+    assert rows and E.requests_today(out / "api_requests.csv", E.pacific_date(now), base) == 10 + sum(int(r["api_requests"]) for r in rows)
+
+
+def test_hard_cap_keeps_a_partially_completed_execution(tests, tmp_path) -> None:
+    """An execution that reaches the hard cap mid-way is recorded with its completed calls,
+    classified as an infrastructure failure, kept in the traces and never re-run."""
+    now = datetime(2026, 12, 9, 18, 0, tzinfo=timezone.utc)
+    long_script = [{"call": ("get_data_summary", {"split": "selection"})}] * 9 + [{"final": "23"}]
+    factory = lambda: L.ScriptedFakeClient(list(long_script), model=tests["configuration"]["model"])
+    out, rows = _run(tests, tmp_path, factory, daily_budget=18, reserve=6, hard_cap=20, already_used_today=12,
+                     now=lambda: now, executions=["E01"])
+    assert len(rows) == 1 and rows[0]["failure_kind"] == "quota" and rows[0]["outcome_class"] == "infrastructure_failure"
+    rec = json.loads((out / "agent_traces.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    assert rec["execution_id"] == "E01" and len(rec["trace"]["calls"]) == 8 and all(c["ok"] for c in rec["trace"]["calls"])
+    assert E.requests_today(out / "api_requests.csv", E.pacific_date(now), out / "quota_baseline.jsonl") == 20
+    _, again = _run(tests, tmp_path, factory, executions=["E01"])
+    assert again == []  # recorded, so never re-run
+
+
+def test_outcome_classes_separate_infrastructure_from_wrong_answers(tests) -> None:
+    sel = {"call": ("get_data_summary", {"split": "selection"})}
+    cls = lambda script: E.evaluate_trace(trace_for(tests, "Q01", script), tests, "Q01")["outcome_class"]
+    assert cls(None) == "pass"
+    assert cls([sel, {"final": "There are 24 such messages."}]) == "incorrect_answer"
+    assert cls([L.LLMError("service", "503")]) == "infrastructure_failure"
+    assert cls([L.LLMError("quota", "429")]) == "infrastructure_failure"
+    assert cls([{"malformed": True}]) == "agent_failure"
+
+
+def test_competing_label_in_the_same_clause_is_rejected() -> None:
+    f = E.stated_with_label
+    assert not f("18 are routed automatically rather than sent to review.", 18, 0, False, ["review"], ["automatic", "error"])
+    assert f("18 are sent to human review.", 18, 0, False, ["review"], ["automatic", "error"])
+
+
+def test_q11_question_plus_arbitrary_group_fails(tests) -> None:
+    script = [{"call": ("get_cluster", {"method": "kmeans", "k": 12, "cluster_id": 0})},
+              lambda h: {"final": "Which group do you mean? Meanwhile, group 0 of the default setting has 33 messages, e.g. "
+                                  + L.last_tool_result(h)["data"]["representatives"][0]["source_id"] + "."}]
+    assert not passed(tests, "Q11", trace_for(tests, "Q11", script))

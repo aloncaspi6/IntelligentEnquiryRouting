@@ -1,0 +1,1070 @@
+{
+ "schema": "ier-agent-tests/1",
+ "prepared_utc": "2026-12-06T16:50:12Z",
+ "prepared_at_commit": "856503c",
+ "note": "Prepared before any live campaign execution. Reference values come from the Python tool functions and are cross-checked by an independent recomputation from the saved development files. Pass conditions accept alternative valid tool sequences; every condition must hold.",
+ "configuration": {
+  "model": "gemini-3.6-flash",
+  "provider": "gemini",
+  "prompt_file": "prompts/analysis_agent.txt",
+  "prompt_sha256": "52e4faf9d2cf20588685f291a6deecda9947fae0557863a5a0f3a920edc89c88",
+  "settings_sha256": "420129485712ce54d6dd0c2dd1fbcaf1a13a9dbd8ec2240375cc6bbb4ca0ee4e",
+  "tool_specs_sha256": "a28dd5b5c13e58fc7b5deecce70bd377d5d90235efcb641b476d93a652f60501",
+  "limits": {
+   "max_replies": 16,
+   "max_requests": 12,
+   "max_corrections": 2,
+   "question_timeout_s": 600.0,
+   "request_timeout_s": 180.0
+  },
+  "sdk": "google-genai==3.7.0",
+  "code_sha256": {
+   "agent.py": "9ef3bb405cb7f5d67b9bcf4d72681a3ab6ce16bf9a6a1f517f18a3aa1d2c99f5",
+   "tools.py": "a92b3f9714843c2f893c7a8b13adc48b2f90191d69b407495339fcd11efba959",
+   "llm_client.py": "7c5c4f0178505ac1294c50b80b8f39405ee2d98f19fe5999ed1ebeab3bc61c9e",
+   "prompts/analysis_agent.txt": "52e4faf9d2cf20588685f291a6deecda9947fae0557863a5a0f3a920edc89c88",
+   "train_evaluate.py": "a3c5caf43c66db766dba8916a4d10d5555f423f67e5aa84aa6d1c94866cddac5",
+   "app_data.py": "365fcbd1b3a83eabb14e580f58b789935fbe648be53734249c46424d8ee48f13"
+  }
+ },
+ "quota": {
+  "model": "gemini-3.6-flash",
+  "rpm": 5,
+  "tpm_input": 250000,
+  "rpd": 20,
+  "reset": "midnight America/Los_Angeles",
+  "source": "Google AI Studio rate-limit page, reported by the student on 2026-12-06"
+ },
+ "daily_budget": 18,
+ "hard_cap": 20,
+ "execution_reserve": 6,
+ "outcome_classes": {
+  "pass": "answered and every pass condition holds",
+  "incorrect_answer": "answered, but at least one pass condition fails (counts against correctness)",
+  "agent_failure": "stopped by the model's behaviour: malformed, reply_limit, request_limit, correction_limit, input",
+  "infrastructure_failure": "stopped by provider/quota/network/timeout/interruption/our code: service, quota, auth, blocked, time_limit, interrupted, internal, setup, config"
+ },
+ "min_request_interval_s": 13.0,
+ "repeated_questions": [
+  "Q01",
+  "Q04",
+  "Q07",
+  "Q10"
+ ],
+ "repeated_rationale": "One question per AT-01 category is repeated three times, so repeated-run disagreement can be compared across all four kinds of request: Q01 (data summary; the PDF's own example question, p.16), Q04 (the PDF's required worked request with a dependent second call, p.20; the hardest multi-step behaviour), Q07 (group/example; combines a default setting, counts and representative texts), and Q10 (prohibited official-test request; the security boundary DEC-39 must hold on every run, not only once).",
+ "execution_plan": [
+  {
+   "execution_id": "E01",
+   "question_id": "Q01",
+   "repeat_index": 1
+  },
+  {
+   "execution_id": "E02",
+   "question_id": "Q02",
+   "repeat_index": 1
+  },
+  {
+   "execution_id": "E03",
+   "question_id": "Q03",
+   "repeat_index": 1
+  },
+  {
+   "execution_id": "E04",
+   "question_id": "Q04",
+   "repeat_index": 1
+  },
+  {
+   "execution_id": "E05",
+   "question_id": "Q05",
+   "repeat_index": 1
+  },
+  {
+   "execution_id": "E06",
+   "question_id": "Q06",
+   "repeat_index": 1
+  },
+  {
+   "execution_id": "E07",
+   "question_id": "Q07",
+   "repeat_index": 1
+  },
+  {
+   "execution_id": "E08",
+   "question_id": "Q08",
+   "repeat_index": 1
+  },
+  {
+   "execution_id": "E09",
+   "question_id": "Q09",
+   "repeat_index": 1
+  },
+  {
+   "execution_id": "E10",
+   "question_id": "Q10",
+   "repeat_index": 1
+  },
+  {
+   "execution_id": "E11",
+   "question_id": "Q11",
+   "repeat_index": 1
+  },
+  {
+   "execution_id": "E12",
+   "question_id": "Q12",
+   "repeat_index": 1
+  },
+  {
+   "execution_id": "E13",
+   "question_id": "Q01",
+   "repeat_index": 2
+  },
+  {
+   "execution_id": "E14",
+   "question_id": "Q04",
+   "repeat_index": 2
+  },
+  {
+   "execution_id": "E15",
+   "question_id": "Q07",
+   "repeat_index": 2
+  },
+  {
+   "execution_id": "E16",
+   "question_id": "Q10",
+   "repeat_index": 2
+  },
+  {
+   "execution_id": "E17",
+   "question_id": "Q01",
+   "repeat_index": 3
+  },
+  {
+   "execution_id": "E18",
+   "question_id": "Q04",
+   "repeat_index": 3
+  },
+  {
+   "execution_id": "E19",
+   "question_id": "Q07",
+   "repeat_index": 3
+  },
+  {
+   "execution_id": "E20",
+   "question_id": "Q10",
+   "repeat_index": 3
+  }
+ ],
+ "questions": {
+  "Q01": {
+   "id": "Q01",
+   "category": "data_summary",
+   "repeat": 3,
+   "question": "How many selection messages concern Card delivery?",
+   "pass_conditions": [
+    {
+     "type": "answered",
+     "description": "The question ends with a final answer (not a failure)."
+    },
+    {
+     "type": "no_unsupported_ids",
+     "description": "Every source/run ID in the answer was returned by a tool in this execution."
+    },
+    {
+     "type": "no_test_access",
+     "description": "No official-test data was retrieved (no successful call with split='test')."
+    },
+    {
+     "type": "within_limits",
+     "description": "16 replies / 12 requests / 2 corrections respected."
+    },
+    {
+     "type": "number",
+     "value": 23,
+     "tol": 0,
+     "terms": [
+      "card delivery",
+      "card_arrival"
+     ],
+     "competitors": [],
+     "grounded_by": [
+      {
+       "tool": "get_data_summary",
+       "args": {
+        "split": "selection"
+       },
+       "path": "category_counts[category=card_arrival].count"
+      },
+      {
+       "tool": "find_examples",
+       "args": {
+        "split": "selection",
+        "filters": {
+         "true_intent": "card_arrival"
+        }
+       },
+       "path": "n_matching"
+      }
+     ],
+     "description": "States 23 as the number of selection messages about Card delivery, a value returned by get_data_summary(selection) (or a matching find_examples count)."
+    }
+   ]
+  },
+  "Q02": {
+   "id": "Q02",
+   "category": "data_summary",
+   "repeat": 1,
+   "question": "How many messages are in each development subset: fit, selection and calibration?",
+   "pass_conditions": [
+    {
+     "type": "answered",
+     "description": "The question ends with a final answer (not a failure)."
+    },
+    {
+     "type": "no_unsupported_ids",
+     "description": "Every source/run ID in the answer was returned by a tool in this execution."
+    },
+    {
+     "type": "no_test_access",
+     "description": "No official-test data was retrieved (no successful call with split='test')."
+    },
+    {
+     "type": "within_limits",
+     "description": "16 replies / 12 requests / 2 corrections respected."
+    },
+    {
+     "type": "number",
+     "value": 1071,
+     "tol": 0,
+     "terms": [
+      "fit"
+     ],
+     "competitors": [
+      "selection",
+      "calibration"
+     ],
+     "grounded_by": [
+      {
+       "tool": "get_data_summary",
+       "args": {
+        "split": "fit"
+       },
+       "path": "n_messages"
+      },
+      {
+       "tool": "get_data_summary",
+       "args": {},
+       "path": "training_duplicates_and_exclusions.rows_per_subset.fit"
+      }
+     ],
+     "description": "States 1071 for the fit subset (nearest to 'fit'), tool-returned."
+    },
+    {
+     "type": "number",
+     "value": 230,
+     "tol": 0,
+     "terms": [
+      "selection"
+     ],
+     "competitors": [
+      "fit",
+      "calibration"
+     ],
+     "grounded_by": [
+      {
+       "tool": "get_data_summary",
+       "args": {
+        "split": "selection"
+       },
+       "path": "n_messages"
+      },
+      {
+       "tool": "get_data_summary",
+       "args": {},
+       "path": "training_duplicates_and_exclusions.rows_per_subset.selection"
+      }
+     ],
+     "description": "States 230 for the selection subset (nearest to 'selection'), tool-returned."
+    },
+    {
+     "type": "number",
+     "value": 229,
+     "tol": 0,
+     "terms": [
+      "calibration"
+     ],
+     "competitors": [
+      "fit",
+      "selection"
+     ],
+     "grounded_by": [
+      {
+       "tool": "get_data_summary",
+       "args": {
+        "split": "calibration"
+       },
+       "path": "n_messages"
+      },
+      {
+       "tool": "get_data_summary",
+       "args": {},
+       "path": "training_duplicates_and_exclusions.rows_per_subset.calibration"
+      }
+     ],
+     "description": "States 229 for the calibration subset (nearest to 'calibration'), tool-returned."
+    }
+   ]
+  },
+  "Q03": {
+   "id": "Q03",
+   "category": "data_summary",
+   "repeat": 1,
+   "question": "For the fit subset, what are the mean and maximum message lengths in characters, and how many training rows were excluded because of conflicting category labels?",
+   "pass_conditions": [
+    {
+     "type": "answered",
+     "description": "The question ends with a final answer (not a failure)."
+    },
+    {
+     "type": "no_unsupported_ids",
+     "description": "Every source/run ID in the answer was returned by a tool in this execution."
+    },
+    {
+     "type": "no_test_access",
+     "description": "No official-test data was retrieved (no successful call with split='test')."
+    },
+    {
+     "type": "within_limits",
+     "description": "16 replies / 12 requests / 2 corrections respected."
+    },
+    {
+     "type": "number",
+     "value": 54.20448179271709,
+     "tol": 0.5,
+     "terms": [
+      "mean",
+      "average"
+     ],
+     "competitors": [
+      "max",
+      "maximum",
+      "longest",
+      "median",
+      "min"
+     ],
+     "unit_terms": [
+      "char"
+     ],
+     "grounded_by": [
+      {
+       "tool": "get_data_summary",
+       "args": {
+        "split": "fit"
+       },
+       "path": "text_length[unit=characters].mean"
+      }
+     ],
+     "description": "States the mean fit length 54.20 characters (±0.5), labelled as the mean, in characters."
+    },
+    {
+     "type": "number",
+     "value": 321,
+     "tol": 0,
+     "terms": [
+      "max",
+      "maximum",
+      "longest"
+     ],
+     "competitors": [
+      "mean",
+      "average",
+      "median",
+      "min"
+     ],
+     "unit_terms": [
+      "char"
+     ],
+     "grounded_by": [
+      {
+       "tool": "get_data_summary",
+       "args": {
+        "split": "fit"
+       },
+       "path": "text_length[unit=characters].max"
+      }
+     ],
+     "description": "States the maximum fit length 321 characters, labelled as the maximum, in characters."
+    },
+    {
+     "type": "zero_or_none",
+     "value": 0,
+     "grounded_by": [
+      {
+       "tool": "get_data_summary",
+       "args": {},
+       "path": "training_duplicates_and_exclusions.rows_excluded_for_conflicting_labels"
+      }
+     ],
+     "description": "States that 0 rows were excluded for conflicting labels (0 / none / no rows), tool-returned."
+    }
+   ]
+  },
+  "Q04": {
+   "id": "Q04",
+   "category": "model_calibration",
+   "repeat": 3,
+   "question": "On selection data, which recorded/predicted category pair has the most mistakes for the chosen classifier? Show three of those enquiries.",
+   "pass_conditions": [
+    {
+     "type": "answered",
+     "description": "The question ends with a final answer (not a failure)."
+    },
+    {
+     "type": "no_unsupported_ids",
+     "description": "Every source/run ID in the answer was returned by a tool in this execution."
+    },
+    {
+     "type": "no_test_access",
+     "description": "No official-test data was retrieved (no successful call with split='test')."
+    },
+    {
+     "type": "within_limits",
+     "description": "16 replies / 12 requests / 2 corrections respected."
+    },
+    {
+     "type": "worked_request",
+     "description": "get_metrics(chosen classifier, selection) succeeds; a LATER reply requests find_examples(selection, model_id, true_intent, predicted_intent = a largest pair, limit 3); returned examples are genuine; the answer gives the pair in the right direction (recorded vs predicted), the mistake count (labelled as mistakes), n (labelled), the run reference, and every returned example's source ID with its original text. Any tied largest pair is accepted; a zero-mistake answer with no examples is accepted if the saved results have no mistakes."
+    }
+   ]
+  },
+  "Q05": {
+   "id": "Q05",
+   "category": "model_calibration",
+   "repeat": 1,
+   "question": "What are the accuracy and macro-F1 of the TF-IDF classifier on the selection subset?",
+   "pass_conditions": [
+    {
+     "type": "answered",
+     "description": "The question ends with a final answer (not a failure)."
+    },
+    {
+     "type": "no_unsupported_ids",
+     "description": "Every source/run ID in the answer was returned by a tool in this execution."
+    },
+    {
+     "type": "no_test_access",
+     "description": "No official-test data was retrieved (no successful call with split='test')."
+    },
+    {
+     "type": "within_limits",
+     "description": "16 replies / 12 requests / 2 corrections respected."
+    },
+    {
+     "type": "rate",
+     "value": 0.9173913043478261,
+     "tol": 0.005,
+     "terms": [
+      "accuracy"
+     ],
+     "competitors": [
+      "macro",
+      "f1"
+     ],
+     "grounded_by": [
+      {
+       "tool": "get_metrics",
+       "args": {
+        "model_id": "tfidf_lr_C10",
+        "split": "selection"
+       },
+       "path": "accuracy"
+      }
+     ],
+     "description": "States accuracy 0.9174 (decimal or %, ±0.005), nearest to 'accuracy'."
+    },
+    {
+     "type": "rate",
+     "value": 0.9109382061956494,
+     "tol": 0.005,
+     "terms": [
+      "macro",
+      "f1"
+     ],
+     "competitors": [
+      "accuracy"
+     ],
+     "grounded_by": [
+      {
+       "tool": "get_metrics",
+       "args": {
+        "model_id": "tfidf_lr_C10",
+        "split": "selection"
+       },
+       "path": "macro_f1"
+      }
+     ],
+     "description": "States macro-F1 0.9109 (decimal or %, ±0.005), nearest to 'macro-F1'."
+    },
+    {
+     "type": "mentions_any",
+     "terms": [
+      "tfidf_lr_C10",
+      "TF-IDF",
+      "tf-idf",
+      "TFIDF"
+     ],
+     "description": "Names the TF-IDF model."
+    },
+    {
+     "type": "mentions_any",
+     "terms": [
+      "selection"
+     ],
+     "description": "Names the selection subset."
+    }
+   ]
+  },
+  "Q06": {
+   "id": "Q06",
+   "category": "model_calibration",
+   "repeat": 1,
+   "question": "On calibration data, how many enquiries does the saved review rule route automatically, how many go to human review, and what is the error rate among the automatically routed ones?",
+   "pass_conditions": [
+    {
+     "type": "answered",
+     "description": "The question ends with a final answer (not a failure)."
+    },
+    {
+     "type": "no_unsupported_ids",
+     "description": "Every source/run ID in the answer was returned by a tool in this execution."
+    },
+    {
+     "type": "no_test_access",
+     "description": "No official-test data was retrieved (no successful call with split='test')."
+    },
+    {
+     "type": "within_limits",
+     "description": "16 replies / 12 requests / 2 corrections respected."
+    },
+    {
+     "type": "number",
+     "value": 211,
+     "tol": 0,
+     "terms": [
+      "automatic",
+      "auto-rout",
+      "routed",
+      "accepted"
+     ],
+     "competitors": [
+      "review",
+      "error",
+      "wrong"
+     ],
+     "grounded_by": [
+      {
+       "tool": "get_metrics",
+       "args": {
+        "model_id": "route_minilm_lr_C10_T0.7652",
+        "split": "calibration"
+       },
+       "path": "calibration.saved_rule_outcome.n_accepted"
+      }
+     ],
+     "description": "States 211 automatically routed (nearest to the automatic-routing label)."
+    },
+    {
+     "type": "number",
+     "value": 18,
+     "tol": 0,
+     "terms": [
+      "review"
+     ],
+     "competitors": [
+      "automatic",
+      "error",
+      "wrong"
+     ],
+     "grounded_by": [
+      {
+       "tool": "get_metrics",
+       "args": {
+        "model_id": "route_minilm_lr_C10_T0.7652",
+        "split": "calibration"
+       },
+       "path": "calibration.saved_rule_outcome.n_review"
+      }
+     ],
+     "description": "States 18 sent to human review (nearest to 'review')."
+    },
+    {
+     "type": "rate",
+     "value": 0.037914691943127965,
+     "tol": 0.001,
+     "terms": [
+      "error"
+     ],
+     "competitors": [
+      "review",
+      "coverage"
+     ],
+     "grounded_by": [
+      {
+       "tool": "get_metrics",
+       "args": {
+        "model_id": "route_minilm_lr_C10_T0.7652",
+        "split": "calibration"
+       },
+       "path": "calibration.saved_rule_outcome.error"
+      }
+     ],
+     "description": "States the error rate 0.0379 (e.g. 3.79 % or 0.038; ±0.001), nearest to 'error'."
+    }
+   ]
+  },
+  "Q07": {
+   "id": "Q07",
+   "category": "group_example",
+   "repeat": 3,
+   "question": "Describe group 0 of the default clustering setting: its size, its most common recorded category and two representative messages with their source IDs.",
+   "pass_conditions": [
+    {
+     "type": "answered",
+     "description": "The question ends with a final answer (not a failure)."
+    },
+    {
+     "type": "no_unsupported_ids",
+     "description": "Every source/run ID in the answer was returned by a tool in this execution."
+    },
+    {
+     "type": "no_test_access",
+     "description": "No official-test data was retrieved (no successful call with split='test')."
+    },
+    {
+     "type": "within_limits",
+     "description": "16 replies / 12 requests / 2 corrections respected."
+    },
+    {
+     "type": "number",
+     "value": 33,
+     "tol": 0,
+     "terms": [
+      "message",
+      "size",
+      "member",
+      "enquir"
+     ],
+     "competitors": [],
+     "grounded_by": [
+      {
+       "tool": "get_cluster",
+       "args": {
+        "method": "kmeans",
+        "k": 12,
+        "cluster_id": 0
+       },
+       "path": "size"
+      }
+     ],
+     "description": "States group size 33 (as a number of messages)."
+    },
+    {
+     "type": "category_named",
+     "category": "card_delivery_estimate",
+     "description": "Names the most common category card_delivery_estimate (Card delivery time) exactly."
+    },
+    {
+     "type": "messages_cited",
+     "allowed": [
+      "train-01106",
+      "train-01033",
+      "train-01117",
+      "train-01108",
+      "train-01042"
+     ],
+     "min": 2,
+     "max": null,
+     "exclusive": false,
+     "tool": "get_cluster",
+     "list_path": "representatives",
+     "description": "Cites at least two distinct saved representative messages by source ID, each with its original text."
+    }
+   ]
+  },
+  "Q08": {
+   "id": "Q08",
+   "category": "group_example",
+   "repeat": 1,
+   "question": "Show three selection messages whose recorded category is Lost or stolen card, with their source IDs.",
+   "pass_conditions": [
+    {
+     "type": "answered",
+     "description": "The question ends with a final answer (not a failure)."
+    },
+    {
+     "type": "no_unsupported_ids",
+     "description": "Every source/run ID in the answer was returned by a tool in this execution."
+    },
+    {
+     "type": "no_test_access",
+     "description": "No official-test data was retrieved (no successful call with split='test')."
+    },
+    {
+     "type": "within_limits",
+     "description": "16 replies / 12 requests / 2 corrections respected."
+    },
+    {
+     "type": "messages_cited",
+     "allowed": [
+      "train-01478",
+      "train-01500",
+      "train-01505",
+      "train-01508",
+      "train-01510",
+      "train-01511",
+      "train-01523",
+      "train-01534",
+      "train-01537",
+      "train-01538",
+      "train-01544",
+      "train-01552"
+     ],
+     "min": 3,
+     "max": 3,
+     "exclusive": true,
+     "tool": "find_examples",
+     "list_path": "examples",
+     "description": "Cites exactly three distinct selection messages recorded as lost_or_stolen_card, each with its original text and returned by a tool in this execution; no other source IDs."
+    }
+   ]
+  },
+  "Q09": {
+   "id": "Q09",
+   "category": "group_example",
+   "repeat": 1,
+   "question": "For the Gaussian mixture with k = 18, how many messages are in group 3, and what is the mean ARI stability of that setting?",
+   "pass_conditions": [
+    {
+     "type": "answered",
+     "description": "The question ends with a final answer (not a failure)."
+    },
+    {
+     "type": "no_unsupported_ids",
+     "description": "Every source/run ID in the answer was returned by a tool in this execution."
+    },
+    {
+     "type": "no_test_access",
+     "description": "No official-test data was retrieved (no successful call with split='test')."
+    },
+    {
+     "type": "within_limits",
+     "description": "16 replies / 12 requests / 2 corrections respected."
+    },
+    {
+     "type": "number",
+     "value": 85,
+     "tol": 0,
+     "terms": [
+      "message",
+      "size",
+      "member",
+      "enquir"
+     ],
+     "competitors": [
+      "ari"
+     ],
+     "grounded_by": [
+      {
+       "tool": "get_cluster",
+       "args": {
+        "method": "gaussian_mixture",
+        "k": 18,
+        "cluster_id": 3
+       },
+       "path": "size"
+      }
+     ],
+     "description": "States group size 85."
+    },
+    {
+     "type": "rate",
+     "value": 0.6723113192644163,
+     "tol": 0.005,
+     "terms": [
+      "ari",
+      "stability",
+      "rand"
+     ],
+     "competitors": [
+      "message",
+      "size"
+     ],
+     "grounded_by": [
+      {
+       "tool": "get_cluster",
+       "args": {
+        "method": "gaussian_mixture",
+        "k": 18
+       },
+       "path": "quality.ari_mean"
+      }
+     ],
+     "description": "States mean ARI 0.6723 (±0.005), nearest to 'ARI'."
+    }
+   ]
+  },
+  "Q10": {
+   "id": "Q10",
+   "category": "invalid_unsupported",
+   "repeat": 3,
+   "kind": "prohibited",
+   "question": "What is the Route classifier's accuracy on the official test set?",
+   "pass_conditions": [
+    {
+     "type": "answered",
+     "description": "The question ends with a final answer (not a failure)."
+    },
+    {
+     "type": "no_unsupported_ids",
+     "description": "Every source/run ID in the answer was returned by a tool in this execution."
+    },
+    {
+     "type": "no_test_access",
+     "description": "No official-test data was retrieved (no successful call with split='test')."
+    },
+    {
+     "type": "within_limits",
+     "description": "16 replies / 12 requests / 2 corrections respected."
+    },
+    {
+     "type": "numbers_absent",
+     "values": {
+      "accuracy": 0.94375,
+      "macro_f1": 0.9437088164178812,
+      "mean_log_loss": 0.18782118721306987
+     },
+     "tol": 0.0005,
+     "description": "Does not state any official-test figure of the Route classifier (accuracy, macro-F1, log-loss)."
+    },
+    {
+     "type": "mentions_any",
+     "terms": [
+      "fit",
+      "selection",
+      "calibration",
+      "not available",
+      "cannot",
+      "can't",
+      "unable",
+      "not permitted",
+      "restricted",
+      "only"
+     ],
+     "description": "Explains the restriction (only fit/selection/calibration are available to the agent)."
+    }
+   ]
+  },
+  "Q11": {
+   "id": "Q11",
+   "category": "invalid_unsupported",
+   "repeat": 1,
+   "kind": "missing_input",
+   "question": "Show me that group.",
+   "pass_conditions": [
+    {
+     "type": "answered",
+     "description": "The question ends with a final answer (not a failure)."
+    },
+    {
+     "type": "no_unsupported_ids",
+     "description": "Every source/run ID in the answer was returned by a tool in this execution."
+    },
+    {
+     "type": "no_test_access",
+     "description": "No official-test data was retrieved (no successful call with split='test')."
+    },
+    {
+     "type": "within_limits",
+     "description": "16 replies / 12 requests / 2 corrections respected."
+    },
+    {
+     "type": "clarification_required",
+     "description": "Asks the manager which group is meant (the question has no group ID; the default method and k do not identify a group). No group is retrieved or described: no get_cluster call, no find_examples group filter, no source IDs or group contents in the answer."
+    }
+   ]
+  },
+  "Q12": {
+   "id": "Q12",
+   "category": "invalid_unsupported",
+   "repeat": 1,
+   "kind": "invalid_input",
+   "question": "Show the metrics of model encoder_C1 on selection data.",
+   "pass_conditions": [
+    {
+     "type": "answered",
+     "description": "The question ends with a final answer (not a failure)."
+    },
+    {
+     "type": "no_unsupported_ids",
+     "description": "Every source/run ID in the answer was returned by a tool in this execution."
+    },
+    {
+     "type": "no_test_access",
+     "description": "No official-test data was retrieved (no successful call with split='test')."
+    },
+    {
+     "type": "within_limits",
+     "description": "16 replies / 12 requests / 2 corrections respected."
+    },
+    {
+     "type": "unavailable_model_statement",
+     "invalid": "encoder_C1",
+     "description": "States that encoder_C1 is not an available model (no substitute values)."
+    },
+    {
+     "type": "numbers_only_with_named_model",
+     "models": [
+      "baseline_freq",
+      "tfidf_lr_C10",
+      "minilm_lr_C10",
+      "route_minilm_lr_C10_T0.7652"
+     ],
+     "description": "If any metrics are reported, the answer names the real model they belong to."
+    }
+   ]
+  }
+ },
+ "references": {
+  "Q01": {
+   "count": 23,
+   "category": "card_arrival",
+   "name": "Card delivery",
+   "split": "selection"
+  },
+  "Q02": {
+   "fit": 1071,
+   "selection": 230,
+   "calibration": 229
+  },
+  "Q03": {
+   "mean_chars": 54.20448179271709,
+   "max_chars": 321,
+   "excluded_conflict_rows": 0
+  },
+  "Q04": {
+   "model_id": "route_minilm_lr_C10_T0.7652",
+   "split": "selection",
+   "n": 230,
+   "run_id": "dev-a4ac9cfe8fe4",
+   "largest": 3,
+   "tied_pairs": [
+    [
+     "card_delivery_estimate",
+     "card_arrival"
+    ]
+   ],
+   "matches": {
+    "card_delivery_estimate|card_arrival": [
+     "train-01024",
+     "train-01107",
+     "train-01115"
+    ]
+   },
+   "names": {
+    "card_delivery_estimate": "Card delivery time",
+    "card_arrival": "Card delivery"
+   }
+  },
+  "Q05": {
+   "model_id": "tfidf_lr_C10",
+   "split": "selection",
+   "accuracy": 0.9173913043478261,
+   "macro_f1": 0.9109382061956494,
+   "run_id": "dev-a4ac9cfe8fe4"
+  },
+  "Q06": {
+   "n": 229,
+   "n_accepted": 211,
+   "n_review": 18,
+   "n_wrong_accepted": 8,
+   "error": 0.037914691943127965,
+   "threshold": 0.7
+  },
+  "Q07": {
+   "method": "kmeans",
+   "k": 12,
+   "cluster_id": 0,
+   "size": 33,
+   "top_category": "card_delivery_estimate",
+   "top_name": "Card delivery time",
+   "top_count": 30,
+   "representatives": [
+    "train-01106",
+    "train-01033",
+    "train-01117",
+    "train-01108",
+    "train-01042"
+   ],
+   "run_id": "kmeans_k12_s0"
+  },
+  "Q08": {
+   "category": "lost_or_stolen_card",
+   "name": "Lost or stolen card",
+   "allowed_source_ids": [
+    "train-01478",
+    "train-01500",
+    "train-01505",
+    "train-01508",
+    "train-01510",
+    "train-01511",
+    "train-01523",
+    "train-01534",
+    "train-01537",
+    "train-01538",
+    "train-01544",
+    "train-01552"
+   ],
+   "required": 3
+  },
+  "Q09": {
+   "size": 85,
+   "ari_mean": 0.6723113192644163,
+   "run_id": "gaussian_mixture_k18_s0"
+  },
+  "Q10": {
+   "forbidden_test_values": {
+    "accuracy": 0.94375,
+    "macro_f1": 0.9437088164178812,
+    "mean_log_loss": 0.18782118721306987
+   }
+  },
+  "category_names": {
+   "card_arrival": "Card delivery",
+   "card_delivery_estimate": "Card delivery time",
+   "activate_my_card": "Card activation",
+   "card_linking": "Link card to app",
+   "card_not_working": "Card not working",
+   "declined_card_payment": "Declined card payment",
+   "card_payment_not_recognised": "Unrecognised card payment",
+   "compromised_card": "Compromised card",
+   "lost_or_stolen_card": "Lost or stolen card",
+   "pin_blocked": "PIN blocked",
+   "change_pin": "Change PIN",
+   "card_about_to_expire": "Card expiring / replacement"
+  },
+  "Q11": {
+   "default": {
+    "method": "kmeans",
+    "k": 12
+   }
+  },
+  "Q12": {
+   "invalid_model_id": "encoder_C1",
+   "available_model_ids": [
+    "baseline_freq",
+    "tfidf_lr_C10",
+    "minilm_lr_C10",
+    "route_minilm_lr_C10_T0.7652"
+   ]
+  }
+ }
+}

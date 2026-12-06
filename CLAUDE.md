@@ -23,15 +23,15 @@ Academic project (Foundations of Data Science, Final Project Option A): a Stream
 - **Frozen data.** `data/intents.json` (12 categories, order), `config.json` `inputs`, and `data/processed/` (split, `assignment_sha256 = d8372da2…68a4`) are frozen. Do not change them without the student's explicit approval and a documented reason. `config.json` `determined` is where later stages write learned settings.
 - **Environment.** Use the project interpreter `.venv/bin/python` (Python 3.11.5). The system `python3` on the original machine is 3.14 — do not use it. Install new dependencies only when a stage needs them, pin them, and record them in `requirements.txt`.
 
-## Planned layout (create files only when their stage needs them)
-`app.py` (screens) · `data.py` / `models.py` (data, representations, classifiers, temperature, clustering) · `train_evaluate.py` (training, selection, frozen evaluation, saving) · `tools.py` (agent tools, schemas, registry, validation) · `agent.py` / `llm_client.py` (bounded controller, provider adapter, traces) · `checks/` (pytest) · `data/` · `models/` · `results/` · `prompts/` · `docs/`.
+## Layout (create new files only when their stage needs them)
+`app.py` + `views/` (screens; the agent screen is `views/assistant.py`) · `data.py` / `models.py` (data, representations, classifiers, temperature, clustering) · `train_evaluate.py` (training, selection, frozen evaluation, saving) · `tools.py` (agent tools, schemas, registry, validation) · `agent.py` / `llm_client.py` (bounded controller, provider adapter, traces) · `checks/` (pytest) · `data/` · `models/` · `results/` · `prompts/` · `docs/`.
 
 ## Commands
 ```bash
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python data.py download                         # raw BANKING77 (git-ignored), checksum-verified
 .venv/bin/python data.py prepare --config config.json     # reproduces data/processed/ byte-identically
-.venv/bin/python train_evaluate.py --config config.json   # from Stage 2 (does not exist yet)
+.venv/bin/python train_evaluate.py --config config.json   # after G-FREEZE: verifies the freeze and reproduces results (never trains)
 .venv/bin/python -m pytest checks
-.venv/bin/streamlit run app.py                            # from Stage 5
+.venv/bin/streamlit run app.py                            # five screens; the agent needs GEMINI_API_KEY in .env
 ```

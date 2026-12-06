@@ -1,0 +1,13 @@
+question_id,screen,manual_steps,answerable_with_screens,student_time_s,student_answer_correct,student_clicks,notes
+Q01,Data overview,Subset = Selection; read 'Category mix' row Card delivery,yes,,,,
+Q02,Data overview,"Subset = Fit, then Selection, then Calibration (3 selections); read the message count each time",yes,,,,
+Q03,Data overview,"Subset = Fit; read 'Text length' (characters: mean, max); duplicates/exclusions section for conflicting-label exclusions",yes,,,,
+Q04,Compare models,"Model = Route classifier, Subset = Selection; scan the 12x12 confusion matrix for the largest off-diagonal cell; the 'Misclassified messages' list shows up to ten mistakes overall, so messages of that pair must be found by reading the list (no pair filter)",partial,,,,
+Q05,Compare models,"Model = TF-IDF classifier, Subset = Selection; read accuracy and macro-F1 in 'Scores and mistakes'",yes,,,,
+Q06,Compare models,"Model = any, Subset = Calibration; tab 'Confidence and review'; read 'Saved rule' (accepted, review-required, error)",yes,,,,
+Q07,Explore request groups,"Defaults (K-means, k = 12); Group = 0; read size, category counts and representatives",yes,,,,
+Q08,Data overview,"Subset = Selection, Category = Lost or stolen card; read three messages with source IDs",yes,,,,
+Q09,Explore request groups,"Method = Gaussian mixture, k = 18, Group = 3; read the size; tab 'Group quality' for mean ARI",yes,,,,
+Q10,Compare models,"Model = Route classifier, Subset = Official test; read accuracy. The screens show test results by design (MOD-07), whereas the agent must refuse them (DEC-39); not an equivalent task","yes (screen) / refused (agent, by design)",,,,
+Q11,Explore request groups,"Not answerable as asked: the screen requires an explicit method, k and group (defaults are pre-selected)",not applicable,,,,
+Q12,Compare models,The model selector lists only the four available models; encoder_C1 cannot be selected,immediate (not selectable),,,,

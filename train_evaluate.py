@@ -1547,6 +1547,9 @@ TEST_OUTPUT_RESULT_FILES = (TEST_AUDIT_FILE, REVIEW_OUTCOMES_FILE, BOOTSTRAP_FIL
 TEST_DERIVED_FILES = (
     "data/raw/test.csv", f"data/processed/{TEST_FILE}", f"data/processed/{TEST_MANIFEST_FILE}",
     *(f"results/{n}" for n in TEST_OUTPUT_RESULT_FILES),
+    # Stage 7 (DEC-43): the agent test set stores the Route classifier's three official-test summary
+    # figures, used only to check that a refusal answer does not leak them; agent tools must refuse it.
+    "results/agent_evaluation/agent_tests.json",
 )
 TEST_ROWS_IN_SHARED_FILES = {f"results/{n}": "subset == 'test'" for n in (*DEV_RESULT_FILES, REVIEW_OUTCOMES_FILE)}
 FREEZE_PAYLOAD_DEFINITION = (
