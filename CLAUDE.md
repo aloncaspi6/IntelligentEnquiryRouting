@@ -24,7 +24,7 @@ Academic project (Foundations of Data Science, Final Project Option A): a Stream
 - **Environment.** Use the project interpreter `.venv/bin/python` (Python 3.11.5). The system `python3` on the original machine is 3.14 — do not use it. Install new dependencies only when a stage needs them, pin them, and record them in `requirements.txt`.
 
 ## Layout (create new files only when their stage needs them)
-`app.py` + `views/` (screens; the agent screen is `views/assistant.py`) · `data.py` / `models.py` (data, representations, classifiers, temperature, clustering) · `train_evaluate.py` (training, selection, frozen evaluation, saving) · `tools.py` (agent tools, schemas, registry, validation) · `agent.py` / `llm_client.py` (bounded controller, provider adapter, traces) · `checks/` (pytest) · `data/` · `models/` · `results/` · `prompts/` · `docs/`.
+`app.py` + `views/` (screens; the agent screen is `views/assistant.py`) · `data.py` / `models.py` (data, representations, classifiers, temperature, clustering) · `train_evaluate.py` (training, selection, frozen evaluation, saving) · `tools.py` (agent tools, schemas, registry, validation) · `agent.py` / `llm_client.py` (bounded controller, provider adapter, traces) · `agent_evaluation.py` (Stage 7 test set, campaign runner, quota guard, evaluation and the documented corrections C1/C2; records in `results/agent_evaluation/`) · `checks/` (pytest) · `data/` · `models/` · `results/` · `prompts/` · `docs/`.
 
 ## Commands
 ```bash
@@ -34,4 +34,7 @@ Academic project (Foundations of Data Science, Final Project Option A): a Stream
 .venv/bin/python train_evaluate.py --config config.json   # after G-FREEZE: verifies the freeze and reproduces results (never trains)
 .venv/bin/python -m pytest checks
 .venv/bin/streamlit run app.py                            # five screens; the agent needs GEMINI_API_KEY in .env
+.venv/bin/python agent_evaluation.py status               # Stage 7 campaign: recorded / remaining executions, today's requests (offline)
+.venv/bin/python agent_evaluation.py evaluate             # offline re-scoring: original, C1, C1 + C2 (never re-runs an execution)
 ```
+Live campaign sessions (`agent_evaluation.py run --already-used-today N …`) need the student's explicit approval and the AI Studio "used today" figure; never repeat a recorded execution.

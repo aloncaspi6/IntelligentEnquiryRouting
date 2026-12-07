@@ -8,7 +8,26 @@
    "rule": "Also accept run IDs that appear in the available-settings record recorded in the execution's trace, provided that record's SHA-256 equals the frozen settings_sha256 in agent_tests.json (i.e. it is exactly what was sent). Source IDs and any ID not in the tool results or that settings record are still rejected.",
    "scope": "applied identically to all 20 executions; original evaluations are preserved and reported separately",
    "agent_changed": false
+  },
+  "C2": {
+   "date": "2026-12-07",
+   "condition": "number, rate (label association in stated_with_label only)",
+   "decided_by": "student (resolves AMB-20), after live execution E03",
+   "reason": "E03's answer stated the correct, grounded values as '**Mean message length (characters):** 54.20' and '**Maximum message length (characters):** 321'. The clause splitter cut at the parentheses of the unit label, so each label ('Mean', 'Maximum') and its value fell into different clauses and both number conditions rejected a correct answer.",
+   "rule": "When associating a stated number with its label, a parenthetical that contains only a unit word (characters/chars, words, tokens, %, percent, percentage points; optionally preceded by 'in') does not split the clause. Every other rule is unchanged: other parentheses still split; the label, competitor, unit-word, category, tolerance and tool-grounding checks are applied exactly as before; the change is never applied to other conditions (e.g. genuine_refusal).",
+   "scope": "applied identically to all 20 executions, always together with C1; original and C1 evaluations are preserved and reported separately",
+   "agent_changed": false
   }
+ },
+ "scoring_versions": {
+  "original": [],
+  "c1": [
+   "C1"
+  ],
+  "c1_c2": [
+   "C1",
+   "C2"
+  ]
  },
  "original_conditions": "results/agent_evaluation/agent_tests.json (unchanged)",
  "original_results": "results/agent_evaluation/agent_results.csv (unchanged)",

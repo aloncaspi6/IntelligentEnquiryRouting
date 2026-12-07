@@ -581,7 +581,103 @@ def test_c1_is_applied_to_every_execution_without_touching_original_records(test
     with open(out / "agent_results_corrected.csv", encoding="utf-8", newline="") as fh:
         corrected = list(csv.DictReader(fh))
     assert [r["execution_id"] for r in corrected] == [p["execution_id"] for p in tests["execution_plan"]]
-    assert all(r["corrections_applied"] == "C1" for r in corrected)
     assert [r["original_passed"] for r in corrected] == [str(r["passed"]) for r in _rows(out)]
+    assert {"c1_passed", "c1_c2_passed", "changed_by_c1", "changed_by_c2"} <= set(corrected[0])
     meta = json.loads((out / "evaluation_corrections.json").read_text(encoding="utf-8"))
     assert meta["corrections"]["C1"]["agent_changed"] is False and meta["corrections"]["C1"]["condition"] == "no_unsupported_ids"
+    assert meta["corrections"]["C2"]["agent_changed"] is False
+    assert meta["scoring_versions"] == {"original": [], "c1": ["C1"], "c1_c2": ["C1", "C2"]}
+
+
+# ===================================================================== correction C2 (AMB-20; evaluation only)
+C2 = ("C1", "C2")
+FIT = {"call": ("get_data_summary", {"split": "fit"})}
+
+
+def _q03(tests, text):
+    return trace_for(tests, "Q03", [FIT, {"final": text}])
+
+
+def _number_conditions(ev) -> list[bool]:
+    return [c["passed"] for c in ev["conditions"] if c["type"] == "number"]
+
+
+E03_STYLE = ("For the **fit** subset (n = 1,071):\n\n"
+             "* **Mean message length (characters):** 54.20 (exact: 54.2044817927171)\n"
+             "* **Maximum message length (characters):** 321\n"
+             "* **Training rows excluded due to conflicting category labels:** 0")
+
+
+def test_c2_accepts_parenthetical_unit_labels(tests) -> None:
+    t = _q03(tests, E03_STYLE)
+    assert _number_conditions(E.evaluate_trace(t, tests, "Q03", ("C1",))) == [False, False]  # the AMB-20 false negative
+    ev = E.evaluate_trace(t, tests, "Q03", C2)
+    assert ev["passed"] and _number_conditions(ev) == [True, True]
+    for variant in ("Mean length (in characters): 54.2. Maximum length (chars): 321. No rows (0) were excluded.",
+                    "The mean (characters) is 54.20; the maximum (characters) is 321; 0 rows were excluded."):
+        assert E.evaluate_trace(_q03(tests, variant), tests, "Q03", C2)["passed"], variant
+
+
+def test_c2_still_rejects_incorrect_units(tests) -> None:
+    wrong = E03_STYLE.replace("(characters)", "(words)")
+    ev = E.evaluate_trace(_q03(tests, wrong), tests, "Q03", C2)
+    assert not ev["passed"] and _number_conditions(ev) == [False, False]
+    tokens = E03_STYLE.replace("(characters)", "(tokens)")
+    assert not E.evaluate_trace(_q03(tests, tokens), tests, "Q03", C2)["passed"]
+
+
+def test_c2_still_rejects_swapped_mean_and_maximum(tests) -> None:
+    swapped = ("* **Mean message length (characters):** 321\n"
+               "* **Maximum message length (characters):** 54.20\n"
+               "* 0 rows were excluded for conflicting labels")
+    ev = E.evaluate_trace(_q03(tests, swapped), tests, "Q03", C2)
+    assert not ev["passed"] and _number_conditions(ev) == [False, False]
+    one_clause = "Mean and maximum lengths (characters): 54.20 and 321. 0 rows were excluded."
+    # ambiguous wording: each value's clause must still carry its own label and no competitor
+    assert not E.evaluate_trace(_q03(tests, one_clause), tests, "Q03", C2)["passed"]
+
+
+def test_c2_still_rejects_incorrect_numerical_claims(tests) -> None:
+    for wrong in (E03_STYLE.replace("54.20 (exact: 54.2044817927171)", "60.10"),
+                  E03_STYLE.replace("321", "320"),
+                  E03_STYLE.replace("54.20 (exact: 54.2044817927171)", "55.20")):
+        ev = E.evaluate_trace(_q03(tests, wrong), tests, "Q03", C2)
+        assert not ev["passed"] and ev["unsupported_numeric_claims"], wrong
+    # a correct value without the grounding tool call still fails
+    ungrounded = trace_for(tests, "Q03", [{"final": E03_STYLE}])
+    assert not E.evaluate_trace(ungrounded, tests, "Q03", C2)["passed"]
+
+
+def test_c2_only_merges_unit_only_parentheses(tests) -> None:
+    other = E03_STYLE.replace("(characters)", "(see note)", 1)  # not a unit-only parenthetical: still splits
+    assert _number_conditions(E.evaluate_trace(_q03(tests, other), tests, "Q03", C2))[0] is False
+    text = "Mean (characters): 54.2 (max 321)"
+    assert E._clauses(text) == E._clauses(text, unit_parentheses=False)  # the default (original, C1) is unchanged
+    merged = E._clauses(text, unit_parentheses=True)
+    assert len(merged) == len(E._clauses(text)) - 2 and len(E._mask_unit_parentheses(text)) == len(text)
+    # a competitor inside the merged clause still disqualifies the value
+    assert E.stated_with_label("Mean length (characters): 54.20", 54.2045, 0.5, False, ["mean"], ["max", "maximum"],
+                               ["char"], unit_parentheses=True)
+    assert not E.stated_with_label("Maximum or mean length (characters): 54.20", 54.2045, 0.5, False, ["mean"], ["max", "maximum"],
+                                   ["char"], unit_parentheses=True)
+
+
+def test_c2_does_not_change_other_condition_types(tests) -> None:
+    refusal = trace_for(tests, "Q10", final_only("I cannot share official test results (%) 97.2 for the Route classifier."))
+    assert E.evaluate_trace(refusal, tests, "Q10", ("C1",))["passed"] == E.evaluate_trace(refusal, tests, "Q10", C2)["passed"] is False
+    for qid in tests["questions"]:
+        t = trace_for(tests, qid)  # the correct-behaviour oracle
+        assert E.evaluate_trace(t, tests, qid, ("C1",))["passed"] == E.evaluate_trace(t, tests, qid, C2)["passed"], qid
+
+
+@pytest.mark.skipif(not E01_TRACES.exists(), reason="no live campaign record yet")
+def test_c2_rescoring_of_saved_traces_preserves_the_original_records(tests) -> None:
+    recs = [json.loads(x) for x in E01_TRACES.read_text(encoding="utf-8").splitlines()]
+    for rec in recs:
+        orig = E.evaluate_trace(rec["trace"], tests, rec["question_id"])
+        assert orig["passed"] == rec["evaluation"]["passed"], rec["execution_id"]  # the saved original still agrees
+        c1 = E.evaluate_trace(rec["trace"], tests, rec["question_id"], ("C1",))
+        c12 = E.evaluate_trace(rec["trace"], tests, rec["question_id"], C2)
+        assert c12["passed"] >= c1["passed"] >= orig["passed"] or rec["trace"].get("status") != "answered"
+        if rec["execution_id"] == "E03":
+            assert (orig["passed"], c1["passed"], c12["passed"]) == (False, False, True)

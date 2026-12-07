@@ -4,7 +4,7 @@ A Python/Streamlit application that classifies banking customer enquiries into 1
 
 Final project for **Foundations of Data Science — Final Project, Option A ("Customer-Enquiry Routing App")**.
 
-> **Status (2026-12-06):** Stages 0–6 and G-FREEZE are complete, approved, committed and pushed (Stage 6: `317edd2` plus independent-review fixes `856503c`; 405 checks pass). The LLM analysis agent answered the worked request live (Gemini API free tier, `gemini-3.6-flash`). **Stage 7 (testing and integration) is in progress: the 20-execution agent test campaign started on 2026-12-06 (1 recorded so far); Stage 8 has not started.** The three classifiers are trained on the fit subset; C and the Route classifier were chosen on selection; T and the review threshold were fitted on calibration; the message groups are fitted on the fit subset only. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/HANDOFF.md](docs/HANDOFF.md).
+> **Status (2026-12-07):** Stages 0–6 and G-FREEZE are complete, approved, committed and pushed (Stage 6: `317edd2` plus independent-review fixes `856503c`). 469 checks pass. The LLM analysis agent answered the worked request live (Gemini API free tier, `gemini-3.6-flash`). **Stage 7 (testing and integration) is in progress: the 20-execution agent test campaign started on 2026-12-06 (9 of 20 recorded; 5 pass under the original conditions, 7 with the documented correction C1, 8 with C1 and C2; E10–E20 and the manual comparison AT-06 remain). The full fresh-clone check (AC-01) was verified on macOS arm64. Stage 8 has not started.** The three classifiers are trained on the fit subset; C and the Route classifier were chosen on selection; T and the review threshold were fitted on calibration; the message groups are fitted on the fit subset only. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## Implemented vs planned
 
@@ -12,7 +12,7 @@ Final project for **Foundations of Data Science — Final Project, Option A ("Cu
 |---|---|
 | Reproducible, checksum-verified BANKING77 download (`data.py download` / `verify`) | |
 | Training-only exploration (`data.py explore`, `results/stage1a/`) | |
-| Frozen 12 categories (`data/intents.json`) and `config.json` inputs | Agent test campaign: 20 live executions (Stage 7, in progress); report, video (Stage 8) |
+| Frozen 12 categories (`data/intents.json`) and `config.json` inputs | Agent test campaign: E10–E20 of 20 live executions and the AT-06 manual comparison (Stage 7, in progress); report, video (Stage 8) |
 | Duplicate/conflict handling and the grouped stratified 70/15/15 split (`data.py prepare`, `data/processed/`) | |
 | Stage 2 classifiers (`models.py`, `train_evaluate.py --stage 2`): frequency baseline, TF-IDF + LR, frozen MiniLM + LR; six selection scores; saved models in `models/` | |
 | Stage 3 (`train_evaluate.py --stage 3`, approved and committed): temperature scaling on calibration, review threshold, `metrics.csv` / `predictions.csv` / `calibration.csv` for fit/selection/calibration; paired-bootstrap and test-mistake functions (tested on synthetic data, not yet run on test) | |
@@ -221,6 +221,8 @@ python -m pytest checks
 
 `data/processed/split_manifest.json` records input checksums, the seed, ratios, algorithm, library versions, counts and output checksums. A rerun must reproduce its `assignment_sha256`.
 
+Verified on macOS arm64 on 2026-12-07 (fresh clone, new Python 3.11.5 virtual environment, the README commands, `streamlit run app.py`; AC-01); Linux and Windows are untested. `requirements.txt` pins the direct dependencies and is kept unchanged (student decision, DEC-44); transitive packages may resolve to newer versions on a fresh install (observed for 7 packages, with all results still reproduced exactly).
+
 The raw files are kept byte-for-byte unchanged. Source, licence, attribution, sizes and checksums are recorded in [`data/raw_manifest.json`](data/raw_manifest.json).
 
 **Attribution and licence:** BANKING77 by PolyAI — I. Casanueva, T. Temčinas, D. Gerz, M. Henderson, I. Vulić, "Efficient Intent Detection with Dual Sentence Encoders", *Proceedings of the 2nd Workshop on NLP for ConvAI*, 2020. Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
@@ -254,7 +256,7 @@ python agent.py --question "How many selection messages concern Card delivery?"
 
 **Traces:** each question's trace (calls, arguments, results, answer, token usage, time) is appended to `results/agent_traces/app_traces.jsonl` (git-ignored). Demonstration traces are saved under `results/agent_traces/demonstrations/` and committed: the worked request via the CLI (`worked_request_a2c3cd7a5a2d.json`) and via the app (`worked_request_app_bf75fbc98da1.json`), plus genuine 503 failures (`service_failure_503_*.json`). Traces never contain the API key.
 
-**Stage 7 test campaign** (`agent_evaluation.py`; files in `results/agent_evaluation/`): `python agent_evaluation.py prepare` writes `agent_tests.json` (12 questions, reference values, pass conditions, 20-execution plan); `dry-run` runs the whole plan offline with a scripted model; `run --already-used-today N` executes the live campaign (N = requests already used today per the AI Studio dashboard; paced for the free tier: 5 requests/minute, 20 requests/day; an execution starts only if at least 6 of 18 remain, adjustable per session with the logged options `--reserve`, `--daily-budget` (≤ 20) and `--max-executions`; resumable without re-running recorded executions); `status` and `evaluate` work offline (`evaluate` reports the original scores and the scores with the documented evaluation correction C1, written to `agent_results_corrected.csv`; see `evaluation_corrections.json`). Manual comparison protocol (AT-06): [docs/stage7_manual_comparison.md](docs/stage7_manual_comparison.md).
+**Stage 7 test campaign** (`agent_evaluation.py`; files in `results/agent_evaluation/`): `python agent_evaluation.py prepare` writes `agent_tests.json` (12 questions, reference values, pass conditions, 20-execution plan); `dry-run` runs the whole plan offline with a scripted model; `run --already-used-today N` executes the live campaign (N = requests already used today per the AI Studio dashboard; paced for the free tier: 5 requests/minute, 20 requests/day; an execution starts only if at least 6 of 18 remain, adjustable per session with the logged options `--reserve`, `--daily-budget` (≤ 20) and `--max-executions`; resumable without re-running recorded executions); `status` and `evaluate` work offline (`evaluate` reports three scoring versions — original, with the documented evaluation correction C1, and with C1 and C2 — written side by side to `agent_results_corrected.csv`; see `evaluation_corrections.json`). Manual comparison protocol (AT-06): [docs/stage7_manual_comparison.md](docs/stage7_manual_comparison.md).
 
 **Data boundary:** agent tools accept only `fit`, `selection` and `calibration`. Official test data and test-derived results are refused (`INVALID_SPLIT`) before any file is opened; they are shown only on Compare models.
 

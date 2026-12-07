@@ -88,8 +88,27 @@ EVALUATION_CORRECTIONS = {
                  "Source IDs and any ID not in the tool results or that settings record are still rejected."),
         "scope": "applied identically to all 20 executions; original evaluations are preserved and reported separately",
         "agent_changed": False,
-    }
+    },
+    "C2": {
+        "date": "2026-12-07",
+        "condition": "number, rate (label association in stated_with_label only)",
+        "decided_by": "student (resolves AMB-20), after live execution E03",
+        "reason": ("E03's answer stated the correct, grounded values as '**Mean message length (characters):** 54.20' and "
+                   "'**Maximum message length (characters):** 321'. The clause splitter cut at the parentheses of the unit "
+                   "label, so each label ('Mean', 'Maximum') and its value fell into different clauses and both number "
+                   "conditions rejected a correct answer."),
+        "rule": ("When associating a stated number with its label, a parenthetical that contains only a unit word "
+                 "(characters/chars, words, tokens, %, percent, percentage points; optionally preceded by 'in') does not "
+                 "split the clause. Every other rule is unchanged: other parentheses still split; the label, competitor, "
+                 "unit-word, category, tolerance and tool-grounding checks are applied exactly as before; the change is "
+                 "never applied to other conditions (e.g. genuine_refusal)."),
+        "scope": ("applied identically to all 20 executions, always together with C1; original and C1 evaluations are "
+                  "preserved and reported separately"),
+        "agent_changed": False,
+    },
 }
+# Scoring versions reported side by side (cumulative): the original evaluation, with C1, with C1 and C2.
+SCORING_VERSIONS = {"original": (), "c1": ("C1",), "c1_c2": ("C1", "C2")}
 QUOTA = {"model": "gemini-3.6-flash", "rpm": 5, "tpm_input": 250_000, "rpd": 20, "reset": "midnight America/Los_Angeles",
          "source": "Google AI Studio rate-limit page, reported by the student on 2026-12-06"}
 DAILY_BUDGET = 18          # start rule: an execution starts only if used + reserve <= 18
@@ -449,12 +468,25 @@ def _same_line(text: str, a: tuple[int, int], b: tuple[int, int]) -> bool:
 _CLAUSE_SPLIT = re.compile(r"[;\n()]|,\s|\.\s|\.$|:\s*$|\s(?:and|while|but|whereas)\s", re.I)
 
 
-def _clauses(text: str) -> list[tuple[int, int]]:
+# Correction C2: a parenthetical holding only a unit word, e.g. "(characters)" or "(in %)".
+_UNIT_PAREN_RE = re.compile(r"\(\s*(?:in\s+)?(?:characters?|chars?|words?|tokens?|%|percent(?:age)?|percentage\s+points|pp)\s*\)",
+                            re.I)
+
+
+def _mask_unit_parentheses(text: str) -> str:
+    """Correction C2: replace the brackets of unit-only parentheticals by spaces (positions are
+    preserved), so they no longer split a clause. The unit word itself stays in the text."""
+    return _UNIT_PAREN_RE.sub(lambda m: " " + m.group(0)[1:-1] + " ", text)
+
+
+def _clauses(text: str, unit_parentheses: bool = False) -> list[tuple[int, int]]:
     """Clause boundaries (start, end) of an answer: split at ';', newlines, parentheses, ', ',
     '. ', and the words 'and' / 'while' / 'but' / 'whereas'. Digits like 1,071 or 0.9174 are not
-    split (no space after the separator)."""
+    split (no space after the separator). With ``unit_parentheses`` (correction C2), a
+    parenthetical that holds only a unit word does not split."""
     out, start = [], 0
-    for m in _CLAUSE_SPLIT.finditer(text):
+    scan = _mask_unit_parentheses(text) if unit_parentheses else text
+    for m in _CLAUSE_SPLIT.finditer(scan):
         out.append((start, m.start()))
         start = m.end()
     out.append((start, len(text)))
@@ -463,14 +495,14 @@ def _clauses(text: str) -> list[tuple[int, int]]:
 
 def stated_with_label(text: str, value: float, tol: float, rate: bool, terms: list[str], competitors: list[str],
                       unit_terms: list[str] | None = None, category: str | None = None,
-                      names: dict[str, str] | None = None) -> bool:
+                      names: dict[str, str] | None = None, unit_parentheses: bool = False) -> bool:
     """True if some stated number equal to ``value`` (integers exact; rates as a decimal or a
     percentage written with '%') stands in a clause that contains one of its own label
     ``terms`` and none of the ``competitors`` (and a unit word on the same line, if
     ``unit_terms`` is given). Mentioning the number elsewhere, or next to another label, does
-    not count."""
+    not count. ``unit_parentheses`` applies correction C2 to the clause boundaries only."""
     low = text.lower()
-    clauses = _clauses(text)
+    clauses = _clauses(text, unit_parentheses)
     cats = category_spans(text, names or {}) if category else {}
     for v, pct, s, e in answer_number_spans(text):
         if not _value_matches(v, pct, value, tol, rate):
@@ -607,7 +639,7 @@ def _tool_results(trace: dict, tool: str) -> list[dict]:
     return [(c.get("result") or {}).get("data") or {} for c in trace.get("calls", []) if c.get("ok") and c.get("name") == tool]
 
 
-def check_condition(cond: dict, trace: dict, ref: dict, qid: str) -> tuple[bool, str]:
+def check_condition(cond: dict, trace: dict, ref: dict, qid: str, corrections: tuple[str, ...] = ()) -> tuple[bool, str]:
     ans = trace.get("answer") or ""
     calls = trace.get("calls", [])
     ev = trace.get("evidence") or {}
@@ -627,10 +659,12 @@ def check_condition(cond: dict, trace: dict, ref: dict, qid: str) -> tuple[bool,
         return ok, json.dumps(k)
     if t in ("number", "rate"):
         rate = t == "rate"
+        c2 = "C2" in corrections
         stated = stated_with_label(ans, cond["value"], cond["tol"], rate, cond.get("terms", []), cond.get("competitors", []),
-                                   cond.get("unit_terms"), cond.get("category"), names)
+                                   cond.get("unit_terms"), cond.get("category"), names, unit_parentheses=c2)
         grounded = grounded_value(trace, cond["value"], cond["tol"], cond["grounded_by"])
-        return stated and grounded, f"stated with its label={stated} grounded={grounded} value={cond['value']}"
+        return stated and grounded, (f"stated with its label={stated} grounded={grounded} value={cond['value']}"
+                                     + (" (correction C2: unit-only parentheses do not split clauses)" if c2 else ""))
     if t == "zero_or_none":
         words = re.search(r"\b(no|none|zero|0)\b[^.\n]{0,60}\b(row|rows|messages|exclu)", ans, re.I) or \
             re.search(r"\b(exclu\w*)\b[^.\n]{0,60}\b(no|none|zero|0)\b", ans, re.I)
@@ -808,8 +842,9 @@ def _corrected_unsupported_ids(trace: dict, tests: dict) -> list[str]:
 
 
 def evaluate_trace(trace: dict, tests: dict, qid: str, corrections: tuple[str, ...] = ()) -> dict:
-    """Evaluate one execution with the saved pass conditions. ``corrections=("C1",)`` applies the
-    documented post-campaign-start evaluation correction(s); the default is the original evaluation."""
+    """Evaluate one execution with the saved pass conditions. ``corrections=("C1",)`` or
+    ``("C1", "C2")`` applies the documented post-campaign-start evaluation correction(s); the
+    default is the original evaluation."""
     unknown = set(corrections) - set(EVALUATION_CORRECTIONS)
     if unknown:
         raise ValueError(f"unknown evaluation correction(s) {sorted(unknown)}")
@@ -821,7 +856,7 @@ def evaluate_trace(trace: dict, tests: dict, qid: str, corrections: tuple[str, .
                 ok, detail = not bad, f"unsupported={bad} (correction C1: settings-provided run IDs accepted)"
                 results.append({"type": cond["type"], "description": cond["description"], "passed": ok, "detail": detail})
                 continue
-            ok, detail = check_condition(cond, trace, tests["references"], qid)
+            ok, detail = check_condition(cond, trace, tests["references"], qid, tuple(corrections))
         except Exception as exc:  # a malformed trace is a failed condition, never a crash
             ok, detail = False, f"evaluation error: {type(exc).__name__}: {exc}"
         results.append({"type": cond["type"], "description": cond["description"], "passed": ok, "detail": detail})
@@ -1200,44 +1235,49 @@ def rescore(root: Path = REPO_ROOT, out_dir: Path | None = None) -> list[dict]:
     for line in open(out / "agent_traces.jsonl", encoding="utf-8"):
         rec = json.loads(line)
         ev = evaluate_trace(rec["trace"], tests, rec["question_id"])
-        evc = evaluate_trace(rec["trace"], tests, rec["question_id"], tuple(EVALUATION_CORRECTIONS))
+        c1 = evaluate_trace(rec["trace"], tests, rec["question_id"], SCORING_VERSIONS["c1"])
+        c12 = evaluate_trace(rec["trace"], tests, rec["question_id"], SCORING_VERSIONS["c1_c2"])
         res.append({"execution_id": rec["execution_id"], "saved_passed": rec["evaluation"]["passed"], "rescored_passed": ev["passed"],
-                    "corrected_passed": evc["passed"]})
+                    "c1_passed": c1["passed"], "c1_c2_passed": c12["passed"]})
     return res
 
 
-CORRECTED_COLUMNS = ["execution_id", "question_id", "category", "repeat_index", "original_passed", "original_outcome_class",
-                     "original_failed_conditions", "corrected_passed", "corrected_outcome_class", "corrected_failed_conditions",
-                     "corrections_applied", "changed_by_correction", "original_unsupported_id_claims",
-                     "corrected_unsupported_id_claims", "unsupported_numeric_claims", "trace_id"]
+CORRECTED_COLUMNS = ["execution_id", "question_id", "category", "repeat_index",
+                     "original_passed", "original_outcome_class", "original_failed_conditions",
+                     "c1_passed", "c1_outcome_class", "c1_failed_conditions",
+                     "c1_c2_passed", "c1_c2_outcome_class", "c1_c2_failed_conditions",
+                     "changed_by_c1", "changed_by_c2", "original_unsupported_id_claims",
+                     "c1_unsupported_id_claims", "unsupported_numeric_claims", "trace_id"]
 
 
 def write_corrected_results(root: Path = REPO_ROOT, out_dir: Path | None = None) -> Path | None:
     """Regenerate agent_results_corrected.csv from agent_traces.jsonl for ALL recorded executions,
-    side by side with the original evaluation, and write evaluation_corrections.json. The original
-    agent_traces.jsonl / agent_results.csv are only read."""
+    with three scoring versions side by side (the saved original evaluation, with C1, with C1 and
+    C2), and write evaluation_corrections.json. The original agent_traces.jsonl / agent_results.csv
+    are only read."""
     out = Path(out_dir) if out_dir else root / OUT_DIR
     traces = out / "agent_traces.jsonl"
     if not traces.exists():
         return None
     tests = load_tests(root, out / "agent_tests.json")
-    corr = tuple(EVALUATION_CORRECTIONS)
     rows = []
+    failed = lambda ev: "; ".join(c["type"] for c in ev["conditions"] if not c["passed"])  # noqa: E731
     for line in open(traces, encoding="utf-8"):
         rec = json.loads(line)
         orig = rec["evaluation"]  # the evaluation saved at execution time
-        evc = evaluate_trace(rec["trace"], tests, rec["question_id"], corr)
+        c1 = evaluate_trace(rec["trace"], tests, rec["question_id"], SCORING_VERSIONS["c1"])
+        c12 = evaluate_trace(rec["trace"], tests, rec["question_id"], SCORING_VERSIONS["c1_c2"])
         rows.append({
             "execution_id": rec["execution_id"], "question_id": rec["question_id"], "category": rec.get("category"),
-            "repeat_index": rec.get("repeat_index"), "original_passed": orig["passed"],
-            "original_outcome_class": orig.get("outcome_class", ""),
-            "original_failed_conditions": "; ".join(c["type"] for c in orig["conditions"] if not c["passed"]),
-            "corrected_passed": evc["passed"], "corrected_outcome_class": evc["outcome_class"],
-            "corrected_failed_conditions": "; ".join(c["type"] for c in evc["conditions"] if not c["passed"]),
-            "corrections_applied": "; ".join(corr), "changed_by_correction": orig["passed"] != evc["passed"],
+            "repeat_index": rec.get("repeat_index"),
+            "original_passed": orig["passed"], "original_outcome_class": orig.get("outcome_class", ""),
+            "original_failed_conditions": failed(orig),
+            "c1_passed": c1["passed"], "c1_outcome_class": c1["outcome_class"], "c1_failed_conditions": failed(c1),
+            "c1_c2_passed": c12["passed"], "c1_c2_outcome_class": c12["outcome_class"], "c1_c2_failed_conditions": failed(c12),
+            "changed_by_c1": orig["passed"] != c1["passed"], "changed_by_c2": c1["passed"] != c12["passed"],
             "original_unsupported_id_claims": "; ".join(orig.get("unsupported_id_claims", orig.get("unsupported_claims", [])) or []),
-            "corrected_unsupported_id_claims": "; ".join(evc["unsupported_id_claims"]),
-            "unsupported_numeric_claims": "; ".join(evc["unsupported_numeric_claims"]),
+            "c1_unsupported_id_claims": "; ".join(c1["unsupported_id_claims"]),
+            "unsupported_numeric_claims": "; ".join(c1["unsupported_numeric_claims"]),
             "trace_id": (rec.get("trace") or {}).get("trace_id"),
         })
     path = out / "agent_results_corrected.csv"
@@ -1246,7 +1286,9 @@ def write_corrected_results(root: Path = REPO_ROOT, out_dir: Path | None = None)
         w.writeheader()
         w.writerows(rows)
     (out / "evaluation_corrections.json").write_text(
-        json.dumps({"corrections": EVALUATION_CORRECTIONS, "original_conditions": "results/agent_evaluation/agent_tests.json (unchanged)",
+        json.dumps({"corrections": EVALUATION_CORRECTIONS,
+                    "scoring_versions": {k: list(v) for k, v in SCORING_VERSIONS.items()},
+                    "original_conditions": "results/agent_evaluation/agent_tests.json (unchanged)",
                     "original_results": "results/agent_evaluation/agent_results.csv (unchanged)",
                     "corrected_results": "results/agent_evaluation/agent_results_corrected.csv"}, indent=1) + "\n",
         encoding="utf-8", newline="\n")
@@ -1393,7 +1435,8 @@ def main(argv: list[str] | None = None) -> int:
         diff = [r for r in res if r["saved_passed"] != r["rescored_passed"]]
         path = write_corrected_results()
         print(f"[evaluate] {len(res)} traces; ORIGINAL evaluation: {sum(r['rescored_passed'] for r in res)} passed "
-              f"(disagreements with saved: {diff}); CORRECTED (C1): {sum(r['corrected_passed'] for r in res)} passed; "
+              f"(disagreements with saved: {diff}); WITH C1: {sum(r['c1_passed'] for r in res)} passed; "
+              f"WITH C1+C2: {sum(r['c1_c2_passed'] for r in res)} passed; "
               f"wrote {path.relative_to(REPO_ROOT).as_posix() if path else None}")
         return 0
     if a.cmd == "run":

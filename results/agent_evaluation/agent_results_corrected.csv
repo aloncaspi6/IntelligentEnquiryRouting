@@ -1,2 +1,10 @@
-execution_id,question_id,category,repeat_index,original_passed,original_outcome_class,original_failed_conditions,corrected_passed,corrected_outcome_class,corrected_failed_conditions,corrections_applied,changed_by_correction,original_unsupported_id_claims,corrected_unsupported_id_claims,unsupported_numeric_claims,trace_id
-E01,Q01,data_summary,1,False,incorrect_answer,no_unsupported_ids,True,pass,,C1,True,dev-a4ac9cfe8fe4,,,9493c1f41c82
+execution_id,question_id,category,repeat_index,original_passed,original_outcome_class,original_failed_conditions,c1_passed,c1_outcome_class,c1_failed_conditions,c1_c2_passed,c1_c2_outcome_class,c1_c2_failed_conditions,changed_by_c1,changed_by_c2,original_unsupported_id_claims,c1_unsupported_id_claims,unsupported_numeric_claims,trace_id
+E01,Q01,data_summary,1,False,incorrect_answer,no_unsupported_ids,True,pass,,True,pass,,True,False,dev-a4ac9cfe8fe4,,,9493c1f41c82
+E02,Q02,data_summary,1,False,incorrect_answer,no_unsupported_ids,True,pass,,True,pass,,True,False,dev-a4ac9cfe8fe4,,,5d10b1336e35
+E03,Q03,data_summary,1,False,incorrect_answer,no_unsupported_ids; number; number,False,incorrect_answer,number; number,True,pass,,False,True,dev-a4ac9cfe8fe4,,,653991d318b1
+E04,Q04,model_calibration,1,True,pass,,True,pass,,True,pass,,False,False,,,,da2db316d95d
+E05,Q05,model_calibration,1,True,pass,,True,pass,,True,pass,,False,False,,,,184eea5cd66d
+E06,Q06,model_calibration,1,False,infrastructure_failure,answered; number; number; rate,False,infrastructure_failure,answered; number; number; rate,False,infrastructure_failure,answered; number; number; rate,False,False,,,,28d62efb2fd2
+E07,Q07,group_example,1,True,pass,,True,pass,,True,pass,,False,False,,,,3ebf27ec4996
+E08,Q08,group_example,1,True,pass,,True,pass,,True,pass,,False,False,,,,3bc136144913
+E09,Q09,group_example,1,True,pass,,True,pass,,True,pass,,False,False,,,,de3d480ae73b

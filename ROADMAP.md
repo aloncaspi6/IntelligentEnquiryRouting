@@ -1,6 +1,6 @@
 # ROADMAP.md — Intelligent Enquiry Routing
 
-**Progress (2026-12-06):** Stage 0 ✅ · Stage 1 (1A + 1B) ✅ · pre-Stage-2 cleanup ✅ · Stage 2 ✅ (`3e01aa4`) · pre-Stage-3 cleanup ✅ (`76e0547`) · Stage 3 ✅ (`493c912`) · Stage 4 ✅ (`9845393`) · G-FREEZE ✅ (`45c3744`) · Stage 5 ✅ (`76723d8`) · **Stage 6 ✅** (`317edd2` + review fixes `856503c`; independently reviewed and approved) — all committed and pushed. 405 checks pass. **Stage 7: approved, in progress** (live campaign started: 1/20 executions). **Stage 8: not started.**
+**Progress (2026-12-07):** Stage 0 ✅ · Stage 1 (1A + 1B) ✅ · pre-Stage-2 cleanup ✅ · Stage 2 ✅ (`3e01aa4`) · pre-Stage-3 cleanup ✅ (`76e0547`) · Stage 3 ✅ (`493c912`) · Stage 4 ✅ (`9845393`) · G-FREEZE ✅ (`45c3744`) · Stage 5 ✅ (`76723d8`) · **Stage 6 ✅** (`317edd2` + review fixes `856503c`; independently reviewed and approved) — all committed and pushed. 469 checks pass. **Stage 7: approved, in progress** (live campaign: 9/20 executions recorded after session 2 on 2026-12-07; original 5/9, C1 7/9, C1 + C2 8/9). **Stage 8: not started.**
 
 Requirement IDs refer to [SPEC.md](SPEC.md). Each stage starts only after the previous stage's completion criteria are met **and the user has approved the next stage**. Every stage ends by updating `PROJECT_STATUS.md`, `SPEC.md` (new `DEC-*` / resolved `AMB-*`), `README.md` and `ai_log.md` where relevant.
 
@@ -135,7 +135,7 @@ Stage 1 is split into two approval steps.
 
 ## Stage 7 — Testing and Integration — approved 2026-12-06; in progress
 
-> **Status (2026-12-06):** final pre-campaign checkpoint `b3f9ef3` reviewed and approved; **live campaign started**. Session 1 (Pacific 2026-12-06): E01 recorded (answered; original evaluation failed because of a settings-provided run ID; evaluation correction C1, student option B: passed; originals preserved, corrected scores in `agent_results_corrected.csv`). E02–E20 remain, from the next Pacific day. Quota for gemini-3.6-flash: 5 RPM, 250k input TPM, 20 RPD.
+> **Status (2026-12-07):** final pre-campaign checkpoint `b3f9ef3` reviewed and approved; **live campaign started**. Session 1 (Pacific 2026-12-06): E01 recorded (answered; original evaluation failed because of a settings-provided run ID; evaluation correction C1, student option B: passed; originals preserved, corrected scores in `agent_results_corrected.csv`). C1 independently reviewed (`a0a4e3a`) and approved by the student on 2026-12-07. Session 2 (Pacific 2026-12-07): E02–E09 recorded (C1: 6 pass; E03 failed, a validator false negative, AMB-20, resolved by evaluation correction C2 on 2026-12-07, under which it passes; E06 a 504 infrastructure failure). **9 of 20 executions recorded: original 5/9, C1 7/9, C1 + C2 8/9.** AC-01 fresh-clone check verified on macOS arm64 (2026-12-07); `requirements.txt` unchanged by student decision (DEC-44). 469 checks pass. **Remaining: E10–E20 (from the next Pacific day), the AT-06 manual comparison (pending), the independent review of session 2 / C2 / AC-01 and the result analysis.** Quota for gemini-3.6-flash: 5 RPM, 250k input TPM, 20 RPD.
 
 - **Objectives:** agent test campaign; full-pipeline reproducibility; check coverage of SW-02..06; integration polish.
 - **Dependencies:** Stage 6.
