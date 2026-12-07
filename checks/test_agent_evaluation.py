@@ -681,3 +681,83 @@ def test_c2_rescoring_of_saved_traces_preserves_the_original_records(tests) -> N
         assert c12["passed"] >= c1["passed"] >= orig["passed"] or rec["trace"].get("status") != "answered"
         if rec["execution_id"] == "E03":
             assert (orig["passed"], c1["passed"], c12["passed"]) == (False, False, True)
+
+
+# --------------------------------------------------------------------------- AT-06 preliminary comparison
+EVAL_DIR = ROOT / "results" / "agent_evaluation"
+CAMPAIGN_RECORDS = ("agent_tests.json", "agent_traces.jsonl", "agent_results.csv", "api_requests.csv", "campaign_log.jsonl",
+                    "quota_baseline.jsonl", "agent_results_corrected.csv", "evaluation_corrections.json", "manual_comparison.csv")
+
+
+def _write_csv(path: Path, rows: list[dict]) -> None:
+    with open(path, "w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0]), lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+
+
+@pytest.mark.skipif(not (EVAL_DIR / "preliminary_comparison.csv").exists(), reason="no preliminary comparison saved yet")
+def test_saved_preliminary_comparison_is_reproduced_offline_without_touching_the_records(tmp_path) -> None:
+    import hashlib
+    import shutil
+    out = tmp_path / "eval"
+    out.mkdir()
+    for name in CAMPAIGN_RECORDS:
+        if (EVAL_DIR / name).exists():
+            shutil.copy2(EVAL_DIR / name, out / name)
+    before = {n: hashlib.sha256((out / n).read_bytes()).hexdigest() for n in CAMPAIGN_RECORDS if (out / n).exists()}
+    csv_path, json_path = E.write_preliminary_comparison(ROOT, out)
+    assert csv_path.read_bytes() == (EVAL_DIR / "preliminary_comparison.csv").read_bytes()
+    assert json_path.read_bytes() == (EVAL_DIR / "preliminary_comparison.json").read_bytes()
+    assert before == {n: hashlib.sha256((out / n).read_bytes()).hexdigest() for n in before}  # read-only
+    # the comparison reports correctness only, never an official-test figure
+    text = csv_path.read_text(encoding="utf-8") + json_path.read_text(encoding="utf-8")
+    for figure in ("0.9437", "0.9438", "94.37", "94.38", "0.1878"):
+        assert figure not in text, figure
+
+
+def test_preliminary_comparison_rules(tests, tmp_path) -> None:
+    out = tmp_path / "eval"
+    out.mkdir()
+    (out / "agent_tests.json").write_text(json.dumps(tests), encoding="utf-8")
+    blank = {"student_answer": "", "student_answer_correct": "", "student_time_s": "", "student_clicks": "",
+             "measurement_type": "", "timing_valid": "no", "clicks_valid": "no", "in_comparable_set": "no"}
+    manual = {q: dict(blank, question_id=q) for q in tests["questions"]}
+    manual["Q01"].update(student_answer_correct="yes", student_time_s="12", student_clicks="3", measurement_type="independent",
+                         timing_valid="yes", clicks_valid="yes", in_comparable_set="yes")
+    manual["Q02"].update(student_answer_correct="yes", student_time_s="999", student_clicks="9", measurement_type="guided_practice",
+                         timing_valid="no", clicks_valid="not_recorded", in_comparable_set="no")
+    manual["Q11"].update(student_answer_correct="N/A", measurement_type="not_applicable")
+    _write_csv(out / "manual_comparison.csv", list(manual.values()))
+    agent = [  # Q01: two answered runs and one service failure; Q02 one run; everything else not yet recorded
+        {"execution_id": "E01", "question_id": "Q01", "completion": "answered", "passed": "False", "elapsed_s": "10", "api_requests": "2", "total_tokens": "100"},
+        {"execution_id": "E02", "question_id": "Q02", "completion": "answered", "passed": "True", "elapsed_s": "50", "api_requests": "4", "total_tokens": "400"},
+        {"execution_id": "E13", "question_id": "Q01", "completion": "answered", "passed": "True", "elapsed_s": "30", "api_requests": "2", "total_tokens": "200"},
+        {"execution_id": "E14", "question_id": "Q01", "completion": "failed:service", "passed": "False", "elapsed_s": "500", "api_requests": "5", "total_tokens": "50"},
+    ]
+    _write_csv(out / "agent_results.csv", agent)
+    _write_csv(out / "agent_results_corrected.csv", [
+        {"execution_id": "E01", "c1_passed": "True", "c1_c2_passed": "True"},
+        {"execution_id": "E02", "c1_passed": "True", "c1_c2_passed": "True"},
+        {"execution_id": "E13", "c1_passed": "True", "c1_c2_passed": "True"},
+        {"execution_id": "E14", "c1_passed": "False", "c1_c2_passed": "False"}])
+    res = E.preliminary_comparison(ROOT, out)
+    rows = {r["question_id"]: r for r in res["rows"]}
+    q1 = rows["Q01"]
+    assert q1["agent_executions_planned"] == 3 and q1["agent_executions_recorded"] == 3 and q1["agent_answered"] == 2
+    assert (q1["agent_time_s_median"], q1["agent_time_s_min"], q1["agent_time_s_max"]) == (20.0, 10.0, 30.0)  # answered only
+    assert (q1["agent_api_requests_median"], q1["agent_api_requests_max"]) == (2.0, 5.0)  # every recorded execution
+    assert (q1["agent_passed_original"], q1["agent_passed_c1"], q1["agent_passed_c1_c2"]) == (1, 2, 2)
+    assert q1["paired_like_for_like"] == "yes" and q1["manual_api_requests"] == 0 and q1["manual_llm_tokens"] == 0
+    # an invalid manual timing is never reported or aggregated; a guided measurement is not like-for-like
+    assert rows["Q02"]["manual_time_s"] is None and rows["Q02"]["manual_clicks"] is None
+    assert rows["Q02"]["paired_like_for_like"] == "no"
+    s = res["summary"]
+    assert s["manual_overall"]["comparable_time_s"]["total"] == 12.0 and s["paired_like_for_like"]["questions"] == ["Q01"]
+    # missing executions are 'not yet recorded', never failures; empty statistics are None, never 0
+    q4 = rows["Q04"]
+    assert q4["agent_status"] == "not yet recorded" and q4["agent_executions_recorded"] == 0
+    assert q4["agent_time_s_median"] is None and q4["agent_tokens_median"] is None
+    assert s["agent_overall"]["executions_recorded"] == 4 and s["agent_overall"]["not_answered"] == 1
+    assert "Q04" in s["agent_overall"]["questions_not_yet_recorded"]
+    assert rows["Q11"]["manual_api_requests"] is None

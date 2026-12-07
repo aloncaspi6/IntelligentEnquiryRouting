@@ -15,10 +15,10 @@ Required by the project specification (PDF p.23, SPEC.md SW-08..SW-10).
 |---|---|---|---|
 | Design | 2 | 3 | #1, #2, #20 |
 | Implementation | 2 | 12 | #3, #5, #7, #10, #12, #15, #17, #19, #21, #25, #29, #31 |
-| Checking / debugging | 2 | 17 | #4, #6, #8, #9, #11, #13, #14, #16, #18, #22, #23, #24, #26, #27, #28, #30, #32 |
+| Checking / debugging | 2 | 18 | #4, #6, #8, #9, #11, #13, #14, #16, #18, #22, #23, #24, #26, #27, #28, #30, #32, #33 |
 | Corrected or rejected suggestion | ≥ 2 | 6 | #2 (student corrections to the AI-written spec), #6 (student corrections to AI-written tests), #9 (student corrections to the AI's Stage 2 test and missing overwrite safeguard), #24 (five independent-review corrections to the AI's Stage 6 code), #26 (student corrections to the AI's Stage 7 validators and quota guard), #27 (independent-review corrections to five validator edge cases) |
 
-_Tracker verified against the entries on 2026-12-07. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23, #25 and #28–#32 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6, #9, #24, #26 and #27 (corrections of AI output raised by the student or by the review the student arranged) are counted._
+_Tracker verified against the entries on 2026-12-07. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23, #25 and #28–#33 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6, #9, #24, #26 and #27 (corrections of AI output raised by the student or by the review the student arranged) are counted._
 
 ## Roles and review record
 
@@ -1047,7 +1047,7 @@ SPEC.md DEC-41, DEC-42 (AMB-12/13/14/15/18 resolved), PROJECT_STATUS.md "Stage 6
 - One new assertion was wrong: it expected "Maximum and mean (characters): 54.20" to fail on the competitor "maximum", but " and " is itself a clause boundary, so "Maximum" was never in the value's clause. The test was changed to "Maximum or mean length (characters): 54.20", which keeps the competitor in the same clause; the validator was not changed.
 
 ### Files
-`agent_evaluation.py`, `checks/test_agent_evaluation.py`, `results/agent_evaluation/agent_results_corrected.csv`, `results/agent_evaluation/evaluation_corrections.json`, documentation. Not yet committed as of 2026-12-07.
+`agent_evaluation.py`, `checks/test_agent_evaluation.py`, `results/agent_evaluation/agent_results_corrected.csv`, `results/agent_evaluation/evaluation_corrections.json`, documentation. Committed by the student in `fdc9241` ("stage 7 c").
 
 ## Interaction #32 — Checking/debugging: AC-01 fresh-clone installation and reproducibility
 - **Date:** 2026-12-07
@@ -1068,4 +1068,36 @@ SPEC.md DEC-41, DEC-42 (AMB-12/13/14/15/18 resolved), PROJECT_STATUS.md "Stage 6
 - `requirements.txt` pins only the 16 direct dependencies; the fresh install resolved newer versions of 7 transitive packages. Results still reproduced exactly. A full constraints file was proposed; the student decided to keep `requirements.txt` unchanged (DEC-44).
 
 ### Files
-Documentation only (`PROJECT_STATUS.md`, `docs/HANDOFF.md`, `SPEC.md`, `ROADMAP.md`, `README.md`, `CLAUDE.md`, `ai_log.md`). Not yet committed as of 2026-12-07.
+Documentation only (`PROJECT_STATUS.md`, `docs/HANDOFF.md`, `SPEC.md`, `ROADMAP.md`, `README.md`, `CLAUDE.md`, `ai_log.md`). Committed by the student in `fdc9241` ("stage 7 c").
+
+## Interaction #33 — Checking/debugging: AT-06 manual-session record and preliminary comparison
+- **Date:** 2026-12-07
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Checking/debugging
+- **Corrected / rejected suggestion:** No.
+
+### Prompt (excerpt)
+> The student has completed a manual evaluation session for AT-06 with ChatGPT. Your task is to document the observed results and prepare a preliminary comparison with the existing agent campaign results. … Do not invent missing measurements or observations. … Separate fully comparable observations from guided, repeated, incomplete, or corrected measurements. … No live Gemini API requests.
+
+### What the AI did
+- Recorded the student's 12 observations in `manual_comparison.csv`, with six classification columns. Each answer was classified against the `agent_tests.json` references: 7 yes, 3 partial, 1 no, Q11 N/A.
+- Validated the reported source IDs against the saved artifacts: all are genuine. Two diagnostic findings, both read-only:
+  - Q04's missing third message (`train-01107`) ranks 11th of the 16 Route selection mistakes, so the screen's ten-item list cannot show it.
+  - Q09's first reading (110 / 0.77) matches the saved K-means k = 18 setting.
+- Added `agent_evaluation.py compare-manual`, an offline, read-only, deterministic comparison over the 9 recorded executions, and two checks.
+- Documented the protocol deviations, the limitations and six proposed usability improvements, none of them implemented.
+
+### Executed verification (actual output)
+- `pytest checks` → 471 passed. Three mutations of the comparison rules were caught: failed executions counted in agent time (2 failures); invalid manual time reported (1); a missing execution treated as failed (2).
+- `evaluate` → 5 / 7 / 8 of 9, with no disagreement. `dry-run` → 20/20. The freeze was verified, and the SHA-256 of 87 protected files and campaign records was unchanged.
+
+### Files
+`agent_evaluation.py`, `checks/test_agent_evaluation.py`, `results/agent_evaluation/manual_comparison.csv`, `results/agent_evaluation/preliminary_comparison.csv`, `results/agent_evaluation/preliminary_comparison.json`, `docs/stage7_manual_comparison.md`, documentation. Not yet committed.
+
+### Student decisions and follow-up (2026-12-07)
+> The student approves the manual evaluation session as the AT-06 manual measurement, with all documented methodological limitations. No additional manual measurements are required. The student also approves the strict partial classification for Q06, while retaining the correctly derived error rate. One clarification: Q12 included brief guidance to inspect the model selector. …
+
+- These decisions are recorded in `manual_comparison.csv`, the comparison document, `PROJECT_STATUS.md`, `docs/HANDOFF.md`, `SPEC.md` (DEC-43(k)) and `ROADMAP.md`. The final AT-06 analysis stays pending until all 20 executions are recorded.
+- Q12 is now `guided_brief` and excluded from the comparable set. The comparable set is now Q02, Q05, Q07 and Q08: median 15 s and median 3.5 clicks, where Q12 had been counted before. `compare-manual` was rerun. The like-for-like pairs are unchanged, because Q12 has no agent execution yet.
+- Not counted as a corrected suggestion: the AI had no information about the guidance. The student supplied a fact about how the session was run; it did not correct AI technical output.
+- Verification: `pytest checks` → 471 passed; `evaluate` → 5 / 7 / 8 of 9, with no disagreement; `dry-run` → 20/20; freeze verified; protected-file SHA-256 unchanged; `git diff --check` clean.

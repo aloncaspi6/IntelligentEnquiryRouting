@@ -1,0 +1,222 @@
+{
+ "status": "PRELIMINARY: computed from the agent executions recorded so far; not the final AT-06 analysis",
+ "agent_overall": {
+  "executions_planned": 20,
+  "executions_recorded": 9,
+  "answered": 8,
+  "not_answered": 1,
+  "passed": {
+   "original": 5,
+   "c1": 7,
+   "c1_c2": 8
+  },
+  "api_requests": {
+   "n": 9,
+   "median": 2.0,
+   "min": 2.0,
+   "max": 4.0,
+   "total": 21.0
+  },
+  "total_tokens": {
+   "n": 9,
+   "median": 8647.0,
+   "min": 3534.0,
+   "max": 20594.0,
+   "total": 96466.0
+  },
+  "time_s_answered": {
+   "n": 8,
+   "median": 55.111,
+   "min": 15.721,
+   "max": 125.642,
+   "total": 495.057
+  },
+  "questions_not_yet_recorded": [
+   "Q10",
+   "Q11",
+   "Q12"
+  ]
+ },
+ "manual_overall": {
+  "questions_measured": 11,
+  "by_measurement_type": {
+   "guided_practice": [
+    "Q01"
+   ],
+   "independent": [
+    "Q02",
+    "Q05",
+    "Q07",
+    "Q08"
+   ],
+   "independent_incomplete": [
+    "Q03",
+    "Q06"
+   ],
+   "repeated_after_explanation": [
+    "Q04"
+   ],
+   "corrected_during_review": [
+    "Q09"
+   ],
+   "separate_not_equivalent": [
+    "Q10"
+   ],
+   "guided_brief": [
+    "Q12"
+   ]
+  },
+  "by_correctness": {
+   "yes": [
+    "Q01",
+    "Q02",
+    "Q05",
+    "Q07",
+    "Q08",
+    "Q10",
+    "Q12"
+   ],
+   "partial": [
+    "Q03",
+    "Q04",
+    "Q06"
+   ],
+   "no": [
+    "Q09"
+   ]
+  },
+  "api_requests": 0,
+  "llm_tokens": 0,
+  "comparable_set": [
+   "Q02",
+   "Q05",
+   "Q07",
+   "Q08"
+  ],
+  "comparable_time_s": {
+   "n": 4,
+   "median": 15.0,
+   "min": 10.0,
+   "max": 20.0,
+   "total": 60.0
+  },
+  "comparable_clicks": {
+   "n": 4,
+   "median": 3.5,
+   "min": 1.0,
+   "max": 4.0,
+   "total": 12.0
+  }
+ },
+ "paired_like_for_like": {
+  "questions": [
+   "Q02",
+   "Q05",
+   "Q07",
+   "Q08"
+  ],
+  "manual_correct": 4,
+  "agent_passed": {
+   "original": "3 of 4",
+   "c1": "4 of 4",
+   "c1_c2": "4 of 4"
+  },
+  "manual_time_s": {
+   "n": 4,
+   "median": 15.0,
+   "min": 10.0,
+   "max": 20.0,
+   "total": 60.0
+  },
+  "agent_time_s_of_question_medians": {
+   "n": 4,
+   "median": 67.6,
+   "min": 20.467,
+   "max": 125.642,
+   "total": 281.309
+  },
+  "manual_clicks": {
+   "n": 4,
+   "median": 3.5,
+   "min": 1.0,
+   "max": 4.0,
+   "total": 12.0
+  },
+  "agent_api_requests_of_question_medians": {
+   "n": 4,
+   "median": 2.0,
+   "min": 2.0,
+   "max": 4.0,
+   "total": 10.0
+  },
+  "agent_tokens_of_question_medians": {
+   "n": 4,
+   "median": 9267.0,
+   "min": 8479.0,
+   "max": 19947.0,
+   "total": 46960.0
+  },
+  "manual_api_requests": 0,
+  "manual_llm_tokens": 0
+ },
+ "excluded_from_like_for_like": [
+  {
+   "question_id": "Q01",
+   "manual_measurement_type": "guided_practice",
+   "agent_status": "preliminary: 1 of 3 executions recorded",
+   "agent_answered": 1
+  },
+  {
+   "question_id": "Q03",
+   "manual_measurement_type": "independent_incomplete",
+   "agent_status": "all executions recorded (1 of 1)",
+   "agent_answered": 1
+  },
+  {
+   "question_id": "Q04",
+   "manual_measurement_type": "repeated_after_explanation",
+   "agent_status": "preliminary: 1 of 3 executions recorded",
+   "agent_answered": 1
+  },
+  {
+   "question_id": "Q06",
+   "manual_measurement_type": "independent_incomplete",
+   "agent_status": "all executions recorded (1 of 1)",
+   "agent_answered": 0
+  },
+  {
+   "question_id": "Q09",
+   "manual_measurement_type": "corrected_during_review",
+   "agent_status": "all executions recorded (1 of 1)",
+   "agent_answered": 1
+  },
+  {
+   "question_id": "Q10",
+   "manual_measurement_type": "separate_not_equivalent",
+   "agent_status": "not yet recorded",
+   "agent_answered": 0
+  },
+  {
+   "question_id": "Q11",
+   "manual_measurement_type": "not_applicable",
+   "agent_status": "not yet recorded",
+   "agent_answered": 0
+  },
+  {
+   "question_id": "Q12",
+   "manual_measurement_type": "guided_brief",
+   "agent_status": "not yet recorded",
+   "agent_answered": 0
+  }
+ ],
+ "timing_definitions": {
+  "manual": "first click to the last requested item reported (screenshot clicks excluded); question reading excluded",
+  "agent": "elapsed_s: question submitted to final answer; excludes typing the question; includes provider latency and pacing"
+ },
+ "inputs": {
+  "results/agent_evaluation/manual_comparison.csv": "7be1275feb5130343fcc6ffc33455f2ceb2f144cf9ad8e5ec51bf0538496a95f",
+  "results/agent_evaluation/agent_results.csv": "9cc8f965dfd46b97979ff3203f45d372f277bdeca621194e9e6cb03940aba5b2",
+  "results/agent_evaluation/agent_results_corrected.csv": "b56ab11523080332c6002111f336eaec35790c81318e4e3f216cd08e1b5f892b",
+  "results/agent_evaluation/agent_tests.json": "e7665ff69947df2ef78b409da82768974b54828151265582c2710b4996c82a4a"
+ }
+}

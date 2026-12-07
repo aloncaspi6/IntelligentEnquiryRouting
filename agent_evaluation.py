@@ -9,6 +9,7 @@ offline evaluator.
     python agent_evaluation.py status             # offline: progress, requests used today (Pacific), interrupted runs
     python agent_evaluation.py record-interrupted E07   # offline: record an interrupted execution as failed
     python agent_evaluation.py evaluate           # offline: re-score saved traces with the saved conditions
+    python agent_evaluation.py compare-manual     # offline: AT-06 preliminary manual-vs-agent comparison
 
 Free-tier quota of the student's project for gemini-3.6-flash (Google AI Studio, reported by the
 student 2026-12-06): 5 requests/minute, 250,000 input tokens/minute, 20 requests/day (reset at
@@ -1295,6 +1296,172 @@ def write_corrected_results(root: Path = REPO_ROOT, out_dir: Path | None = None)
     return path
 
 
+# =========================================================================== AT-06 preliminary comparison (offline)
+MANUAL_FILE = f"{OUT_DIR}/manual_comparison.csv"                      # the student's manual measurements
+PRELIM_CSV = f"{OUT_DIR}/preliminary_comparison.csv"                  # per question: manual vs recorded agent executions
+PRELIM_JSON = f"{OUT_DIR}/preliminary_comparison.json"                # aggregates, exclusions, input hashes
+PRELIM_COLUMNS = [
+    "question_id", "manual_measurement_type", "manual_in_comparable_set", "manual_answer_correct", "manual_completion",
+    "manual_time_s", "manual_clicks", "manual_api_requests", "manual_llm_tokens",
+    "agent_executions_planned", "agent_executions_recorded", "agent_execution_ids", "agent_answered",
+    "agent_passed_original", "agent_passed_c1", "agent_passed_c1_c2",
+    "agent_time_s_median", "agent_time_s_min", "agent_time_s_max",
+    "agent_api_requests_median", "agent_api_requests_min", "agent_api_requests_max",
+    "agent_tokens_median", "agent_tokens_min", "agent_tokens_max",
+    "agent_status", "paired_like_for_like",
+]
+
+
+def _stats(values: list[float]) -> dict:
+    """Median, range and total of the valid values only (an empty list gives None, never 0)."""
+    import statistics
+    if not values:
+        return {"n": 0, "median": None, "min": None, "max": None, "total": None}
+    r = lambda v: round(float(v), 3)  # noqa: E731
+    return {"n": len(values), "median": r(statistics.median(values)), "min": r(min(values)), "max": r(max(values)),
+            "total": r(sum(values))}
+
+
+def _read_csv_rows(path: Path) -> list[dict]:
+    if not path.exists():
+        return []
+    with open(path, encoding="utf-8", newline="") as fh:
+        return list(csv.DictReader(fh))
+
+
+def preliminary_comparison(root: Path = REPO_ROOT, out_dir: Path | None = None) -> dict:
+    """AT-06 (PDF p.22): compare the student's manual measurements with the agent executions recorded
+    SO FAR. Offline and read-only: reads manual_comparison.csv, agent_results.csv,
+    agent_results_corrected.csv and the execution plan in agent_tests.json; never calls the API and
+    never writes the campaign records. Rules:
+    * missing agent executions are 'not yet recorded', never failures; a repeated question is
+      summarised by the median and range of its recorded executions (all three in the final analysis);
+    * agent time aggregates use answered executions only; requests and tokens use every recorded
+      execution (failed requests are resource use too);
+    * manual time/clicks enter aggregates only when marked valid, and the like-for-like aggregate only
+      for questions in the fully comparable set (independent, unguided, complete record and answer);
+    * the manual method uses 0 API requests and 0 LLM tokens.
+    The output states correctness, never official-test figures."""
+    out = Path(out_dir) if out_dir else root / OUT_DIR
+    tests = load_tests(root, out / "agent_tests.json")
+    manual = {r["question_id"]: r for r in _read_csv_rows(out / "manual_comparison.csv")}
+    agent = _read_csv_rows(out / "agent_results.csv")
+    corrected = {r["execution_id"]: r for r in _read_csv_rows(out / "agent_results_corrected.csv")}
+    planned: dict[str, int] = {}
+    for item in tests["execution_plan"]:
+        planned[item["question_id"]] = planned.get(item["question_id"], 0) + 1
+    truth = lambda v: str(v).strip().lower() == "true"  # noqa: E731
+    num = lambda v: float(v) if str(v).strip() not in ("", "N/A") else None  # noqa: E731
+
+    rows = []
+    for qid in sorted(tests["questions"]):
+        m = manual.get(qid, {})
+        mtype = m.get("measurement_type", "")
+        correct = m.get("student_answer_correct", "")
+        not_applicable = mtype == "not_applicable"
+        t_ok, c_ok = m.get("timing_valid") == "yes", m.get("clicks_valid") == "yes"
+        ex = [r for r in agent if r["question_id"] == qid]
+        answered = [r for r in ex if r["completion"] == "answered"]
+        cor = [corrected.get(r["execution_id"], {}) for r in ex]
+        t = _stats([float(r["elapsed_s"]) for r in answered])
+        req = _stats([float(r["api_requests"]) for r in ex])
+        tok = _stats([float(r["total_tokens"]) for r in ex])
+        n_plan, n_rec = planned.get(qid, 0), len(ex)
+        status = ("not yet recorded" if n_rec == 0 else
+                  f"all executions recorded ({n_rec} of {n_plan})" if n_rec >= n_plan else
+                  f"preliminary: {n_rec} of {n_plan} executions recorded")
+        comparable = m.get("in_comparable_set") == "yes"
+        rows.append({
+            "question_id": qid, "manual_measurement_type": mtype, "manual_in_comparable_set": "yes" if comparable else "no",
+            "manual_answer_correct": correct,
+            "manual_completion": {"yes": "complete", "partial": "partial", "no": "answered_incorrectly"}.get(correct, "N/A"),
+            "manual_time_s": num(m.get("student_time_s", "")) if t_ok else None,
+            "manual_clicks": num(m.get("student_clicks", "")) if c_ok else None,
+            "manual_api_requests": None if not_applicable else 0, "manual_llm_tokens": None if not_applicable else 0,
+            "agent_executions_planned": n_plan, "agent_executions_recorded": n_rec,
+            "agent_execution_ids": " ".join(r["execution_id"] for r in ex), "agent_answered": len(answered),
+            "agent_passed_original": sum(truth(r["passed"]) for r in ex),
+            "agent_passed_c1": sum(truth(c.get("c1_passed")) for c in cor),
+            "agent_passed_c1_c2": sum(truth(c.get("c1_c2_passed")) for c in cor),
+            "agent_time_s_median": t["median"], "agent_time_s_min": t["min"], "agent_time_s_max": t["max"],
+            "agent_api_requests_median": req["median"], "agent_api_requests_min": req["min"], "agent_api_requests_max": req["max"],
+            "agent_tokens_median": tok["median"], "agent_tokens_min": tok["min"], "agent_tokens_max": tok["max"],
+            "agent_status": status,
+            "paired_like_for_like": "yes" if comparable and answered else "no",
+        })
+
+    comp = [r for r in rows if r["manual_in_comparable_set"] == "yes"]
+    paired = [r for r in rows if r["paired_like_for_like"] == "yes"]
+    measured = [r for r in rows if r["manual_measurement_type"] not in ("", "not_applicable")]
+    all_cor = [corrected.get(r["execution_id"], {}) for r in agent]
+    by_type: dict[str, list[str]] = {}
+    for r in measured:
+        by_type.setdefault(r["manual_measurement_type"], []).append(r["question_id"])
+    correctness: dict[str, list[str]] = {}
+    for r in measured:
+        correctness.setdefault(r["manual_answer_correct"], []).append(r["question_id"])
+    pass_on = lambda key, rs: sum(r[key] for r in rs)  # noqa: E731
+    summary = {
+        "status": "PRELIMINARY: computed from the agent executions recorded so far; not the final AT-06 analysis",
+        "agent_overall": {
+            "executions_planned": len(tests["execution_plan"]), "executions_recorded": len(agent),
+            "answered": sum(r["completion"] == "answered" for r in agent),
+            "not_answered": sum(r["completion"] != "answered" for r in agent),
+            "passed": {"original": sum(truth(r["passed"]) for r in agent),
+                       "c1": sum(truth(c.get("c1_passed")) for c in all_cor),
+                       "c1_c2": sum(truth(c.get("c1_c2_passed")) for c in all_cor)},
+            "api_requests": _stats([float(r["api_requests"]) for r in agent]),
+            "total_tokens": _stats([float(r["total_tokens"]) for r in agent]),
+            "time_s_answered": _stats([float(r["elapsed_s"]) for r in agent if r["completion"] == "answered"]),
+            "questions_not_yet_recorded": [r["question_id"] for r in rows if r["agent_executions_recorded"] == 0],
+        },
+        "manual_overall": {
+            "questions_measured": len(measured), "by_measurement_type": by_type, "by_correctness": correctness,
+            "api_requests": 0, "llm_tokens": 0,
+            "comparable_set": [r["question_id"] for r in comp],
+            "comparable_time_s": _stats([r["manual_time_s"] for r in comp if r["manual_time_s"] is not None]),
+            "comparable_clicks": _stats([r["manual_clicks"] for r in comp if r["manual_clicks"] is not None]),
+        },
+        "paired_like_for_like": {
+            "questions": [r["question_id"] for r in paired],
+            "manual_correct": sum(r["manual_answer_correct"] == "yes" for r in paired),
+            "agent_passed": {k: f"{pass_on(f'agent_passed_{k}', paired)} of {sum(r['agent_executions_recorded'] for r in paired)}"
+                             for k in ("original", "c1", "c1_c2")},
+            "manual_time_s": _stats([r["manual_time_s"] for r in paired if r["manual_time_s"] is not None]),
+            "agent_time_s_of_question_medians": _stats([r["agent_time_s_median"] for r in paired]),
+            "manual_clicks": _stats([r["manual_clicks"] for r in paired if r["manual_clicks"] is not None]),
+            "agent_api_requests_of_question_medians": _stats([r["agent_api_requests_median"] for r in paired]),
+            "agent_tokens_of_question_medians": _stats([r["agent_tokens_median"] for r in paired]),
+            "manual_api_requests": 0, "manual_llm_tokens": 0,
+        },
+        "excluded_from_like_for_like": [
+            {"question_id": r["question_id"], "manual_measurement_type": r["manual_measurement_type"],
+             "agent_status": r["agent_status"], "agent_answered": r["agent_answered"]}
+            for r in rows if r["paired_like_for_like"] != "yes"],
+        "timing_definitions": {
+            "manual": "first click to the last requested item reported (screenshot clicks excluded); question reading excluded",
+            "agent": "elapsed_s: question submitted to final answer; excludes typing the question; includes provider latency and pacing",
+        },
+        "inputs": {p: hashlib.sha256((out / Path(p).name).read_bytes()).hexdigest()
+                   for p in (MANUAL_FILE, RESULTS_FILE, CORRECTED_RESULTS_FILE, TESTS_FILE) if (out / Path(p).name).exists()},
+    }
+    return {"rows": rows, "summary": summary}
+
+
+def write_preliminary_comparison(root: Path = REPO_ROOT, out_dir: Path | None = None) -> tuple[Path, Path]:
+    """Write preliminary_comparison.csv / .json (deterministic: same inputs give identical bytes)."""
+    out = Path(out_dir) if out_dir else root / OUT_DIR
+    res = preliminary_comparison(root, out)
+    fmt = lambda v: "" if v is None else (f"{v:g}" if isinstance(v, float) else v)  # noqa: E731
+    csv_path, json_path = out / Path(PRELIM_CSV).name, out / Path(PRELIM_JSON).name
+    with open(csv_path, "w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=PRELIM_COLUMNS, lineterminator="\n")
+        w.writeheader()
+        w.writerows({k: fmt(r[k]) for k in PRELIM_COLUMNS} for r in res["rows"])
+    json_path.write_text(json.dumps(res["summary"], indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    return csv_path, json_path
+
+
 # =========================================================================== scripted oracle (offline dry run)
 def oracle_script(qid: str, tests: dict) -> list:
     """A scripted fake LLM that behaves correctly for each question (used for the offline dry
@@ -1392,6 +1559,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("dry-run")
     sub.add_parser("evaluate")
     sub.add_parser("status")
+    sub.add_parser("compare-manual")
     ri = sub.add_parser("record-interrupted")
     ri.add_argument("execution_id")
     r = sub.add_parser("run")
@@ -1425,6 +1593,13 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if all(r["passed"] for r in rows) else 1
     if a.cmd == "status":
         print(json.dumps(campaign_status(), indent=1))
+        return 0
+    if a.cmd == "compare-manual":
+        paths = write_preliminary_comparison()
+        s = json.loads(paths[1].read_text(encoding="utf-8"))
+        print(f"[compare-manual] PRELIMINARY: {s['agent_overall']['executions_recorded']} of "
+              f"{s['agent_overall']['executions_planned']} agent executions recorded; like-for-like questions "
+              f"{s['paired_like_for_like']['questions']}; wrote {', '.join(p.relative_to(REPO_ROOT).as_posix() for p in paths)}")
         return 0
     if a.cmd == "record-interrupted":
         row = record_interrupted(a.execution_id)

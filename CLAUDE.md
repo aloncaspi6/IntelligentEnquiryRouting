@@ -36,5 +36,6 @@ Academic project (Foundations of Data Science, Final Project Option A): a Stream
 .venv/bin/streamlit run app.py                            # five screens; the agent needs GEMINI_API_KEY in .env
 .venv/bin/python agent_evaluation.py status               # Stage 7 campaign: recorded / remaining executions, today's requests (offline)
 .venv/bin/python agent_evaluation.py evaluate             # offline re-scoring: original, C1, C1 + C2 (never re-runs an execution)
+.venv/bin/python agent_evaluation.py compare-manual       # offline AT-06 preliminary comparison (manual vs recorded executions)
 ```
 Live campaign sessions (`agent_evaluation.py run --already-used-today N …`) need the student's explicit approval and the AI Studio "used today" figure; never repeat a recorded execution.
