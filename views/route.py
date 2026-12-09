@@ -5,6 +5,7 @@ import streamlit as st
 
 import app_charts as C
 import app_data as A
+import app_guide as G
 import app_ui as U
 
 c = U.ctx()
@@ -74,6 +75,7 @@ with d2:
     st.markdown('<div class="ier-card"><div class="ier-card-title">Most likely categories</div>'
                 + U.ranked_list([(n, p) for _, n, p in res["top3"]]) + "</div>", unsafe_allow_html=True)
 
+st.caption("**Confidence**: " + G.HELP["confidence"] + " **Review threshold**: " + G.HELP["threshold"])
 U.section("All 12 categories", "Calibrated probabilities in the documented category order")
 prob = A.probability_table(res, order, names)
 st.plotly_chart(C.probability_bar(prob, res["suggested_category"], res["threshold"] if res["rule_type"] == "threshold" else None),

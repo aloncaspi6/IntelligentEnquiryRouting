@@ -4,7 +4,7 @@ A Python/Streamlit application that classifies banking customer enquiries into 1
 
 Final project for **Foundations of Data Science — Final Project, Option A ("Customer-Enquiry Routing App")**.
 
-> **Status (2026-12-09):** Stages 0–6 and G-FREEZE are complete, approved, committed and pushed (Stage 6: `317edd2` plus independent-review fixes `856503c`). 496 checks pass. The LLM analysis agent answered the worked request live (Gemini API free tier, `gemini-3.6-flash`). **Stage 7 (testing and integration) is in progress: the 20-execution agent test campaign started on 2026-12-06 (all 20 executions recorded by 2026-12-09; 13 pass under the original conditions, 15 with the documented correction C1, 16 with C1 and C2, 17 with C1, C2 and C3; of the three remaining failures, two are Gemini service errors and one (E12) is kept as a failure by the student's decision; the final analysis and the manual-versus-agent comparison are in [docs/stage7_final_evaluation.md](docs/stage7_final_evaluation.md); Stage 7 awaits independent review and final approval). A manual evaluation session for AT-06 took place on 2026-12-07. Its results and a preliminary comparison are documented; the comparison has been regenerated over all 20 executions, and the final AT-06 analysis is pending. The full fresh-clone check (AC-01) was verified on macOS arm64. Stage 8 has not started.** The three classifiers are trained on the fit subset; C and the Route classifier were chosen on selection; T and the review threshold were fitted on calibration; the message groups are fitted on the fit subset only. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/HANDOFF.md](docs/HANDOFF.md).
+> **Status (2026-12-09):** Stages 0–7 and G-FREEZE are complete and approved (Stage 6: `317edd2` plus independent-review fixes `856503c`; **Stage 7 closed on 2026-12-09** after independent review and student approval, final commit `396c2e9`). 546 checks pass. A **post-evaluation UI usability revision** (2026-12-09; [docs/ui_usability_revision.md](docs/ui_usability_revision.md)) adds legends, explanations and a misclassified-message filter; it awaits the student's review and is not yet committed. The Stage 7 results describe the interface before that revision. The LLM analysis agent answered the worked request live (Gemini API free tier, `gemini-3.6-flash`). **Stage 7 (testing and integration): the 20-execution agent test campaign started on 2026-12-06 (all 20 executions recorded by 2026-12-09; 13 pass under the original conditions, 15 with the documented correction C1, 16 with C1 and C2, 17 with C1, C2 and C3; of the three remaining failures, two are Gemini service errors and one (E12) is kept as a failure by the student's decision; the final analysis and the manual-versus-agent comparison are in [docs/stage7_final_evaluation.md](docs/stage7_final_evaluation.md)). A manual evaluation session for AT-06 took place on 2026-12-07; the final AT-06 comparison is in the same document. The full fresh-clone check (AC-01) was verified on macOS arm64. Stage 8 has not started.** The three classifiers are trained on the fit subset; C and the Route classifier were chosen on selection; T and the review threshold were fitted on calibration; the message groups are fitted on the fit subset only. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## Implemented vs planned
 
@@ -12,7 +12,7 @@ Final project for **Foundations of Data Science — Final Project, Option A ("Cu
 |---|---|
 | Reproducible, checksum-verified BANKING77 download (`data.py download` / `verify`) | |
 | Training-only exploration (`data.py explore`, `results/stage1a/`) | |
-| Frozen 12 categories (`data/intents.json`) and `config.json` inputs | Final approval of Stage 7 (analysis done, awaiting review); report, video (Stage 8) |
+| Frozen 12 categories (`data/intents.json`) and `config.json` inputs | Report, video (Stage 8) |
 | Duplicate/conflict handling and the grouped stratified 70/15/15 split (`data.py prepare`, `data/processed/`) | |
 | Stage 2 classifiers (`models.py`, `train_evaluate.py --stage 2`): frequency baseline, TF-IDF + LR, frozen MiniLM + LR; six selection scores; saved models in `models/` | |
 | Stage 3 (`train_evaluate.py --stage 3`, approved and committed): temperature scaling on calibration, review threshold, `metrics.csv` / `predictions.csv` / `calibration.csv` for fit/selection/calibration; paired-bootstrap and test-mistake functions (tested on synthetic data, not yet run on test) | |
@@ -34,10 +34,10 @@ A bank's customer-support manager pastes an enquiry and gets:
 
 | Screen | What it does |
 |---|---|
-| 1. Data overview | Subset/category selection, counts, text-length distribution, source messages with IDs |
+| 1. Data overview | Subset/category selection, roles of the four data subsets, counts, text-length distribution, duplicates and exclusions (full file versus 12 categories), source messages with IDs |
 | 2. Route an enquiry | 12 calibrated probabilities, top three, suggested category, review status, model ID, CSV export |
-| 3. Explore request groups | K-means / Gaussian-mixture groups (k = 6, 12, 18), representative messages, stability and mutual-information quality panel |
-| 4. Compare models | Baseline vs TF-IDF vs MiniLM-encoder vs calibrated Route classifier; scores, confusion matrix, mistakes, reliability, review-rule outcomes, paired bootstrap |
+| 3. Explore request groups | K-means / Gaussian-mixture groups (k = 6, 12, 18) with the selected method, k and group shown prominently, representative messages with source IDs, explained stability and mutual-information quality panel |
+| 4. Compare models | Baseline vs TF-IDF vs MiniLM-encoder vs calibrated Route classifier; scores with explanations, confusion matrix with a blue/gold legend, misclassified messages filterable by recorded/predicted category (all matching mistakes), reliability, saved review-rule outcomes, paired bootstrap |
 | 5. Ask the analysis agent | LLM requests five validated Python tools; answer with source IDs and an expandable call trace |
 
 ## Architecture

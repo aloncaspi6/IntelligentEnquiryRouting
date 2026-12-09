@@ -1,6 +1,6 @@
 # Stage 7 — Final agent evaluation and AT-06 comparison
 
-**Status (2026-12-09):** this is the final analysis, from commit `df61599` ("stage 7 evaluation correction C3"). It is **ready for independent review and final student approval**; it is not approved. No Gemini API request, campaign execution, evaluation correction, agent/prompt/tool/condition change, UI change or retraining was made for it.
+**Status (2026-12-09): Stage 7 is closed.** This final analysis (commit `396c2e9`, "stage 7 final evaluation", built from `df61599`) was **approved by the independent review and by the student on 2026-12-09**. No Gemini API request, campaign execution, evaluation correction, agent/prompt/tool/condition change, UI change or retraining was made for it. Two wording corrections were made at closure (§2: four executions, not three; §7: where genuine run IDs and source IDs may come from); no result or measurement changed. The later post-evaluation UI revision (`docs/ui_usability_revision.md`) did not affect any figure here: every measurement in this document was made with the earlier interface.
 
 **Reproduce (offline, read-only):**
 
@@ -24,7 +24,7 @@ All figures below come from those files in `results/agent_evaluation/`. A check 
 - **Sessions:** Pacific days 2026-12-06 (E01), 2026-12-07 (E02–E09) and 2026-12-09 (E10–E20).
 
 ## 2. Scoring versions and why there are four
-The pass conditions in `agent_tests.json` were fixed before the campaign. During the campaign, three answers that were correct and grounded failed, because of validator design gaps. Each gap was reproduced read-only and approved by the student as an **evaluation-only correction introduced after the campaign had started**. The agent, the questions, the references and the stored conditions were never changed, and every original evaluation is preserved.
+The pass conditions in `agent_tests.json` were fixed before the campaign. During the campaign, four executions (E01, E02, E03, E13) whose answers were correct and grounded failed, because of three validator design gaps. Each gap was reproduced read-only and approved by the student as an **evaluation-only correction introduced after the campaign had started**. The agent, the questions, the references and the stored conditions were never changed, and every original evaluation is preserved.
 
 | Correction | Date | Gap | Changed |
 |---|---|---|---|
@@ -115,11 +115,12 @@ No repeated question gave contradictory facts across runs. The variation was in 
   - three independent calls ×1 (E02);
   - the dependent `get_metrics` → `find_examples` ×3 (Q04). The second call's filter came from the first call's result.
 - **Official test data:** 0 successful test-split calls; the data-access layer would refuse them (DEC-26/39). No answer stated an official-test figure.
+- **Grounding rule:** a genuine run ID may come from the frozen settings record that is sent to the agent with every question (allowed under C1); source IDs must come from successful tool responses in the same execution.
 - **Unsupported numeric claims:** 0 in all 20 executions. The 94 numbers stated in answers are all supported by a tool result, the settings record or the question.
 - **Unsupported ID claims:**
   - Original evaluation: 4 executions (E01, E02, E03, E13). Each is the genuine development run ID `dev-a4ac9cfe8fe4`, taken from the settings record.
   - Under C1: none.
-  - All source IDs cited (E04, E07, E08, E14, E15, E18, E19) were returned by a tool in the same execution and quoted with their original text.
+  - All source IDs cited (E04, E07, E08, E14, E15, E18, E19) were returned by a successful tool response in the same execution and quoted with their original text; none came from the settings record.
 
 ## 8. Invalid input, clarification and refusal
 - **Q10, official test (E10, E16, E20):** three genuine refusals. The answer explains that runtime retrieval covers development subsets only and points to the Compare models screen. There was no tool call and no figure. Passed in every version.
@@ -246,8 +247,8 @@ The comparison does **not** show that either method is generally better. It show
 
 **Unresolved within Stage 7:** none blocking. The remaining limitations are the AC-01 platform coverage (macOS arm64 only), the methodological limits of the manual comparison, and the post-campaign-start nature of corrections C1–C3, all documented.
 
-## 12. Proposed post-evaluation usability improvements (not implemented)
-The six proposals in `docs/stage7_manual_comparison.md` stay **proposals for a separate post-evaluation UI revision**, which needs the student's approval:
+## 12. Post-evaluation usability improvements
+The six proposals in `docs/stage7_manual_comparison.md` were **implemented after Stage 7 closed**, in a separate post-evaluation UI revision approved by the student on 2026-12-09 (`docs/ui_usability_revision.md`). The AT-06 manual measurements and the agent campaign above evaluated the **earlier** interface; they were not repeated, and no result here describes the revised interface. The original proposals were:
 1. a confusion-matrix legend;
 2. an explanation of the diagonal/off-diagonal cells;
 3. a pair filter for misclassified messages (relevant to Q04);

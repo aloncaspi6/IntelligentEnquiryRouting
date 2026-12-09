@@ -479,7 +479,7 @@ def test_compare_screen_tables_and_fixed_panels(walkthrough, results, ctx) -> No
 
 def test_app_modules_never_import_training_entry_points() -> None:
     """The application modules only load artifacts and run inference."""
-    for f in ("app.py", "app_data.py", "app_charts.py", "app_ui.py", *(f"views/{v}" for v in ("route.py", "overview.py", "groups.py", "compare.py", "assistant.py"))):
+    for f in ("app.py", "app_data.py", "app_charts.py", "app_ui.py", "app_guide.py", *(f"views/{v}" for v in ("route.py", "overview.py", "groups.py", "compare.py", "assistant.py"))):
         src = (ROOT / f).read_text(encoding="utf-8")
         for banned in ("run_stage2", "run_stage3", "run_stage4", "run_freeze", "run_test_evaluation", "fit_temperature",
                        ".fit(", "write_determined", "joblib.dump", "to_csv(results", "open(\"w", "write_text", "write_bytes"):

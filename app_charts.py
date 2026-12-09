@@ -93,8 +93,8 @@ def confusion_heatmap(mat: pd.DataFrame, title: str | None = None) -> go.Figure:
             dark = (diag[i, j] and v > 0.5 * on_max) or (not diag[i, j] and v > 0.6 * off_max)
             fig.add_annotation(x=xs[j], y=ys[i], text="·" if v == 0 else f"{int(v)}", showarrow=False,
                                font=dict(size=11.5 if v else 12, color="white" if dark else (NEUTRAL if v == 0 else INK)))
-    fig.update_yaxes(autorange="reversed", title="recorded category", showgrid=False, ticksuffix=" ")
-    fig.update_xaxes(title="predicted category", tickangle=-38, showgrid=False)
+    fig.update_yaxes(autorange="reversed", title="recorded category (true label)", showgrid=False, ticksuffix=" ")
+    fig.update_xaxes(title="predicted category (model suggestion)", tickangle=-38, showgrid=False)
     return _layout(fig, title, height=560, plot_bgcolor="#FBFAF7")
 
 

@@ -5,6 +5,7 @@ import streamlit as st
 
 import app_charts as C
 import app_data as A
+import app_guide as G
 import app_ui as U
 
 c = U.ctx()
@@ -16,7 +17,8 @@ entry_ids = {e: r["metrics"].loc[r["metrics"]["model_entry"] == e, "model_id"].i
 
 U.page_header("Analytics", "Compare models",
               "Saved results of the four comparison entries on every labelled subset: scores and mistakes, how the Route "
-              "classifier was chosen, how well its confidence is calibrated, and the fixed TF-IDF-versus-encoder comparison.",
+              "classifier was chosen, how well its confidence is calibrated, what the saved review rule does with each message "
+              "(third tab), and the fixed TF-IDF-versus-encoder comparison.",
               U.badge("Read-only · saved results", "neutral", "lock"))
 
 s1, s2 = st.columns(2)
@@ -29,7 +31,7 @@ if subset == "test":
 else:
     U.callout(f"<b>{U.esc(A.SUBSET_LABELS[subset])} — development result, not an independent evaluation.</b> {U.esc(A.SUBSET_ROLES[subset])}", "info")
 
-tabs = st.tabs(["Scores and mistakes", "Training and selection", "Confidence and review · Encoder (MiniLM)", "TF-IDF versus encoder"])
+tabs = st.tabs(["Scores and mistakes", "Training and selection", "Confidence and review rule · Encoder (MiniLM)", "TF-IDF versus encoder"])
 
 # ---------------------------------------------------------------- A. Scores and mistakes
 with tabs[0]:
@@ -38,9 +40,11 @@ with tabs[0]:
                 f'{U.esc(s["description"])}</div>', unsafe_allow_html=True)
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Messages (n)", f"{s['n']:,}")
-    m2.metric("Accuracy", f"{s['accuracy']:.4f}", help="Share of messages whose suggested category equals the recorded one.")
-    m3.metric("Macro-F1", f"{s['macro_f1']:.4f}", help="Unweighted mean of the 12 per-category F1 scores.")
-    m4.metric("Mean log-loss", f"{s['mean_log_loss']:.4f}", help="Natural log; lower is better.")
+    m2.metric("Accuracy", f"{s['accuracy']:.4f}", help=G.HELP["accuracy"])
+    m3.metric("Macro-F1", f"{s['macro_f1']:.4f}", help=G.HELP["macro_f1"])
+    m4.metric("Mean log-loss", f"{s['mean_log_loss']:.4f}", help=G.HELP["log_loss"])
+    st.caption("Accuracy and macro-F1: higher is better (1 = every message correct). Log-loss: lower is better; it also "
+               "rewards confident correct answers and penalises confident mistakes. Hover over ⓘ for details.")
     comp = pd.DataFrame([{"model": A.ENTRY_LABELS[e], "model_id": entry_ids[e], **{k: A.score_summary(r["metrics"], e, subset)[k]
                           for k in ("accuracy", "macro_f1", "mean_log_loss")}} for e in A.ENTRY_ORDER])
     rows = "".join(
@@ -65,24 +69,54 @@ with tabs[0]:
         U.section("Per-category results", "precision · recall · F1")
         pc = A.per_category_table(r["metrics"], entry, subset, names)
         U.show(pc, "cmp_percat", "per_category", height=470)
-        st.caption("A category that is never predicted has precision 0 by convention (DEC-09); such rows are flagged.")
+        st.caption("**Precision**: of the messages predicted as the category, the share that belong to it. **Recall**: of the "
+                   "messages that belong to it, the share found. **F1** combines both. **Messages (support)** = recorded messages. "
+                   "A category that is never predicted has precision 0 by convention (DEC-09); such rows are flagged.")
         U.download(pc, "Download per-category results", f"per_category_{entry}_{subset}.csv", "dl_cmp_percat")
     with b:
-        U.section("Confusion matrix", "rows = recorded · columns = predicted")
+        U.section("Confusion matrix", "rows = recorded category · columns = predicted category")
         cm = A.confusion_table(r["metrics"], entry, subset, order, names)
+        st.markdown(G.confusion_legend_html(cm), unsafe_allow_html=True)
         st.plotly_chart(C.confusion_heatmap(cm), width="stretch", key="cmp_cm_chart")
         U.download(cm.reset_index(), "Download confusion matrix", f"confusion_{entry}_{subset}.csv", "dl_cmp_cm")
 
-    mis = A.misclassified_table(r, entry, subset, names)
-    U.section("Misclassified messages", f"up to ten, most confident first · showing {len(mis)}")
-    if mis.empty:
+    allmis = G.all_mistakes(r, entry, subset, names)
+    U.section("Misclassified messages", f"{len(allmis)} mistakes for this model and subset · most confident first")
+    f1, f2, f3 = st.columns([1, 1, 0.8])
+    present = lambda col: [c for c in order if c in set(allmis[col])]
+    for k_, col_ in (("cmp_mis_recorded", "recorded_category"), ("cmp_mis_predicted", "predicted_category")):
+        if st.session_state.get(k_, G.ANY) not in (G.ANY, *present(col_)):
+            st.session_state[k_] = G.ANY  # the model or subset changed: that category has no mistakes any more
+    rec = f1.selectbox("Recorded category", [G.ANY, *present("recorded_category")], key="cmp_mis_recorded",
+                       format_func=lambda x: "Any recorded category" if x == G.ANY else names[x],
+                       help="The category the message really belongs to (a row of the confusion matrix).")
+    pred = f2.selectbox("Predicted category", [G.ANY, *present("predicted_category")], key="cmp_mis_predicted",
+                        format_func=lambda x: "Any predicted category" if x == G.ANY else names[x],
+                        help="The category the model suggested (a column of the confusion matrix).")
+    show_all = f3.toggle("Show every matching mistake", key="cmp_mis_all",
+                         help="Off: the ten most confident matching mistakes. On: all of them.")
+    mis, total = G.filter_mistakes(allmis, rec, pred, show_all=show_all)
+    filtered = rec != G.ANY or pred != G.ANY
+    st.caption(f"**{total} matching mistake{'s' if total != 1 else ''}** · showing {len(mis)}"
+               + ("" if show_all or total <= len(mis) else " (the most confident) — turn on “Show every matching mistake” to see the rest")
+               + ". Choose both categories to list the messages behind one gold cell of the matrix.")
+    if allmis.empty:
         U.callout("No misclassified messages for this model and subset.", "success")
-    U.show(mis, "cmp_mistakes", "mistakes", text=True)
+    elif mis.empty:
+        U.callout(f"No message recorded as <b>{U.esc('any category' if rec == G.ANY else names[rec])}</b> was predicted as "
+                  f"<b>{U.esc('any category' if pred == G.ANY else names[pred])}</b> by this model on this subset. "
+                  "Choose other categories or set a filter back to “Any”.", "neutral")
+    if not mis.empty:
+        U.show(mis, "cmp_mistakes", "mistakes", text=True)
+    if not filtered and not allmis.empty:
+        pairs = G.mistake_pairs(allmis, names).head(5)
+        st.caption("Most frequent pairs: " + " · ".join(f"{p} ({m})" for p, m in zip(pairs["label"], pairs["mistakes"])))
     r1, r2 = st.columns([3, 1])
     with r1:
         U.reader(mis, f"cmp_reader_{entry}_{subset}", names)
     with r2:
-        U.download(mis, "Download misclassified messages", f"mistakes_{entry}_{subset}.csv", "dl_cmp_mistakes")
+        if not mis.empty:
+            U.download(mis, "Download these mistakes", f"mistakes_{entry}_{subset}.csv", "dl_cmp_mistakes")
 
 # ---------------------------------------------------------------- B. Training and selection
 with tabs[1]:
@@ -90,11 +124,13 @@ with tabs[1]:
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Chosen method", "Encoder (MiniLM)" if cs["method"] == "minilm" else "TF-IDF")
     m2.metric("C", f"{cs['C']:g}")
-    m3.metric("Temperature T", f"{cs['temperature']:.4f}", help=f"Full precision: {cs['temperature']!r}")
-    m4.metric("Review rule", cs["rule"])
+    m3.metric("Temperature T", f"{cs['temperature']:.4f}", help=G.HELP["temperature"] + f" Full precision: {cs['temperature']!r}")
+    m4.metric("Review rule", cs["rule"], help=G.HELP["threshold"])
     a, b = st.columns([1, 1.3], gap="large")
     with a:
         U.section("Selection log-loss by C", "fit-trained, scored on selection")
+        st.caption("C controls regularisation (smaller C = simpler model). For each method the C with the lowest selection "
+                   "log-loss was kept; the lower of the two methods became the Route classifier.")
         st.plotly_chart(C.selection_curves(sel), width="stretch", key="cmp_sel_chart")
     with b:
         U.section("Six fitted versions")
@@ -108,13 +144,29 @@ with tabs[2]:
     st.markdown(f'<div class="ier-desc" style="margin:2px 0 12px">Always the <b>chosen classifier</b> (<code>{U.esc(cs["base_model_id"])}</code>) '
                 f"with original (T = 1) versus temperature-adjusted (T = {cs['temperature']:.4f}) probabilities on the selected subset. "
                 "The model selector does not change this panel.</div>", unsafe_allow_html=True)
+    rule_text = (f"confidence ≥ {U.pct(cs['threshold'], 0)} → routed automatically; below → human review"
+                 if cs["rule_type"] == "threshold" else "every enquiry goes to human review")
+    U.section("Saved review rule · what happens to the messages", rule_text)
+    st.caption(G.HELP["threshold"] + " " + G.HELP["error_auto"])
+    subs = [(A.SUBSET_LABELS[subset], subset)] + ([(A.SUBSET_LABELS["test"], "test")] if subset != "test" and "test" in subsets else [])
+    for label, sub in subs:
+        out = A.saved_rule_outcome(r["calibration"], sub)
+        st.markdown(f'<div class="ier-card-title" style="margin:10px 0 4px">{U.esc(label)}</div>', unsafe_allow_html=True)
+        if out["rule_type"] == "review_every_enquiry":
+            U.callout("Review every enquiry: 0 accepted, all messages require review, coverage 0, error Undefined.", "neutral")
+        U.kpis(G.review_tiles(out), columns=4)
+    if "test" not in subsets:
+        U.callout("Official test results are not available.", "neutral")
+
+    U.section("Calibration of the confidence", "original (T = 1) versus temperature-adjusted probabilities")
+    st.caption(G.HELP["confidence"] + " " + G.HELP["temperature"] + " " + G.HELP["calibration"])
     orig, adj = A.reliability_table(r["calibration"], subset, "original"), A.reliability_table(r["calibration"], subset, "adjusted")
     lo_o = A.score_summary(r["metrics"], "encoder", subset)["mean_log_loss"]
     lo_a = A.score_summary(r["metrics"], "route", subset)["mean_log_loss"]
     m1, m2, m3 = st.columns(3)
     m1.metric("Mean log-loss, original", f"{lo_o:.4f}")
     m2.metric("Mean log-loss, adjusted", f"{lo_a:.4f}", delta=f"{lo_a - lo_o:+.4f}", delta_color="inverse")
-    m3.metric("Saved temperature T", f"{cs['temperature']:.4f}")
+    m3.metric("Saved temperature T", f"{cs['temperature']:.4f}", help=G.HELP["temperature"])
     a, b = st.columns([1.2, 1], gap="large")
     with a:
         U.section("Reliability", "points below the line = overconfident")
@@ -130,7 +182,9 @@ with tabs[2]:
         U.download(pd.concat([orig.assign(version="original"), adj.assign(version="adjusted")], ignore_index=True),
                    "Download reliability bins", f"reliability_{subset}.csv", "dl_cmp_rel")
 
-    U.section("Review-rule outcomes", f"five thresholds on {A.SUBSET_LABELS[subset]} · adjusted probabilities")
+    U.section("Review-rule outcomes at five thresholds", f"{A.SUBSET_LABELS[subset]} · adjusted probabilities")
+    st.caption(G.HELP["coverage"] + " A higher threshold sends more messages to review (lower coverage) and usually "
+               "lowers the error among automatic routes. The gold marker is the saved threshold.")
     thr = A.threshold_table(r["calibration"], subset)
     saved_t = cs["threshold"] if cs["rule_type"] == "threshold" else None
     a, b = st.columns([1, 1.2], gap="large")
@@ -142,20 +196,6 @@ with tabs[2]:
             st.caption("Official test threshold outcomes are diagnostic only; the threshold was chosen on calibration and is never re-selected from test results.")
         st.caption("If no message is accepted at a threshold, its error is Undefined (an empty cell in the CSV), not 0.")
         U.download(thr, "Download threshold outcomes", f"thresholds_{subset}.csv", "dl_cmp_thr")
-
-    cols = st.columns(2, gap="large")
-    for col, (label, sub) in zip(cols, ((A.SUBSET_LABELS[subset], subset), (A.SUBSET_LABELS["test"], "test" if "test" in subsets else None))):
-        with col:
-            U.section(f"Saved rule · {label}")
-            if sub is None:
-                U.callout("Official test results are not available.", "neutral")
-                continue
-            out = A.saved_rule_outcome(r["calibration"], sub)
-            if out["rule_type"] == "review_every_enquiry":
-                U.callout("Review every enquiry: 0 accepted, all messages require review, coverage 0, error Undefined.", "neutral")
-            U.kpis([("Routed automatically", f"{out['accepted']} / {out['n']}", f"coverage {U.pct(out['coverage'])}"),
-                    ("Sent to review", f"{out['review_required']}", "messages"),
-                    ("Wrong among routed", f"{out['wrong_accepted']}", f"error {U.pct(out['error'], 2)}")], columns=3)
 
     U.section("Evidence for the saved rule", "calibration · smallest t with ≥ 20 accepted and error ≤ 5 %")
     U.show(A.threshold_table(r["calibration"], "calibration"), "cmp_cal_thr", "thresholds")

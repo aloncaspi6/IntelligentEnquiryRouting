@@ -14,11 +14,11 @@ Required by the project specification (PDF p.23, SPEC.md SW-08..SW-10).
 | Category | Required | Logged | Entries |
 |---|---|---|---|
 | Design | 2 | 3 | #1, #2, #20 |
-| Implementation | 2 | 13 | #3, #5, #7, #10, #12, #15, #17, #19, #21, #25, #29, #31, #35 |
+| Implementation | 2 | 14 | #3, #5, #7, #10, #12, #15, #17, #19, #21, #25, #29, #31, #35, #37 |
 | Checking / debugging | 2 | 20 | #4, #6, #8, #9, #11, #13, #14, #16, #18, #22, #23, #24, #26, #27, #28, #30, #32, #33, #34, #36 |
 | Corrected or rejected suggestion | ≥ 2 | 6 | #2 (student corrections to the AI-written spec), #6 (student corrections to AI-written tests), #9 (student corrections to the AI's Stage 2 test and missing overwrite safeguard), #24 (five independent-review corrections to the AI's Stage 6 code), #26 (student corrections to the AI's Stage 7 validators and quota guard), #27 (independent-review corrections to five validator edge cases) |
 
-_Tracker verified against the entries on 2026-12-09. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23, #25 and #28–#36 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6, #9, #24, #26 and #27 (corrections of AI output raised by the student or by the review the student arranged) are counted._
+_Tracker verified against the entries on 2026-12-09. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23, #25 and #28–#37 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6, #9, #24, #26 and #27 (corrections of AI output raised by the student or by the review the student arranged) are counted._
 
 ## Roles and review record
 
@@ -1185,3 +1185,34 @@ Documentation only (`PROJECT_STATUS.md`, `docs/HANDOFF.md`, `SPEC.md`, `ROADMAP.
 
 ### Files
 `agent_evaluation.py`, `checks/test_agent_evaluation.py`, `results/agent_evaluation/final_executions.csv`, `final_by_question.csv`, `final_comparison.csv`, `final_analysis.json`, `docs/stage7_final_evaluation.md`, documentation. Not yet committed.
+
+## Interaction #37 — Implementation: Stage 7 closure and post-evaluation UI usability revision
+- **Date:** 2026-12-09
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Implementation
+- **Corrected / rejected suggestion:** No.
+
+### Prompt (excerpt)
+> The independent review has approved the Stage 7 implementation and final analysis. By submitting this prompt, the student approves closing Stage 7 and starting a separate post-evaluation UI usability revision. … Specifically verify that the manual UI can now retrieve all three selection messages for the Card delivery time → Card delivery mistake pair. … Do not retroactively claim that the improved interface was used during the experiment.
+
+### What the AI did
+- Recorded the closure and made the two requested wording corrections in `docs/stage7_final_evaluation.md` (four affected executions; run IDs from the settings record versus source IDs from tool responses). No figure changed.
+- Before editing, found that `app_data.py` is one of the fingerprinted files of the Stage 7 agent configuration (`agent_evaluation.CODE_FILES`), and that the agent's `predict_enquiry` tool imports it. Changing it would have altered the evaluated agent code. The new helpers therefore went into a separate module, `app_guide.py`, with a check that every fingerprinted file still matches `agent_tests.json`.
+- **Implemented the revision:**
+  - the confusion-matrix legend;
+  - the mistake filters with *show all* and the total matching count;
+  - review-rule tiles moved to the top of their tab;
+  - metric, calibration and clustering explanations;
+  - the data roles and the duplicates table (full file versus 12 categories);
+  - a prominent clustering selection;
+  - plain-word headings, with CSV exports unchanged.
+- One headless-Chrome screenshot attempt captured only Streamlit's loading skeleton. It was not pursued, per the student's standing instruction; visual inspection is left to the student.
+
+### Executed verification (actual output)
+- `checks/test_ui_usability.py`: 50 new checks. They confirm that the three Q04 messages are retrievable, while the earlier list exposed two of them.
+- 8 mutations, each caught.
+- `pytest checks` → 546 passed.
+- Freeze verified; the Stage 7 results regenerate byte-identically; no change under `data/`, `models/`, `results/` or `config.json`; `git diff --check` clean. No API request.
+
+### Files
+`app_guide.py` (new), `app_ui.py`, `app_charts.py`, `views/compare.py`, `views/overview.py`, `views/groups.py`, `views/route.py`, `checks/test_ui_usability.py` (new), `checks/test_app.py`, `docs/ui_usability_revision.md` (new), `docs/stage7_final_evaluation.md`, documentation. Not yet committed.

@@ -14,6 +14,7 @@ import pandas as pd
 import streamlit as st
 
 import app_data as A
+import app_guide as G
 
 # --------------------------------------------------------------------------- design tokens
 INK, SLATE7, SLATE5, SLATE3 = "#1B2533", "#3B4A5E", "#66758A", "#A9B2BF"
@@ -226,15 +227,20 @@ def ranked_list(rows: list[tuple[str, float]]) -> str:
     return f'<ul class="ier-rank">{items}</ul>'
 
 
-def message_card(source_id: str, text: str, meta_html: str = "") -> str:
-    return (f'<div class="ier-msg"><div class="meta"><code>{esc(source_id)}</code>{meta_html}</div>'
+def message_card(source_id: str, text: str, meta_html: str = "", id_label: str = "") -> str:
+    lab = f'<span>{esc(id_label)}</span>' if id_label else ""
+    return (f'<div class="ier-msg"><div class="meta">{lab}<code>{esc(source_id)}</code>{meta_html}</div>'
             f'<div class="txt">{esc(text)}</div></div>')
 
 
-def show(df: pd.DataFrame, key: str, table: str, where=st, text: bool = False, **kw) -> None:
+def show(df: pd.DataFrame, key: str, table: str, where=st, text: bool = False, headings: dict | None = None, **kw) -> None:
     """A table with "Undefined" for missing values (DEC-25) and the table's display formats.
-    Only the shown copy is formatted; the DataFrame given to the CSV download is unchanged."""
-    cfg = {"text": st.column_config.TextColumn(width="large")} if text and "text" in df.columns else None
+    Only the shown copy is formatted; the DataFrame given to the CSV download is unchanged.
+    Column headings are shown in plain words (the CSV keeps the original column names)."""
+    names = {**G.HEADINGS, **(headings or {})}
+    cfg = {c: st.column_config.Column(names.get(str(c), str(c))) for c in df.columns}
+    if text and "text" in df.columns:
+        cfg["text"] = st.column_config.TextColumn(names["text"], width="large")
     if "height" not in kw and len(df) <= 14:
         kw["height"] = 35 * (len(df) + 1) + 3  # fit short tables exactly (no blank rows, no inner scroll)
     where.dataframe(A.display_frame(df, A.FORMATS[table]), hide_index=True, width="stretch", key=key, column_config=cfg, **kw)
@@ -253,7 +259,7 @@ def reader(df: pd.DataFrame, key: str, names: dict) -> None:
     with st.expander("Read a full message", icon=":material/article:"):
         sid = st.selectbox("Message", [o[0] for o in opts], format_func=labels.get, key=key)
         row = df[df["source_id"] == sid].iloc[0]
-        st.markdown(message_card(sid, row["text"], esc(labels[sid].split(" — ", 1)[-1])), unsafe_allow_html=True)
+        st.markdown(message_card(sid, row["text"], esc(labels[sid].split(" — ", 1)[-1]), id_label="Source ID"), unsafe_allow_html=True)
 
 
 # --------------------------------------------------------------------------- cached, read-only loaders
