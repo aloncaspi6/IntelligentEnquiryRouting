@@ -8,7 +8,8 @@
   "passed": {
    "original": 13,
    "c1": 15,
-   "c1_c2": 16
+   "c1_c2": 16,
+   "c1_c2_c3": 17
   },
   "api_requests": {
    "n": 20,
@@ -115,7 +116,8 @@
   "agent_passed": {
    "original": "5 of 6",
    "c1": "6 of 6",
-   "c1_c2": "6 of 6"
+   "c1_c2": "6 of 6",
+   "c1_c2_c3": "6 of 6"
   },
   "manual_time_s": {
    "n": 4,
@@ -212,7 +214,7 @@
  "inputs": {
   "results/agent_evaluation/manual_comparison.csv": "7be1275feb5130343fcc6ffc33455f2ceb2f144cf9ad8e5ec51bf0538496a95f",
   "results/agent_evaluation/agent_results.csv": "66dd6b38fb2598980fa6dbee9d46f67103d9f6cbfd00ba73d81f93c50207f956",
-  "results/agent_evaluation/agent_results_corrected.csv": "1e2c2e16a419e47962243d43c11c890f0e7a5c1884a7acb3f96db2e0f4d71dfe",
+  "results/agent_evaluation/agent_results_corrected.csv": "576f5b6518d871f9d3368ae4efeef01ba5b1683c5339454e0c9aae8648a4b703",
   "results/agent_evaluation/agent_tests.json": "e7665ff69947df2ef78b409da82768974b54828151265582c2710b4996c82a4a"
  }
 }

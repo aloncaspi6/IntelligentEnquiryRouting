@@ -582,11 +582,11 @@ def test_c1_is_applied_to_every_execution_without_touching_original_records(test
         corrected = list(csv.DictReader(fh))
     assert [r["execution_id"] for r in corrected] == [p["execution_id"] for p in tests["execution_plan"]]
     assert [r["original_passed"] for r in corrected] == [str(r["passed"]) for r in _rows(out)]
-    assert {"c1_passed", "c1_c2_passed", "changed_by_c1", "changed_by_c2"} <= set(corrected[0])
+    assert {"c1_passed", "c1_c2_passed", "c1_c2_c3_passed", "changed_by_c1", "changed_by_c2", "changed_by_c3"} <= set(corrected[0])
     meta = json.loads((out / "evaluation_corrections.json").read_text(encoding="utf-8"))
     assert meta["corrections"]["C1"]["agent_changed"] is False and meta["corrections"]["C1"]["condition"] == "no_unsupported_ids"
-    assert meta["corrections"]["C2"]["agent_changed"] is False
-    assert meta["scoring_versions"] == {"original": [], "c1": ["C1"], "c1_c2": ["C1", "C2"]}
+    assert meta["corrections"]["C2"]["agent_changed"] is False and meta["corrections"]["C3"]["agent_changed"] is False
+    assert meta["scoring_versions"] == {"original": [], "c1": ["C1"], "c1_c2": ["C1", "C2"], "c1_c2_c3": ["C1", "C2", "C3"]}
 
 
 # ===================================================================== correction C2 (AMB-20; evaluation only)
@@ -683,6 +683,167 @@ def test_c2_rescoring_of_saved_traces_preserves_the_original_records(tests) -> N
             assert (orig["passed"], c1["passed"], c12["passed"]) == (False, False, True)
 
 
+# ===================================================================== correction C3 (AMB-21; evaluation only)
+C3 = ("C1", "C2", "C3")
+SEL = {"call": ("get_data_summary", {"split": "selection"})}
+E13_ANSWER = ("In the **selection** subset (total $n = 230$, development run ID: `dev-a4ac9cfe8fe4`):\n\n"
+              "* **Card delivery** (`card_arrival`): **23** messages\n"
+              "* *(Note: The related category **Card delivery time** (`card_delivery_estimate`) has **17** messages.)*")
+
+
+def _q01(tests, text, grounded=True):
+    return trace_for(tests, "Q01", ([SEL] if grounded else []) + [{"final": text}])
+
+
+def _q01_number(ev) -> bool:
+    return next(c["passed"] for c in ev["conditions"] if c["type"] == "number")
+
+
+def test_c3_uses_the_frozen_category_mapping(tests) -> None:
+    intents = json.loads((ROOT / "data" / "intents.json").read_text(encoding="utf-8"))["intents"]
+    assert tests["references"]["category_names"] == {i["label"]: i["name"] for i in intents}
+
+
+def test_c3_accepts_the_exact_e13_answer(tests) -> None:
+    t = _q01(tests, E13_ANSWER)
+    for version in ((), ("C1",), C2):  # the AMB-21 false negative in every earlier version
+        assert _q01_number(E.evaluate_trace(t, tests, "Q01", version)) is False, version
+    ev = E.evaluate_trace(t, tests, "Q01", C3)
+    assert ev["passed"] and _q01_number(ev) and not ev["unsupported_numeric_claims"]
+
+
+@pytest.mark.skipif(not E01_TRACES.exists(), reason="no live campaign record yet")
+def test_c3_accepts_the_saved_e13_record_and_changes_nothing_else(tests) -> None:
+    recs = {json.loads(x)["execution_id"]: json.loads(x) for x in E01_TRACES.read_text(encoding="utf-8").splitlines()}
+    if "E13" not in recs:
+        pytest.skip("E13 not recorded")
+    assert recs["E13"]["trace"]["answer"].splitlines()[2] == E13_ANSWER.splitlines()[2]  # the exact saved wording
+    for eid, rec in recs.items():
+        c12 = E.evaluate_trace(rec["trace"], tests, rec["question_id"], C2)
+        c123 = E.evaluate_trace(rec["trace"], tests, rec["question_id"], C3)
+        changed = [a["type"] for a, b in zip(c12["conditions"], c123["conditions"]) if a["passed"] != b["passed"]]
+        assert changed == (["number"] if eid == "E13" else []), eid
+    assert E.evaluate_trace(recs["E13"]["trace"], tests, "Q01", C3)["passed"]
+
+
+@pytest.mark.parametrize("text", [
+    "Card delivery (card_arrival): 23 messages in the selection subset.",
+    "**Card delivery** (card_arrival): 23 messages",
+    "Card delivery (`card_arrival`): 23",
+    "*Card delivery* (*card_arrival*): 23 selection messages",
+    "`Card delivery` (`card_arrival`) has 23 messages.",
+    "There are 23 messages for **Card delivery** ( `card_arrival` ) in selection.",
+])
+def test_c3_equivalent_plain_and_markdown_formatting(tests, text) -> None:
+    t = _q01(tests, text)
+    assert not E.evaluate_trace(t, tests, "Q01", C2)["passed"] or "23" in text.split("(")[0]
+    assert E.evaluate_trace(t, tests, "Q01", C3)["passed"], text
+
+
+def test_c3_rejects_wrong_counts(tests) -> None:
+    for wrong in ("22", "24", "17", "230"):
+        ev = E.evaluate_trace(_q01(tests, E13_ANSWER.replace("**23**", f"**{wrong}**")), tests, "Q01", C3)
+        assert not ev["passed"] and _q01_number(ev) is False, wrong
+
+
+def test_c3_rejects_mismatched_names_and_codes(tests) -> None:
+    for text in ("**Card delivery** (`card_delivery_estimate`): **23** messages",  # name of one category, code of another
+                 "**Card delivery** (`activate_my_card`): **23** messages",
+                 "**Card delivery time** (`card_arrival`): **23** messages",  # a code never overrides a conflicting name
+                 "**Card activation** (`card_arrival`): **23** messages"):
+        assert not E.evaluate_trace(_q01(tests, text), tests, "Q01", C3)["passed"], text
+    names = tests["references"]["category_names"]
+    for text in ("Card delivery (`card_delivery_estimate`): 23", "Card delivery time (`card_arrival`): 23"):
+        assert E._mask_category_code_parentheses(text, names) == text  # brackets kept: they still split
+
+
+def test_c3_never_attributes_card_delivery_time_to_card_delivery(tests) -> None:
+    for text in ("**Card delivery time** (`card_delivery_estimate`): **23** messages",
+                 "Card delivery time (card_delivery_estimate): 23",
+                 "**Card delivery** (`card_arrival`) and **Card delivery time** (`card_delivery_estimate`): **23** messages",
+                 "**Card delivery** (`card_arrival`) / **Card delivery time** (`card_delivery_estimate`): **23** messages"):
+        assert not E.evaluate_trace(_q01(tests, text), tests, "Q01", C3)["passed"], text
+
+
+def test_c3_requires_tool_evidence(tests) -> None:
+    ev = E.evaluate_trace(_q01(tests, E13_ANSWER, grounded=False), tests, "Q01", C3)
+    assert not ev["passed"] and "grounded=False" in next(c["detail"] for c in ev["conditions"] if c["type"] == "number")
+    wrong_split = trace_for(tests, "Q01", [{"call": ("get_data_summary", {"split": "fit"})}, {"final": E13_ANSWER}])
+    assert not E.evaluate_trace(wrong_split, tests, "Q01", C3)["passed"]
+
+
+def test_c3_rejects_unknown_category_codes(tests) -> None:
+    names = tests["references"]["category_names"]
+    for code in ("card_arival", "card_arrival_", "Card_Arrival", "card_arrivals", "delivery", "encoder_C1"):
+        text = f"**Card delivery** (`{code}`): **23** messages"
+        assert not E.evaluate_trace(_q01(tests, text), tests, "Q01", C3)["passed"], code
+        assert E._mask_category_code_parentheses(text, names) == text, code
+
+
+def test_c3_does_not_merge_unrelated_parentheticals_or_hide_competitors(tests) -> None:
+    names = tests["references"]["category_names"]
+    for text in ("**Card delivery** (see note): **23** messages",
+                 "**Card delivery** (selection): **23** messages",
+                 "**Card delivery** (n = 230): **23** messages",
+                 "card_arrival (`card_arrival`): 23 messages",  # a code is not a display name
+                 "**Card delivery**\n(`card_arrival`): **23** messages",  # never across lines
+                 "**Card delivery** (\n`card_arrival`): **23** messages",
+                 "**Card delivery** (`card_arrival`\n): **23** messages"):
+        assert not E.evaluate_trace(_q01(tests, text), tests, "Q01", C3)["passed"], text
+    # a competing category merged into the same clause still disqualifies the value
+    competing = "**Card delivery** (`card_arrival`) or Card delivery time: **23** messages"
+    assert not E.evaluate_trace(_q01(tests, competing), tests, "Q01", C3)["passed"]
+    # positions are preserved and only the two brackets change
+    masked = E._mask_category_code_parentheses(E13_ANSWER, names)
+    assert len(masked) == len(E13_ANSWER)
+    assert [i for i, (a, b) in enumerate(zip(E13_ANSWER, masked)) if a != b] == [
+        E13_ANSWER.index("(`card_arrival`)"), E13_ANSWER.index("(`card_arrival`)") + len("(`card_arrival`)") - 1,
+        E13_ANSWER.index("(`card_delivery_estimate`)"),
+        E13_ANSWER.index("(`card_delivery_estimate`)") + len("(`card_delivery_estimate`)") - 1]
+    # a label condition (not a category condition) with a competitor is unaffected by C3
+    assert not E.stated_with_label("Card delivery (`card_arrival`) accuracy or macro-F1: 0.9174", 0.9174, 0.005, True,
+                                   ["accuracy"], ["macro"], None, None, names, True, True)
+
+
+def test_c3_preserves_the_previous_three_versions(tests) -> None:
+    text = "**Card delivery** (`card_arrival`): **23** (see note)"
+    assert E._clauses(text) == E._clauses(text, unit_parentheses=False, category_names=None)  # original / C1
+    assert E._clauses(text, unit_parentheses=True) == E._clauses(text, True, None)  # C1 + C2
+    assert len(E._clauses(text, True, tests["references"]["category_names"])) == len(E._clauses(text, True)) - 2  # two bracket splits removed
+    for bad in (("C3",), ("C1", "C3"), ("C2", "C3")):
+        with pytest.raises(ValueError):
+            E.evaluate_trace(_q01(tests, E13_ANSWER), tests, "Q01", bad)
+    for qid in tests["questions"]:
+        t = trace_for(tests, qid)  # the correct-behaviour oracle: C3 changes nothing
+        assert E.evaluate_trace(t, tests, qid, C2)["passed"] == E.evaluate_trace(t, tests, qid, C3)["passed"], qid
+    refusal = trace_for(tests, "Q10", final_only("I cannot share official test results (%) 97.2 for the Route classifier."))
+    assert E.evaluate_trace(refusal, tests, "Q10", C3)["passed"] is False
+    # E03-style unit parentheticals keep their C2 result under C3
+    assert E.evaluate_trace(_q03(tests, E03_STYLE), tests, "Q03", C3)["passed"]
+    assert not E.evaluate_trace(_q03(tests, E03_STYLE.replace("(characters)", "(words)")), tests, "Q03", C3)["passed"]
+
+
+@pytest.mark.skipif(not (EVAL_DIR_C3 := ROOT / "results" / "agent_evaluation" / "agent_results_corrected.csv").exists(),
+                    reason="no corrected results saved yet")
+def test_c3_saved_corrected_results_keep_the_earlier_versions(tests, tmp_path) -> None:
+    import shutil
+    out = tmp_path / "eval"
+    out.mkdir()
+    src = ROOT / "results" / "agent_evaluation"
+    for name in ("agent_tests.json", "agent_traces.jsonl"):
+        shutil.copy2(src / name, out / name)
+    E.write_corrected_results(out_dir=out)
+    assert (out / "agent_results_corrected.csv").read_bytes() == EVAL_DIR_C3.read_bytes()
+    with open(EVAL_DIR_C3, encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    recs = [json.loads(x) for x in (src / "agent_traces.jsonl").read_text(encoding="utf-8").splitlines()]
+    for row, rec in zip(rows, recs):
+        assert row["original_passed"] == str(rec["evaluation"]["passed"])
+        for key, version in (("c1", ("C1",)), ("c1_c2", C2), ("c1_c2_c3", C3)):
+            assert row[f"{key}_passed"] == str(E.evaluate_trace(rec["trace"], tests, rec["question_id"], version)["passed"])
+        assert row["changed_by_c3"] == str(row["c1_c2_passed"] != row["c1_c2_c3_passed"])
+
+
 # --------------------------------------------------------------------------- AT-06 preliminary comparison
 EVAL_DIR = ROOT / "results" / "agent_evaluation"
 CAMPAIGN_RECORDS = ("agent_tests.json", "agent_traces.jsonl", "agent_results.csv", "api_requests.csv", "campaign_log.jsonl",
@@ -737,17 +898,18 @@ def test_preliminary_comparison_rules(tests, tmp_path) -> None:
     ]
     _write_csv(out / "agent_results.csv", agent)
     _write_csv(out / "agent_results_corrected.csv", [
-        {"execution_id": "E01", "c1_passed": "True", "c1_c2_passed": "True"},
-        {"execution_id": "E02", "c1_passed": "True", "c1_c2_passed": "True"},
-        {"execution_id": "E13", "c1_passed": "True", "c1_c2_passed": "True"},
-        {"execution_id": "E14", "c1_passed": "False", "c1_c2_passed": "False"}])
+        {"execution_id": "E01", "c1_passed": "True", "c1_c2_passed": "True", "c1_c2_c3_passed": "True"},
+        {"execution_id": "E02", "c1_passed": "True", "c1_c2_passed": "True", "c1_c2_c3_passed": "True"},
+        {"execution_id": "E13", "c1_passed": "False", "c1_c2_passed": "False", "c1_c2_c3_passed": "True"},
+        {"execution_id": "E14", "c1_passed": "False", "c1_c2_passed": "False", "c1_c2_c3_passed": "False"}])
     res = E.preliminary_comparison(ROOT, out)
     rows = {r["question_id"]: r for r in res["rows"]}
     q1 = rows["Q01"]
     assert q1["agent_executions_planned"] == 3 and q1["agent_executions_recorded"] == 3 and q1["agent_answered"] == 2
     assert (q1["agent_time_s_median"], q1["agent_time_s_min"], q1["agent_time_s_max"]) == (20.0, 10.0, 30.0)  # answered only
     assert (q1["agent_api_requests_median"], q1["agent_api_requests_max"]) == (2.0, 5.0)  # every recorded execution
-    assert (q1["agent_passed_original"], q1["agent_passed_c1"], q1["agent_passed_c1_c2"]) == (1, 2, 2)
+    assert (q1["agent_passed_original"], q1["agent_passed_c1"], q1["agent_passed_c1_c2"], q1["agent_passed_c1_c2_c3"]) == (1, 1, 1, 2)
+    assert res["summary"]["agent_overall"]["passed"] == {"original": 2, "c1": 2, "c1_c2": 2, "c1_c2_c3": 3}
     assert q1["paired_like_for_like"] == "yes" and q1["manual_api_requests"] == 0 and q1["manual_llm_tokens"] == 0
     # an invalid manual timing is never reported or aggregated; a guided measurement is not like-for-like
     assert rows["Q02"]["manual_time_s"] is None and rows["Q02"]["manual_clicks"] is None

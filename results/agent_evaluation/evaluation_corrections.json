@@ -17,6 +17,15 @@
    "rule": "When associating a stated number with its label, a parenthetical that contains only a unit word (characters/chars, words, tokens, %, percent, percentage points; optionally preceded by 'in') does not split the clause. Every other rule is unchanged: other parentheses still split; the label, competitor, unit-word, category, tolerance and tool-grounding checks are applied exactly as before; the change is never applied to other conditions (e.g. genuine_refusal).",
    "scope": "applied identically to all 20 executions, always together with C1; original and C1 evaluations are preserved and reported separately",
    "agent_changed": false
+  },
+  "C3": {
+   "date": "2026-12-09",
+   "condition": "number, rate (label association in stated_with_label only)",
+   "decided_by": "student (resolves AMB-21), after live execution E13; independent review of 9163f0f confirmed E13",
+   "reason": "E13's answer stated the correct, grounded count as '**Card delivery** (`card_arrival`): **23** messages'. The clause splitter cut at the parentheses of the category code, so the category name and the value fell into different clauses and the number condition rejected a correct answer (the AMB-20 mechanism, which C2 covers only for unit words).",
+   "rule": "When associating a stated number with its label, a parenthetical that holds only a category code does not split the clause, provided it immediately follows (on the same line; Markdown bold/italic/backticks allowed) a recorded category display name AND the code is exactly that same category's label in the frozen category mapping (agent_tests.json references.category_names = data/intents.json). Display names are found with the existing longest-first category matcher. Unknown or mismatched codes, codes after another category's name, and all other parentheses still split. The category, label, competitor, unit-word, tolerance and tool-grounding checks are applied exactly as before; no other condition type is affected.",
+   "scope": "applied identically to all 20 executions, always together with C1 and C2; original, C1 and C1 + C2 evaluations are preserved and reported separately",
+   "agent_changed": false
   }
  },
  "scoring_versions": {
@@ -27,6 +36,11 @@
   "c1_c2": [
    "C1",
    "C2"
+  ],
+  "c1_c2_c3": [
+   "C1",
+   "C2",
+   "C3"
   ]
  },
  "original_conditions": "results/agent_evaluation/agent_tests.json (unchanged)",

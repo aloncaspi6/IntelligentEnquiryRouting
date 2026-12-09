@@ -130,6 +130,8 @@ It uses only the **9 recorded agent executions (E01–E09)**:
 
 > **Update 2026-12-09 (regenerated output only; not the final analysis):** after session 3, all 20 executions are recorded, and `compare-manual` was rerun. `preliminary_comparison.csv` / `.json` now report: agent 18 of 20 answered (E06 504, E17 503), passed original 13, C1 15, C1 + C2 16; 40 requests (median 2, range 1–4); 191,723 tokens (median 8,599.5); answered time median 20.9 s (3.1–125.6). Like-for-like questions unchanged (Q02, Q05, Q07, Q08): agent original 5 of 6, C1 6 of 6, C1 + C2 6 of 6 executions; agent time median of question medians 64.4 s (20.5–125.6); tokens median of question medians 9,350. Manual figures unchanged. The figures below are the 2026-12-07 snapshot (9 of 20). The interpretation and the final AT-06 analysis await the student's approval.
 
+> **Update 2026-12-09 (correction C3, after `9163f0f`; regenerated output only):** `compare-manual` now reports a fourth scoring version. Agent passed: original 13, C1 15, C1 + C2 16, **C1 + C2 + C3 17** of 20 (C3 changed only E13; E12 kept failed by the student's AMB-22 decision). Like-for-like (Q02, Q05, Q07, Q08): 5 / 6 / 6 / 6 of 6. Manual figures unchanged. Not the final analysis.
+
 **Agent as of 2026-12-07 (9 of 20 executions):**
 - Completion: 8 answered; 1 infrastructure failure (E06, a 504).
 - Correctness: original 5/9, C1 7/9, C1 + C2 8/9.

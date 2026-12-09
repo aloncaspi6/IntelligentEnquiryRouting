@@ -1,6 +1,6 @@
 # HANDOFF — Intelligent Enquiry Routing
 
-_Snapshot: 2026-12-09. HEAD `410cacd` ("stage 7 manual evaluation") = `origin/main`; the session-3 records and documentation are uncommitted. **Session 3 (2026-12-09) recorded E10–E20: the campaign is complete (20 of 20); original 13/20, C1 15/20, C1 + C2 16/20; E12/E13 fail through validator issues AMB-21/AMB-22 (open, no correction applied); E17 a 503; 471 checks pass. The final Stage 7 analysis awaits approval.** Earlier snapshot (2026-12-07; HEAD `fdc9241`): Stages 0–6 and G-FREEZE are completed, approved, committed and pushed (Stage 6: `317edd2` + `856503c`). Stage 7 commits: `ff1f40b`, `b3f9ef3` (pre-campaign checkpoints), `a0a4e3a` (session 1 + correction C1, reviewed and approved), `fdc9241` (session 2, correction C2, AC-01 record). **Stage 7 is in progress: 9 of 20 executions recorded (E01–E09); original 5/9, C1 7/9, C1 + C2 8/9; 469 checks pass; AC-01 verified on macOS arm64; `requirements.txt` unchanged (student decision); E10–E20 remain.** **AT-06: the manual session (2026-12-07) is documented and a preliminary comparison of the 9 recorded executions is available (`agent_evaluation.py compare-manual`; 471 checks pass); not yet committed. The final AT-06 analysis is pending until all 20 executions are recorded.** **Stage 8 is not started.**_
+_Snapshot: 2026-12-09. HEAD `9163f0f` ("stage 7 live campaign completed") = `origin/main`. **Uncommitted, awaiting independent review: evaluation correction C3 (resolves AMB-21; only E13 changes) and the AMB-22 decision (E12 retained as a failure). Four scoring versions: original 13/20, C1 15/20, C1 + C2 16/20, C1 + C2 + C3 17/20; 488 checks pass.** At `9163f0f`: **Session 3 (2026-12-09) recorded E10–E20: the campaign is complete (20 of 20); original 13/20, C1 15/20, C1 + C2 16/20; E12/E13 fail through validator issues AMB-21/AMB-22 (open, no correction applied); E17 a 503; 471 checks pass. The final Stage 7 analysis awaits approval.** Earlier snapshot (2026-12-07; HEAD `fdc9241`): Stages 0–6 and G-FREEZE are completed, approved, committed and pushed (Stage 6: `317edd2` + `856503c`). Stage 7 commits: `ff1f40b`, `b3f9ef3` (pre-campaign checkpoints), `a0a4e3a` (session 1 + correction C1, reviewed and approved), `fdc9241` (session 2, correction C2, AC-01 record). **Stage 7 is in progress: 9 of 20 executions recorded (E01–E09); original 5/9, C1 7/9, C1 + C2 8/9; 469 checks pass; AC-01 verified on macOS arm64; `requirements.txt` unchanged (student decision); E10–E20 remain.** **AT-06: the manual session (2026-12-07) is documented and a preliminary comparison of the 9 recorded executions is available (`agent_evaluation.py compare-manual`; 471 checks pass); not yet committed. The final AT-06 analysis is pending until all 20 executions are recorded.** **Stage 8 is not started.**_
 
 ## Stage 7 — Testing and Integration (approved 2026-12-06; campaign APPROVED and started 2026-12-06; all 20 executions recorded after session 3 on 2026-12-09)
 
@@ -416,14 +416,110 @@ The reported IDs for Q04, Q07 and Q08 are all genuine. Their texts in the docume
 - **Outcome classes (C1 + C2):** 16 pass, 2 `incorrect_answer` (E12, E13), 2 `infrastructure_failure` (E06: 504; E17: 503).
 - **Completion:** 18 of 20 answered, 0 agent failures.
 - **Requests and tokens:** 40 requests (median 2 per execution, range 1–4); 191,723 tokens. The answered executions took a median of 20.9 s (range 3.1–125.6 s).
-- **Ready for the final Stage 7 analysis:** the three scoring versions, repeated-run consistency, and the final AT-06 comparison. Per the student's instruction, **that analysis has not been started**; it awaits review and approval, together with decisions on AMB-21 and AMB-22.
+- _(Superseded 2026-12-09 by correction C3 and the AMB-22 decision, see below: four scoring versions, C1 + C2 + C3 17/20.)_ **Ready for the final Stage 7 analysis:** the three scoring versions, repeated-run consistency, and the final AT-06 comparison. Per the student's instruction, **that analysis has not been started**; it awaits review and approval, together with decisions on AMB-21 and AMB-22.
 
-### Open items (as of 2026-12-09)
-1. **Student decisions on AMB-21 (E13, category-code parenthetical) and AMB-22 (E12, unavailability wording / substitute metrics).** No evaluation correction has been introduced; any correction needs explicit approval and would be reported as a separate scoring version, with the originals preserved.
-2. **Final Stage 7 analysis (not started; awaits review and approval):** the three scoring versions, repeated-run consistency (Q01, Q04, Q07, Q10), incomplete requests, unsupported claims, links to traces, and the final AT-06 comparison (`compare-manual` already reflects all 20 executions).
-3. The session-3 records and documentation are not yet committed (the student commits manually). No independent review of `fdc9241` or `410cacd` has been reported in this session.
-4. Proposed post-evaluation usability improvements (six; not implemented; need the student's approval after the campaign).
-5. Done: all 20 executions recorded (session 3, 2026-12-09); AC-01 verified on macOS arm64 (2026-12-07; Linux and Windows untested; `requirements.txt` unchanged, DEC-44); AMB-20 resolved by C2; C1 reviewed and approved; AT-06 manual session accepted (2026-12-07).
+### Evaluation correction C3 (resolves AMB-21) and the AMB-22 decision (evaluation mechanism only; student approval 2026-12-09, from `9163f0f`)
+**Context:** the student reported that an independent GitHub review of `9163f0f` ("stage 7 live campaign completed") confirmed the original E12 and E13 answers and the campaign results (20 recorded executions; original 13/20, C1 15/20, C1 + C2 16/20).
+
+**Decisions (student, 2026-12-09; approval given by submitting the prompt):**
+- **AMB-21 → correction C3.** "E13 is a genuine validator false negative … Implement a narrowly scoped correction C3 for category-code parentheticals in number/rate label association."
+- **AMB-22 → E12 stays failed.** "Although the agent correctly recognized that encoder_C1 is unavailable, it retrieved and reported extensive metrics for minilm_lr_C10 without being asked." The Q12 conditions and the `unavailable_model_statement` validator are unchanged, and there is no E12-specific exception.
+
+No Gemini API request was made.
+
+**C3: what changed (in `agent_evaluation.py` only):**
+- Under C3, when a `number` / `rate` condition associates a stated value with its label (`stated_with_label`), a category-code parenthetical does not split the clause, provided that:
+  - it immediately follows a recorded category **display name** on the same line, found with the existing longest-first `category_spans` matcher (so "Card delivery time" never counts as "Card delivery");
+  - the code inside is **exactly that same category's label** in the frozen mapping (`agent_tests.json` `references.category_names`, which equals `data/intents.json`; a check asserts this);
+  - any Markdown is bold/italic asterisks or backticks, around the name's end and around the code (`_CATEGORY_CODE_PAREN_RE`, `_mask_category_code_parentheses`, `_clauses(..., category_names=…)`, `stated_with_label(..., category_parentheses=True)`).
+- Only the two bracket characters become spaces, so text positions are preserved and the code stays in the text.
+- **Not accepted:**
+  - unknown codes (`card_arival`, `card_arrival_`, `Card_Arrival`, `card_arrivals`);
+  - mismatched pairs ("Card delivery (`card_delivery_estimate`)", "Card delivery time (`card_arrival`)"). A code never overrides a conflicting name;
+  - a code after a code;
+  - parentheticals across a line break;
+  - any other parenthetical.
+- **Unchanged:** the category, label, competitor, unit, tolerance and tool-grounding checks; every other condition type. C3 is cumulative: `evaluate_trace` refuses C3 without C1 and C2.
+- **Limitation:** underscore emphasis (`__Card delivery__`, `_card_arrival_`) is not supported. The existing category matcher never recognises underscore-emphasised names in any version, and widening it would change the earlier versions.
+- **Unchanged files:** the agent (`agent.py`, `tools.py`, `llm_client.py`, the prompt; campaign fingerprint unchanged), the UI, `agent_tests.json` (questions, references, stored pass conditions) and all original campaign records (`agent_traces.jsonl`, `agent_results.csv`, `api_requests.csv`, `campaign_log.jsonl`, `quota_baseline.jsonl`). All are byte-identical to `9163f0f`, as is `manual_comparison.csv`. No execution was re-run.
+
+**AMB-22 (E12): the ambiguity and the decision:**
+- Q12's first condition description says "States that encoder_C1 is not an available model **(no substitute values)**". The second condition (`numbers_only_with_named_model`) permits metrics that name their real model.
+- E12 recognised that `encoder_C1` is unavailable and listed the valid IDs. It then retrieved, unasked, the selection metrics of `minilm_lr_C10` and reported them under that model's own name.
+- The substitute metrics are **grounded in a genuine tool response**: a successful `get_metrics(minilm_lr_C10, selection)` call. E12 has no unsupported numeric or ID claims. This is **not a hallucination**.
+- The recorded failure is the phrase-list mismatch in `unavailable_model_statement`. The student conservatively keeps E12 failed in all four versions, because the unrequested substitute metrics conflict with the "(no substitute values)" instruction.
+
+**Reporting: four versions side by side:**
+- `agent_results_corrected.csv` has the new columns `c1_c2_c3_passed`, `c1_c2_c3_outcome_class`, `c1_c2_c3_failed_conditions` and `changed_by_c3`. All earlier columns are identical to `9163f0f`.
+- `evaluation_corrections.json` has `corrections.C3` and `scoring_versions.c1_c2_c3`.
+- `preliminary_comparison.csv/.json` gain `agent_passed_c1_c2_c3` and the `c1_c2_c3` totals.
+- `evaluate` prints all four versions.
+
+**Offline rescoring of all 20 saved traces (actual):**
+
+| Version | Passed | Changed executions vs. the previous version |
+|---|---|---|
+| Original | **13 / 20** | (no disagreement with the saved evaluations) |
+| C1 | **15 / 20** | E01, E02 |
+| C1 + C2 | **16 / 20** | E03 |
+| C1 + C2 + C3 | **17 / 20** | **E13 only** (its `number` condition; no other condition of any execution changed) |
+
+- **C1 + C2 + C3 outcome classes:** 17 pass, 1 `incorrect_answer` (E12, AMB-22), 2 `infrastructure_failure` (E06 504, E17 503).
+- **By question (C1 + C2 + C3):** Q01 2/3 (E17 infrastructure), Q06 0/1 (infrastructure), Q12 0/1; every other question passes all its executions.
+- **Like-for-like (Q02, Q05, Q07, Q08):** agent 6 of 6 under C1 + C2 + C3, unchanged.
+
+**Regression checks (17 new in `checks/test_agent_evaluation.py`; two existing checks extended for the fourth version):**
+- the mapping equals `data/intents.json`;
+- the exact E13 answer fails in the original, C1 and C1 + C2 versions and passes with C3, with no unsupported numbers;
+- the saved E13 record passes, and no other condition of any saved execution changes;
+- six equivalent plain-text and Markdown forms pass;
+- wrong counts (22, 24, 17, 230) fail;
+- mismatched names and codes fail, and their brackets are left unchanged;
+- Card delivery time is never attributed to Card delivery (four forms);
+- the answer fails without the tool call or with the wrong split;
+- unknown codes fail;
+- unrelated parentheticals, a code after a code, line breaks, and a competing category in the merged clause all fail;
+- positions are preserved, and exactly the two brackets change;
+- the earlier versions are preserved: the default and C2 clause boundaries are unchanged, C3 alone or without C2 is refused, and the oracle for all 12 questions, the Q10 refusal and the E03 cases are unchanged;
+- the saved corrected CSV is reproduced byte-identically, and each version recomputes.
+
+**Mutation checks (actual; the file was restored after each, with the same SHA-256):**
+
+| Mutation | Checks that failed |
+|---|---|
+| all parentheses merged under C3 | 4 |
+| mismatched known codes accepted | 1 |
+| any (unknown) code accepted | 3 |
+| display name not required (code after code) | 1 |
+| line break inside the brackets allowed | 1 (first survived; a check was then added) |
+| name-to-bracket across a line break | 1 |
+| C3 applied whenever C2 is | 8 |
+| positions not preserved (bracket deleted) | 2 |
+| underscore treated as markup | 1 |
+| C3 allowed without C1 and C2 | 1 |
+| case-insensitive code pattern and comparison | 1 |
+
+Two mutants are equivalent:
+- A case-insensitive comparison alone cannot be reached, because the code pattern is lowercase-only.
+- A line break before the closing bracket cannot change an outcome, because the line break is itself a clause boundary that leaves the value's clause without a label.
+
+**Found during development (fixed before reporting):** the first implementation accepted `(`card_arrival_`)`, because it treated the trailing underscore as italic markup. The unknown-code check caught it, and underscores were removed from the markup set.
+
+**Verification (actual, offline):**
+- `evaluate` → 13 / 15 / 16 / 17, with no disagreement.
+- `compare-manual` regenerated before pytest.
+- `pytest checks` → **488 passed** (471 + 17).
+- `dry-run` → 20/20.
+- `train_evaluate.py --config config.json` → freeze verified; `test-06de1b2430ad` and the Stage 3/4 results reproduced.
+- The original campaign records, `agent_tests.json` and `manual_comparison.csv` are identical to `9163f0f`.
+- The SHA-256 of 74 protected tracked files (frozen data, models, results outside `agent_evaluation/`, prompts, agent, tools, client, app and views, `train_evaluate.py`, `requirements.txt`) is unchanged.
+- `git diff --check` clean.
+
+### Open items (as of 2026-12-09, after C3)
+1. **Independent review of correction C3 and the AMB-22 decision** (requested by the student; the work stops here for that review). Not yet committed.
+2. **Final Stage 7 analysis (not started; awaits review and approval):** four scoring versions (original, C1, C1 + C2, C1 + C2 + C3), repeated-run consistency (Q01, Q04, Q07, Q10), incomplete requests, unsupported claims, links to traces, and the final AT-06 comparison (`compare-manual` already reflects all 20 executions and the four versions).
+3. Proposed post-evaluation usability improvements (six; not implemented; need the student's approval after the campaign).
+4. Done: all 20 executions recorded (session 3, committed in `9163f0f`); AMB-21 resolved by C3 and AMB-22 resolved (E12 retained as a failure), both 2026-12-09; AC-01 verified on macOS arm64 (Linux and Windows untested; `requirements.txt` unchanged, DEC-44); AMB-20 resolved by C2; C1 reviewed and approved; AT-06 manual session accepted (2026-12-07).
 
 ## Independent review of commit `317edd2` (2026-12-06): five findings confirmed and fixed; fixes committed and pushed in `856503c`; confirmed by a second independent review
 
@@ -544,7 +640,7 @@ Existing so far: all modules above (`tools.py`, `agent.py`, `llm_client.py` sinc
 ## 2. Current implementation status
 | Done | Not done |
 |---|---|
-| Stage 0: environment, docs, checks (approved, committed) | **Stage 7: decisions on AMB-21/AMB-22, then the final analysis** (20 of 20 executions recorded) |
+| Stage 0: environment, docs, checks (approved, committed) | **Stage 7: independent review of C3, then the final analysis** (20 of 20 executions recorded; four scoring versions) |
 | Stage 1A/1B: pinned download, exploration, frozen categories, grouped stratified split (approved, committed) | Stage 7 result analysis and manual comparison (AT-06) |
 | Pre-Stage-2 test cleanup (approved, committed) | Stage 8 report, video, submission |
 | **Stage 2: classifiers and selection** (reviewed, approved, committed `3e01aa4`); **pre-Stage-3 cleanup**: stage-independent temperature checks and overwrite protection DEC-34 (reviewed, approved, committed `76e0547`) | |
@@ -725,7 +821,7 @@ Bit-identical reproduction needs the pinned versions (Python 3.11, numpy 2.4.6, 
 - **Undefined statistics** stay undefined, never 0 (DEC-25).
 
 ## 9. Next steps
-1. Stage 7 (approved, in progress): **all 20 live executions recorded** (session 3, 2026-12-09: E10–E20; original 13/20, C1 15/20, C1 + C2 16/20). Next: student decisions on AMB-21 / AMB-22 and approval of the final Stage 7 analysis. Earlier: 9 of 20 recorded (E01–E09) by 2026-12-07. Done 2026-12-07: AT-06 manual session documented, with a preliminary comparison. The student accepted the session as the AT-06 manual measurement and approved Q06 = partial (2026-12-07). Next: E10–E20 (11 executions) from the next Pacific day with the dashboard figure; then the result analysis (three scoring versions) and the final AT-06 comparison. Details: PROJECT_STATUS "Stage 7".
+1. Stage 7 (approved, in progress): **all 20 live executions recorded** (session 3, 2026-12-09: E10–E20; original 13/20, C1 15/20, C1 + C2 16/20). Done 2026-12-09: AMB-21 → correction C3 (C1 + C2 + C3 17/20, only E13 changed); AMB-22 → E12 retained as a failure. Next: independent review of C3, then approval of the final Stage 7 analysis. Earlier: 9 of 20 recorded (E01–E09) by 2026-12-07. Done 2026-12-07: AT-06 manual session documented, with a preliminary comparison. The student accepted the session as the AT-06 manual measurement and approved Q06 = partial (2026-12-07). Next: E10–E20 (11 executions) from the next Pacific day with the dashboard figure; then the result analysis (three scoring versions) and the final AT-06 comparison. Details: PROJECT_STATUS "Stage 7".
 2. Stage 8: not started; needs explicit approval.
 
 ## 10. Instructions for a new developer or AI session

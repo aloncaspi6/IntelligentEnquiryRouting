@@ -107,9 +107,30 @@ EVALUATION_CORRECTIONS = {
                   "preserved and reported separately"),
         "agent_changed": False,
     },
+    "C3": {
+        "date": "2026-12-09",
+        "condition": "number, rate (label association in stated_with_label only)",
+        "decided_by": "student (resolves AMB-21), after live execution E13; independent review of 9163f0f confirmed E13",
+        "reason": ("E13's answer stated the correct, grounded count as '**Card delivery** (`card_arrival`): **23** messages'. "
+                   "The clause splitter cut at the parentheses of the category code, so the category name and the value fell "
+                   "into different clauses and the number condition rejected a correct answer (the AMB-20 mechanism, which C2 "
+                   "covers only for unit words)."),
+        "rule": ("When associating a stated number with its label, a parenthetical that holds only a category code does not "
+                 "split the clause, provided it immediately follows (on the same line; Markdown bold/italic/backticks "
+                 "allowed) a recorded category display name AND the code is exactly that same category's label in the "
+                 "frozen category mapping (agent_tests.json references.category_names = data/intents.json). Display names "
+                 "are found with the existing longest-first category matcher. Unknown or mismatched codes, codes after "
+                 "another category's name, and all other parentheses still split. The category, label, competitor, "
+                 "unit-word, tolerance and tool-grounding checks are applied exactly as before; no other condition type "
+                 "is affected."),
+        "scope": ("applied identically to all 20 executions, always together with C1 and C2; original, C1 and C1 + C2 "
+                  "evaluations are preserved and reported separately"),
+        "agent_changed": False,
+    },
 }
-# Scoring versions reported side by side (cumulative): the original evaluation, with C1, with C1 and C2.
-SCORING_VERSIONS = {"original": (), "c1": ("C1",), "c1_c2": ("C1", "C2")}
+# Scoring versions reported side by side (cumulative): the original evaluation, with C1, with C1 and C2,
+# with C1, C2 and C3.
+SCORING_VERSIONS = {"original": (), "c1": ("C1",), "c1_c2": ("C1", "C2"), "c1_c2_c3": ("C1", "C2", "C3")}
 QUOTA = {"model": "gemini-3.6-flash", "rpm": 5, "tpm_input": 250_000, "rpd": 20, "reset": "midnight America/Los_Angeles",
          "source": "Google AI Studio rate-limit page, reported by the student on 2026-12-06"}
 DAILY_BUDGET = 18          # start rule: an execution starts only if used + reserve <= 18
@@ -480,13 +501,47 @@ def _mask_unit_parentheses(text: str) -> str:
     return _UNIT_PAREN_RE.sub(lambda m: " " + m.group(0)[1:-1] + " ", text)
 
 
-def _clauses(text: str, unit_parentheses: bool = False) -> list[tuple[int, int]]:
+# Correction C3: a parenthetical holding only the category code of the display name it follows,
+# e.g. "**Card delivery** (`card_arrival`)". Optional Markdown bold/italic asterisks or backticks after
+# the name and around the code; same line only. Underscores are never treated as markup, so a
+# malformed code such as `card_arrival_` is not accepted (and the category matcher does not
+# recognise underscore-emphasised names in any scoring version).
+_CATEGORY_CODE_PAREN_RE = re.compile(r"[*`]{0,3}[ \t]*(?P<open>\()[ \t]*[*`]{0,3}(?P<code>[a-z0-9]+(?:_[a-z0-9]+)*)"
+                                     r"[*`]{0,3}[ \t]*(?P<close>\))")
+
+
+def _mask_category_code_parentheses(text: str, names: dict[str, str]) -> str:
+    """Correction C3: replace the brackets of a category-code parenthetical by spaces (positions are
+    preserved) only when it immediately follows a recorded category DISPLAY NAME and the code is
+    exactly that category's label in ``names`` (the frozen label -> name mapping). Display names
+    are located with ``category_spans`` (longest first, so 'Card delivery time' never counts as
+    'Card delivery'). Unknown or mismatched codes are left alone, so their brackets still split."""
+    if not names:
+        return text
+    chars = list(text)
+    for lbl, spans in category_spans(text, names).items():
+        for a, b in spans:
+            if text[a:b].lower() != names[lbl].lower():
+                continue  # this span is a label/code itself, not the display name
+            m = _CATEGORY_CODE_PAREN_RE.match(text, b)
+            if m and m.group("code") == lbl:
+                chars[m.start("open")] = " "
+                chars[m.start("close")] = " "
+    return "".join(chars)
+
+
+def _clauses(text: str, unit_parentheses: bool = False,
+             category_names: dict[str, str] | None = None) -> list[tuple[int, int]]:
     """Clause boundaries (start, end) of an answer: split at ';', newlines, parentheses, ', ',
     '. ', and the words 'and' / 'while' / 'but' / 'whereas'. Digits like 1,071 or 0.9174 are not
     split (no space after the separator). With ``unit_parentheses`` (correction C2), a
-    parenthetical that holds only a unit word does not split."""
+    parenthetical that holds only a unit word does not split. With ``category_names``
+    (correction C3), a parenthetical that holds only the matching category code right after a
+    category display name does not split."""
     out, start = [], 0
     scan = _mask_unit_parentheses(text) if unit_parentheses else text
+    if category_names:
+        scan = _mask_category_code_parentheses(scan, category_names)
     for m in _CLAUSE_SPLIT.finditer(scan):
         out.append((start, m.start()))
         start = m.end()
@@ -496,14 +551,16 @@ def _clauses(text: str, unit_parentheses: bool = False) -> list[tuple[int, int]]
 
 def stated_with_label(text: str, value: float, tol: float, rate: bool, terms: list[str], competitors: list[str],
                       unit_terms: list[str] | None = None, category: str | None = None,
-                      names: dict[str, str] | None = None, unit_parentheses: bool = False) -> bool:
+                      names: dict[str, str] | None = None, unit_parentheses: bool = False,
+                      category_parentheses: bool = False) -> bool:
     """True if some stated number equal to ``value`` (integers exact; rates as a decimal or a
     percentage written with '%') stands in a clause that contains one of its own label
     ``terms`` and none of the ``competitors`` (and a unit word on the same line, if
     ``unit_terms`` is given). Mentioning the number elsewhere, or next to another label, does
-    not count. ``unit_parentheses`` applies correction C2 to the clause boundaries only."""
+    not count. ``unit_parentheses`` applies correction C2 and ``category_parentheses`` correction
+    C3 (with the frozen ``names`` mapping) to the clause boundaries only."""
     low = text.lower()
-    clauses = _clauses(text, unit_parentheses)
+    clauses = _clauses(text, unit_parentheses, (names or {}) if category_parentheses else None)
     cats = category_spans(text, names or {}) if category else {}
     for v, pct, s, e in answer_number_spans(text):
         if not _value_matches(v, pct, value, tol, rate):
@@ -660,12 +717,15 @@ def check_condition(cond: dict, trace: dict, ref: dict, qid: str, corrections: t
         return ok, json.dumps(k)
     if t in ("number", "rate"):
         rate = t == "rate"
-        c2 = "C2" in corrections
+        c2, c3 = "C2" in corrections, "C3" in corrections
         stated = stated_with_label(ans, cond["value"], cond["tol"], rate, cond.get("terms", []), cond.get("competitors", []),
-                                   cond.get("unit_terms"), cond.get("category"), names, unit_parentheses=c2)
+                                   cond.get("unit_terms"), cond.get("category"), names, unit_parentheses=c2,
+                                   category_parentheses=c3)
         grounded = grounded_value(trace, cond["value"], cond["tol"], cond["grounded_by"])
         return stated and grounded, (f"stated with its label={stated} grounded={grounded} value={cond['value']}"
-                                     + (" (correction C2: unit-only parentheses do not split clauses)" if c2 else ""))
+                                     + (" (correction C2: unit-only parentheses do not split clauses)" if c2 else "")
+                                     + (" (correction C3: matching category-code parentheses do not split clauses)"
+                                        if c3 else ""))
     if t == "zero_or_none":
         words = re.search(r"\b(no|none|zero|0)\b[^.\n]{0,60}\b(row|rows|messages|exclu)", ans, re.I) or \
             re.search(r"\b(exclu\w*)\b[^.\n]{0,60}\b(no|none|zero|0)\b", ans, re.I)
@@ -843,12 +903,15 @@ def _corrected_unsupported_ids(trace: dict, tests: dict) -> list[str]:
 
 
 def evaluate_trace(trace: dict, tests: dict, qid: str, corrections: tuple[str, ...] = ()) -> dict:
-    """Evaluate one execution with the saved pass conditions. ``corrections=("C1",)`` or
-    ``("C1", "C2")`` applies the documented post-campaign-start evaluation correction(s); the
-    default is the original evaluation."""
+    """Evaluate one execution with the saved pass conditions. ``corrections=("C1",)``,
+    ``("C1", "C2")`` or ``("C1", "C2", "C3")`` applies the documented post-campaign-start
+    evaluation correction(s); the default is the original evaluation. C3 is cumulative and is
+    refused without C1 and C2."""
     unknown = set(corrections) - set(EVALUATION_CORRECTIONS)
     if unknown:
         raise ValueError(f"unknown evaluation correction(s) {sorted(unknown)}")
+    if "C3" in corrections and not {"C1", "C2"} <= set(corrections):
+        raise ValueError("correction C3 is applied only together with C1 and C2")
     results = []
     for cond in tests["questions"][qid]["pass_conditions"]:
         try:
@@ -1238,8 +1301,9 @@ def rescore(root: Path = REPO_ROOT, out_dir: Path | None = None) -> list[dict]:
         ev = evaluate_trace(rec["trace"], tests, rec["question_id"])
         c1 = evaluate_trace(rec["trace"], tests, rec["question_id"], SCORING_VERSIONS["c1"])
         c12 = evaluate_trace(rec["trace"], tests, rec["question_id"], SCORING_VERSIONS["c1_c2"])
+        c123 = evaluate_trace(rec["trace"], tests, rec["question_id"], SCORING_VERSIONS["c1_c2_c3"])
         res.append({"execution_id": rec["execution_id"], "saved_passed": rec["evaluation"]["passed"], "rescored_passed": ev["passed"],
-                    "c1_passed": c1["passed"], "c1_c2_passed": c12["passed"]})
+                    "c1_passed": c1["passed"], "c1_c2_passed": c12["passed"], "c1_c2_c3_passed": c123["passed"]})
     return res
 
 
@@ -1247,14 +1311,15 @@ CORRECTED_COLUMNS = ["execution_id", "question_id", "category", "repeat_index",
                      "original_passed", "original_outcome_class", "original_failed_conditions",
                      "c1_passed", "c1_outcome_class", "c1_failed_conditions",
                      "c1_c2_passed", "c1_c2_outcome_class", "c1_c2_failed_conditions",
-                     "changed_by_c1", "changed_by_c2", "original_unsupported_id_claims",
+                     "c1_c2_c3_passed", "c1_c2_c3_outcome_class", "c1_c2_c3_failed_conditions",
+                     "changed_by_c1", "changed_by_c2", "changed_by_c3", "original_unsupported_id_claims",
                      "c1_unsupported_id_claims", "unsupported_numeric_claims", "trace_id"]
 
 
 def write_corrected_results(root: Path = REPO_ROOT, out_dir: Path | None = None) -> Path | None:
     """Regenerate agent_results_corrected.csv from agent_traces.jsonl for ALL recorded executions,
-    with three scoring versions side by side (the saved original evaluation, with C1, with C1 and
-    C2), and write evaluation_corrections.json. The original agent_traces.jsonl / agent_results.csv
+    with four scoring versions side by side (the saved original evaluation, with C1, with C1 and
+    C2, with C1, C2 and C3), and write evaluation_corrections.json. The original agent_traces.jsonl / agent_results.csv
     are only read."""
     out = Path(out_dir) if out_dir else root / OUT_DIR
     traces = out / "agent_traces.jsonl"
@@ -1268,6 +1333,7 @@ def write_corrected_results(root: Path = REPO_ROOT, out_dir: Path | None = None)
         orig = rec["evaluation"]  # the evaluation saved at execution time
         c1 = evaluate_trace(rec["trace"], tests, rec["question_id"], SCORING_VERSIONS["c1"])
         c12 = evaluate_trace(rec["trace"], tests, rec["question_id"], SCORING_VERSIONS["c1_c2"])
+        c123 = evaluate_trace(rec["trace"], tests, rec["question_id"], SCORING_VERSIONS["c1_c2_c3"])
         rows.append({
             "execution_id": rec["execution_id"], "question_id": rec["question_id"], "category": rec.get("category"),
             "repeat_index": rec.get("repeat_index"),
@@ -1275,7 +1341,10 @@ def write_corrected_results(root: Path = REPO_ROOT, out_dir: Path | None = None)
             "original_failed_conditions": failed(orig),
             "c1_passed": c1["passed"], "c1_outcome_class": c1["outcome_class"], "c1_failed_conditions": failed(c1),
             "c1_c2_passed": c12["passed"], "c1_c2_outcome_class": c12["outcome_class"], "c1_c2_failed_conditions": failed(c12),
+            "c1_c2_c3_passed": c123["passed"], "c1_c2_c3_outcome_class": c123["outcome_class"],
+            "c1_c2_c3_failed_conditions": failed(c123),
             "changed_by_c1": orig["passed"] != c1["passed"], "changed_by_c2": c1["passed"] != c12["passed"],
+            "changed_by_c3": c12["passed"] != c123["passed"],
             "original_unsupported_id_claims": "; ".join(orig.get("unsupported_id_claims", orig.get("unsupported_claims", [])) or []),
             "c1_unsupported_id_claims": "; ".join(c1["unsupported_id_claims"]),
             "unsupported_numeric_claims": "; ".join(c1["unsupported_numeric_claims"]),
@@ -1304,7 +1373,7 @@ PRELIM_COLUMNS = [
     "question_id", "manual_measurement_type", "manual_in_comparable_set", "manual_answer_correct", "manual_completion",
     "manual_time_s", "manual_clicks", "manual_api_requests", "manual_llm_tokens",
     "agent_executions_planned", "agent_executions_recorded", "agent_execution_ids", "agent_answered",
-    "agent_passed_original", "agent_passed_c1", "agent_passed_c1_c2",
+    "agent_passed_original", "agent_passed_c1", "agent_passed_c1_c2", "agent_passed_c1_c2_c3",
     "agent_time_s_median", "agent_time_s_min", "agent_time_s_max",
     "agent_api_requests_median", "agent_api_requests_min", "agent_api_requests_max",
     "agent_tokens_median", "agent_tokens_min", "agent_tokens_max",
@@ -1383,6 +1452,7 @@ def preliminary_comparison(root: Path = REPO_ROOT, out_dir: Path | None = None) 
             "agent_passed_original": sum(truth(r["passed"]) for r in ex),
             "agent_passed_c1": sum(truth(c.get("c1_passed")) for c in cor),
             "agent_passed_c1_c2": sum(truth(c.get("c1_c2_passed")) for c in cor),
+            "agent_passed_c1_c2_c3": sum(truth(c.get("c1_c2_c3_passed")) for c in cor),
             "agent_time_s_median": t["median"], "agent_time_s_min": t["min"], "agent_time_s_max": t["max"],
             "agent_api_requests_median": req["median"], "agent_api_requests_min": req["min"], "agent_api_requests_max": req["max"],
             "agent_tokens_median": tok["median"], "agent_tokens_min": tok["min"], "agent_tokens_max": tok["max"],
@@ -1409,7 +1479,8 @@ def preliminary_comparison(root: Path = REPO_ROOT, out_dir: Path | None = None) 
             "not_answered": sum(r["completion"] != "answered" for r in agent),
             "passed": {"original": sum(truth(r["passed"]) for r in agent),
                        "c1": sum(truth(c.get("c1_passed")) for c in all_cor),
-                       "c1_c2": sum(truth(c.get("c1_c2_passed")) for c in all_cor)},
+                       "c1_c2": sum(truth(c.get("c1_c2_passed")) for c in all_cor),
+                       "c1_c2_c3": sum(truth(c.get("c1_c2_c3_passed")) for c in all_cor)},
             "api_requests": _stats([float(r["api_requests"]) for r in agent]),
             "total_tokens": _stats([float(r["total_tokens"]) for r in agent]),
             "time_s_answered": _stats([float(r["elapsed_s"]) for r in agent if r["completion"] == "answered"]),
@@ -1426,7 +1497,7 @@ def preliminary_comparison(root: Path = REPO_ROOT, out_dir: Path | None = None) 
             "questions": [r["question_id"] for r in paired],
             "manual_correct": sum(r["manual_answer_correct"] == "yes" for r in paired),
             "agent_passed": {k: f"{pass_on(f'agent_passed_{k}', paired)} of {sum(r['agent_executions_recorded'] for r in paired)}"
-                             for k in ("original", "c1", "c1_c2")},
+                             for k in ("original", "c1", "c1_c2", "c1_c2_c3")},
             "manual_time_s": _stats([r["manual_time_s"] for r in paired if r["manual_time_s"] is not None]),
             "agent_time_s_of_question_medians": _stats([r["agent_time_s_median"] for r in paired]),
             "manual_clicks": _stats([r["manual_clicks"] for r in paired if r["manual_clicks"] is not None]),
@@ -1612,6 +1683,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[evaluate] {len(res)} traces; ORIGINAL evaluation: {sum(r['rescored_passed'] for r in res)} passed "
               f"(disagreements with saved: {diff}); WITH C1: {sum(r['c1_passed'] for r in res)} passed; "
               f"WITH C1+C2: {sum(r['c1_c2_passed'] for r in res)} passed; "
+              f"WITH C1+C2+C3: {sum(r['c1_c2_c3_passed'] for r in res)} passed; "
               f"wrote {path.relative_to(REPO_ROOT).as_posix() if path else None}")
         return 0
     if a.cmd == "run":

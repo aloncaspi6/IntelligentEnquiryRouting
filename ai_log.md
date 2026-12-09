@@ -14,11 +14,11 @@ Required by the project specification (PDF p.23, SPEC.md SW-08..SW-10).
 | Category | Required | Logged | Entries |
 |---|---|---|---|
 | Design | 2 | 3 | #1, #2, #20 |
-| Implementation | 2 | 12 | #3, #5, #7, #10, #12, #15, #17, #19, #21, #25, #29, #31 |
+| Implementation | 2 | 13 | #3, #5, #7, #10, #12, #15, #17, #19, #21, #25, #29, #31, #35 |
 | Checking / debugging | 2 | 19 | #4, #6, #8, #9, #11, #13, #14, #16, #18, #22, #23, #24, #26, #27, #28, #30, #32, #33, #34 |
 | Corrected or rejected suggestion | ≥ 2 | 6 | #2 (student corrections to the AI-written spec), #6 (student corrections to AI-written tests), #9 (student corrections to the AI's Stage 2 test and missing overwrite safeguard), #24 (five independent-review corrections to the AI's Stage 6 code), #26 (student corrections to the AI's Stage 7 validators and quota guard), #27 (independent-review corrections to five validator edge cases) |
 
-_Tracker verified against the entries on 2026-12-09. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23, #25 and #28–#34 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6, #9, #24, #26 and #27 (corrections of AI output raised by the student or by the review the student arranged) are counted._
+_Tracker verified against the entries on 2026-12-09. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23, #25 and #28–#35 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6, #9, #24, #26 and #27 (corrections of AI output raised by the student or by the review the student arranged) are counted._
 
 ## Roles and review record
 
@@ -1125,3 +1125,34 @@ Documentation only (`PROJECT_STATUS.md`, `docs/HANDOFF.md`, `SPEC.md`, `ROADMAP.
 
 ### Files
 `results/agent_evaluation/` (records appended; `agent_results_corrected.csv` and `preliminary_comparison.*` regenerated), `PROJECT_STATUS.md`, `docs/HANDOFF.md`, `docs/stage7_manual_comparison.md`, `ROADMAP.md`, `README.md`, `SPEC.md`, `ai_log.md`. Not yet committed as of 2026-12-09.
+
+## Interaction #35 — Implementation: evaluation correction C3 (resolves AMB-21) and the AMB-22 decision
+- **Date:** 2026-12-09
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Implementation
+- **Corrected / rejected suggestion:** No.
+
+### Prompt (excerpt)
+> The independent GitHub review confirmed the original E12 and E13 answers and the campaign results … E13 is a genuine validator false negative. … Implement a narrowly scoped correction C3 for category-code parentheticals in number/rate label association. … Do not accept unknown or mismatched category codes. Do not allow a category code to override a conflicting category name. … The student decides to retain E12 as a failure. … If any other execution changes, investigate and report the finding rather than forcing the expected totals.
+
+### What the AI did
+- Implemented C3 in `agent_evaluation.py` only:
+  - a category-code parenthetical stops splitting the clause only right after a display name (found with the existing longest-first `category_spans`), on the same line, when the code is exactly that category's label in the frozen mapping;
+  - the brackets become spaces, so positions are preserved;
+  - C3 is refused without C1 and C2.
+- Extended the corrected-results schema, `evaluation_corrections.json`, `rescore`, the `evaluate` output and `compare-manual` to four versions.
+- Rescored all 20 traces offline: 13 / 15 / 16 / 17. A per-condition comparison showed that only E13's `number` condition changed.
+- Documented AMB-22 (the "no substitute values" wording against `numbers_only_with_named_model`) and the student's conservative decision. E12's substitute metrics come from a successful `get_metrics(minilm_lr_C10, selection)` call: grounded, not hallucinated.
+- **Self-revisions (not counted):**
+  - the first regex accepted `(`card_arrival_`)` because it treated the trailing underscore as italic markup. The new unknown-code check caught it, and underscores were removed from the markup set;
+  - one test's expected clause count was wrong (merging removes two split points, not one);
+  - a mutation run showed that line breaks inside the brackets were not covered, so a check was added.
+
+### Executed verification (actual output)
+- `pytest checks` → 488 passed (471 + 17).
+- Eleven mutations were caught, by 1–8 failing checks each. Two mutants are equivalent and were explained (lowercase-only code pattern; a line break before `)` is itself a clause boundary).
+- `dry-run` → 20/20. The freeze was verified.
+- Original records, `agent_tests.json` and `manual_comparison.csv` are identical to `9163f0f`, and 74 protected files kept the same SHA-256. `git diff --check` clean. No API request.
+
+### Files
+`agent_evaluation.py`, `checks/test_agent_evaluation.py`, `results/agent_evaluation/agent_results_corrected.csv`, `evaluation_corrections.json`, `preliminary_comparison.csv`, `preliminary_comparison.json`, documentation. Not yet committed.
