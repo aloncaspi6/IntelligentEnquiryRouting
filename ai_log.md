@@ -15,10 +15,10 @@ Required by the project specification (PDF p.23, SPEC.md SW-08..SW-10).
 |---|---|---|---|
 | Design | 2 | 3 | #1, #2, #20 |
 | Implementation | 2 | 14 | #3, #5, #7, #10, #12, #15, #17, #19, #21, #25, #29, #31, #35, #37 |
-| Checking / debugging | 2 | 21 | #4, #6, #8, #9, #11, #13, #14, #16, #18, #22, #23, #24, #26, #27, #28, #30, #32, #33, #34, #36, #38 |
+| Checking / debugging | 2 | 22 | #4, #6, #8, #9, #11, #13, #14, #16, #18, #22, #23, #24, #26, #27, #28, #30, #32, #33, #34, #36, #38, #39 |
 | Corrected or rejected suggestion | ≥ 2 | 6 | #2 (student corrections to the AI-written spec), #6 (student corrections to AI-written tests), #9 (student corrections to the AI's Stage 2 test and missing overwrite safeguard), #24 (five independent-review corrections to the AI's Stage 6 code), #26 (student corrections to the AI's Stage 7 validators and quota guard), #27 (independent-review corrections to five validator edge cases) |
 
-_Tracker verified against the entries on 2026-12-09. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23, #25 and #28–#38 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6, #9, #24, #26 and #27 (corrections of AI output raised by the student or by the review the student arranged) are counted._
+_Tracker verified against the entries on 2026-12-09. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23, #25 and #28–#39 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6, #9, #24, #26 and #27 (corrections of AI output raised by the student or by the review the student arranged) are counted._
 
 ## Roles and review record
 
@@ -1243,4 +1243,35 @@ Documentation only (`PROJECT_STATUS.md`, `docs/HANDOFF.md`, `SPEC.md`, `ROADMAP.
 - `git diff --check` clean; `git status` lists only Markdown documentation files. No API request; no code, dependency, artifact or record change.
 
 ### Files
-`PROJECT_STATUS.md`, `docs/HANDOFF.md`, `ROADMAP.md`, `SPEC.md`, `README.md`, `ai_log.md`, `docs/ui_usability_revision.md`, `docs/stage7_final_evaluation.md`, `docs/stage7_manual_comparison.md`. Not yet committed.
+`PROJECT_STATUS.md`, `docs/HANDOFF.md`, `ROADMAP.md`, `SPEC.md`, `README.md`, `ai_log.md`, `docs/ui_usability_revision.md`, `docs/stage7_final_evaluation.md`, `docs/stage7_manual_comparison.md`. Not yet committed at the time of this entry. _Later note:_ committed by the student in `87083f5`.
+
+## Interaction #39 — Checking/debugging: documentation cleanup after the independent repository audit
+- **Date:** 2026-12-09
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Checking/debugging (documentation consistency)
+- **Corrected / rejected suggestion:** No. The audit findings concern stale documentation, which the AI had not caught in #38. They are recorded here but not counted as corrections of a specific AI suggestion.
+
+### Prompt (excerpt)
+> The independent audit identified the following remaining documentation issues: 1. The README's "Implemented vs planned" table still mentions 252 automated checks instead of 546. 2. The same table contains outdated wording stating that the paired bootstrap and test-mistake functions have not yet been run on the official test set. … 6. Record that a fresh-clone verification of the final version remains part of Stage 8. Windows and Linux compatibility have not yet been independently verified.
+
+### What the AI did
+- **README "Implemented vs planned":**
+  - 252 → 546 checks (latest reported run);
+  - the Stage 3 row now says the bootstrap and test-mistake functions were run at G-FREEZE;
+  - rows added for Stage 7 and the UI revision, keeping the evaluated interface apart from the revision;
+  - the agent screen is listed among the app screens;
+  - the Stage 8 items fill the "Planned" column.
+- **Other README fixes:**
+  - "G-FREEZE (approved in principle)" → approved and committed in `45c3744`;
+  - the AC-01 paragraph now names the verified commit (`a0a4e3a`) and says a fresh-clone verification of the final version is part of Stage 8.
+- **Same AC-01 wording** in the current-status sections of PROJECT_STATUS, HANDOFF, ROADMAP and SPEC. Linux and Windows are not yet independently verified.
+- **Current-status HEAD:** updated to `87083f5`, with `c5f8948` named as the last code change; `87083f5` added to the commit table.
+- **"Approved in principle" status lines** (ROADMAP Stage 4 and G-FREEZE; PROJECT_STATUS Stage 3 and 4) now also give the later final approval and commit. Decision records and evaluation records, including `final_analysis.json`, were left unchanged.
+
+### Executed verification (actual output)
+- `pytest checks` → 546 passed.
+- `train_evaluate.py --config config.json` → freeze verified; `test-06de1b2430ad` reproduced; the Stage 3 and Stage 4 reruns reproduce the frozen development results.
+- `git diff --check` clean; only Markdown files changed. No API request.
+
+### Files
+`README.md`, `PROJECT_STATUS.md`, `docs/HANDOFF.md`, `ROADMAP.md`, `SPEC.md`, `ai_log.md`. Not yet committed.

@@ -12,16 +12,18 @@ Final project for **Foundations of Data Science — Final Project, Option A ("Cu
 |---|---|
 | Reproducible, checksum-verified BANKING77 download (`data.py download` / `verify`) | |
 | Training-only exploration (`data.py explore`, `results/stage1a/`) | |
-| Frozen 12 categories (`data/intents.json`) and `config.json` inputs | Report, video (Stage 8) |
-| Duplicate/conflict handling and the grouped stratified 70/15/15 split (`data.py prepare`, `data/processed/`) | |
-| Stage 2 classifiers (`models.py`, `train_evaluate.py --stage 2`): frequency baseline, TF-IDF + LR, frozen MiniLM + LR; six selection scores; saved models in `models/` | |
-| Stage 3 (`train_evaluate.py --stage 3`, approved and committed): temperature scaling on calibration, review threshold, `metrics.csv` / `predictions.csv` / `calibration.csv` for fit/selection/calibration; paired-bootstrap and test-mistake functions (tested on synthetic data, not yet run on test) | |
+| Frozen 12 categories (`data/intents.json`) and `config.json` inputs | **Stage 8 (not started):** written report (`report.pdf`) and three-minute demonstration recording |
+| Duplicate/conflict handling and the grouped stratified 70/15/15 split (`data.py prepare`, `data/processed/`) | Stage 8: README deliverable links |
+| Stage 2 classifiers (`models.py`, `train_evaluate.py --stage 2`): frequency baseline, TF-IDF + LR, frozen MiniLM + LR; six selection scores; saved models in `models/` | Stage 8: fresh-clone verification of the final version (so far verified on macOS arm64 at `a0a4e3a` only; Linux and Windows not yet independently verified) and submission audit |
+| Stage 3 (`train_evaluate.py --stage 3`, approved and committed): temperature scaling on calibration, review threshold, `metrics.csv` / `predictions.csv` / `calibration.csv` for fit/selection/calibration; paired-bootstrap and test-mistake functions (run on the official test set at G-FREEZE; see the G-FREEZE row) | Stage 8: final release tag or commit hash, and submission |
 | Stage 4 (`train_evaluate.py --stage 4`, approved and committed): one shared PCA (20 dims) on fit embeddings; K-means and diagonal Gaussian mixture for k = 6/12/18 × seeds 0/1/2; representatives; ARI stability, entropy/mutual information, 100-shuffle test; default K-means k = 12 | |
 | Stage 6 (approved; `317edd2` + `856503c`): five agent tools with a test-refusing data-access layer (`tools.py`), bounded controller with 16 / 12 / 2 limits and traces (`agent.py`), Gemini free-tier adapter and scripted test client (`llm_client.py`), system prompt (`prompts/analysis_agent.txt`), screen 5 | |
 | G-FREEZE (`--stage freeze` / `test` / `verify`, approved and committed): hash-verified freeze record and manifest; official test subset (480) with duplicate audit; test rows for all four models; frozen review rule on test; paired bootstrap; ten test mistakes; reproducibility verification | |
 | Overwrite protection for canonical artifacts once later decisions exist or after G-FREEZE (DEC-34, DEC-35, DEC-36, DEC-38) | |
-| Streamlit application (`streamlit run app.py`, approved): Data overview, Route an enquiry, Explore request groups, Compare models — from saved files only | |
-| 252 automated checks (`checks/`) | |
+| Streamlit application (`streamlit run app.py`, approved): Data overview, Route an enquiry, Explore request groups, Compare models, Ask the analysis agent — results read from saved files only (the agent screen also calls the Gemini API free tier when asked) | |
+| Stage 7 (approved, closed 2026-12-09, `396c2e9`): 20-execution agent test campaign (`agent_evaluation.py`, `results/agent_evaluation/`), original 13/20 and corrected 17/20; AT-06 manual comparison; acceptance checklist ([docs/stage7_final_evaluation.md](docs/stage7_final_evaluation.md)). It evaluated the interface **before** the UI revision | |
+| Post-evaluation UI usability revision (approved, `c5f8948`; [docs/ui_usability_revision.md](docs/ui_usability_revision.md)): confusion-matrix legend, mistake filters, metric explanations. Not part of the Stage 7 experiment; not evaluated with users | |
+| 546 automated checks (`checks/`; latest reported run) | |
 
 ## Purpose
 
@@ -129,7 +131,7 @@ python -m pytest checks
 
 Before the freeze, the stages were run as `--stage 2`, `--stage 3` and `--stage 4`, then `--stage freeze` and `--stage test`. After the freeze, canonical Stage 2–4 runs, a second freeze and any rewrite of the test results are refused. Reproducibility runs use separate output folders (`update_config=False`).
 
-**G-FREEZE (approved in principle).** `--stage freeze` verified every decision and wrote `config.json` `determined.freeze`: a hash of `inputs` + `determined` without `freeze`, and of [models/freeze_manifest.json](models/freeze_manifest.json). The manifest lists the hashes of 45 frozen files and the development blocks of the result files. `--stage test` verifies the freeze before opening any test message. It filters the official test file to the 12 categories (480 messages, 40 per category), audits duplicates (report-only: 3 test messages duplicate development messages), and evaluates the four frozen models without refitting anything.
+**G-FREEZE (approved; committed in `45c3744`).** `--stage freeze` verified every decision and wrote `config.json` `determined.freeze`: a hash of `inputs` + `determined` without `freeze`, and of [models/freeze_manifest.json](models/freeze_manifest.json). The manifest lists the hashes of 45 frozen files and the development blocks of the result files. `--stage test` verifies the freeze before opening any test message. It filters the official test file to the 12 categories (480 messages, 40 per category), audits duplicates (report-only: 3 test messages duplicate development messages), and evaluates the four frozen models without refitting anything.
 
 **Official test results (n = 480):**
 
@@ -179,7 +181,7 @@ It also records `config.json` `determined.clustering`. It runs single-threaded f
 - Observed mutual information exceeds all 100 shuffled values in every setting. MI grows with k, so it was not used alone to rank settings. The shuffle range is a permutation reference for this sample, not a confidence interval.
 - **Default: K-means, k = 12** (most stable; groups read as support themes). Evidence: [docs/stage4_clustering_notes.md](docs/stage4_clustering_notes.md).
 
-**Stage 3 results (approved; development subsets only, no test data):** T = **0.7652** (calibration log-loss 0.2901 → 0.2668). Route model ID `route_minilm_lr_C10_T0.7652`. **Review threshold t = 0.7**: on calibration, 211 of 229 enquiries auto-routed, 8 of them wrong (coverage 92.1 %, error 3.8 %). Accuracy is unchanged by scaling (fit 0.987, selection 0.930, calibration 0.926). The ≤ 5 % criterion is an observed in-sample calibration result on 229 messages (8 errors); it does not guarantee a population or future/test error below 5 % (p.9). Calibration results are in-sample for T and t; an independent check comes only from the official test set at the G-FREEZE gate. Details: [PROJECT_STATUS.md](PROJECT_STATUS.md).
+**Stage 3 results (approved; development subsets only, no test data):** T = **0.7652** (calibration log-loss 0.2901 → 0.2668). Route model ID `route_minilm_lr_C10_T0.7652`. **Review threshold t = 0.7**: on calibration, 211 of 229 enquiries auto-routed, 8 of them wrong (coverage 92.1 %, error 3.8 %). Accuracy is unchanged by scaling (fit 0.987, selection 0.930, calibration 0.926). The ≤ 5 % criterion is an observed in-sample calibration result on 229 messages (8 errors); it does not guarantee a population or future/test error below 5 % (p.9). Calibration results are in-sample for T and t; the independent check comes from the official test set, evaluated once at the G-FREEZE gate (results above). Details: [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ### Run the application (Stage 5)
 
@@ -221,7 +223,7 @@ python -m pytest checks
 
 `data/processed/split_manifest.json` records input checksums, the seed, ratios, algorithm, library versions, counts and output checksums. A rerun must reproduce its `assignment_sha256`.
 
-Verified on macOS arm64 on 2026-12-07 (fresh clone, new Python 3.11.5 virtual environment, the README commands, `streamlit run app.py`; AC-01); Linux and Windows are untested. `requirements.txt` pins the direct dependencies and is kept unchanged (student decision, DEC-44); transitive packages may resolve to newer versions on a fresh install (observed for 7 packages, with all results still reproduced exactly).
+Verified on macOS arm64 on 2026-12-07 at commit `a0a4e3a` (fresh clone, new Python 3.11.5 virtual environment, the README commands, `streamlit run app.py`; AC-01). Linux and Windows have not yet been independently verified. A fresh-clone verification of the final version is part of Stage 8. `requirements.txt` pins the direct dependencies and is kept unchanged (student decision, DEC-44); transitive packages may resolve to newer versions on a fresh install (observed for 7 packages, with all results still reproduced exactly).
 
 The raw files are kept byte-for-byte unchanged. Source, licence, attribution, sizes and checksums are recorded in [`data/raw_manifest.json`](data/raw_manifest.json).
 
