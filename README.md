@@ -4,7 +4,7 @@ A Python/Streamlit application that classifies banking customer enquiries into 1
 
 Final project for **Foundations of Data Science — Final Project, Option A ("Customer-Enquiry Routing App")**.
 
-> **Status (2026-12-09):** Stages 0–7 and G-FREEZE are complete and approved (Stage 6: `317edd2` plus independent-review fixes `856503c`; **Stage 7 closed on 2026-12-09** after independent review and student approval, final commit `396c2e9`). 546 checks pass. A **post-evaluation UI usability revision** (2026-12-09; [docs/ui_usability_revision.md](docs/ui_usability_revision.md)) adds legends, explanations and a misclassified-message filter; it awaits the student's review and is not yet committed. The Stage 7 results describe the interface before that revision. The LLM analysis agent answered the worked request live (Gemini API free tier, `gemini-3.6-flash`). **Stage 7 (testing and integration): the 20-execution agent test campaign started on 2026-12-06 (all 20 executions recorded by 2026-12-09; 13 pass under the original conditions, 15 with the documented correction C1, 16 with C1 and C2, 17 with C1, C2 and C3; of the three remaining failures, two are Gemini service errors and one (E12) is kept as a failure by the student's decision; the final analysis and the manual-versus-agent comparison are in [docs/stage7_final_evaluation.md](docs/stage7_final_evaluation.md)). A manual evaluation session for AT-06 took place on 2026-12-07; the final AT-06 comparison is in the same document. The full fresh-clone check (AC-01) was verified on macOS arm64. Stage 8 has not started.** The three classifiers are trained on the fit subset; C and the Route classifier were chosen on selection; T and the review threshold were fitted on calibration; the message groups are fitted on the fit subset only. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/HANDOFF.md](docs/HANDOFF.md).
+> **Status (2026-12-09):** Stages 0–7 and G-FREEZE are complete and approved (Stage 6: `317edd2` plus independent-review fixes `856503c`; **Stage 7 closed on 2026-12-09** after independent review and student approval, final commit `396c2e9`). A **post-evaluation UI usability revision** (2026-12-09; [docs/ui_usability_revision.md](docs/ui_usability_revision.md)) adds legends, explanations and a misclassified-message filter; it was independently reviewed, approved by the student and committed in `c5f8948`. The Stage 7 results describe the interface before that revision. Latest reported verification: 546 checks pass. No planned code development, model training or campaign execution remains. The LLM analysis agent answered the worked request live (Gemini API free tier, `gemini-3.6-flash`). **Stage 7 (testing and integration): the 20-execution agent test campaign started on 2026-12-06 (all 20 executions recorded by 2026-12-09; 13 pass under the original conditions, 15 with the documented correction C1, 16 with C1 and C2, 17 with C1, C2 and C3; of the three remaining failures, two are Gemini service errors and one (E12) is kept as a failure by the student's decision; the final analysis and the manual-versus-agent comparison are in [docs/stage7_final_evaluation.md](docs/stage7_final_evaluation.md)). A manual evaluation session for AT-06 took place on 2026-12-07; the final AT-06 comparison is in the same document. The full fresh-clone check (AC-01) was verified on macOS arm64 (Linux and Windows untested). Stage 8 has not started; it remains to deliver the written report, the three-minute demonstration recording, the deliverable links below, a final fresh-clone and submission audit, and the final release tag or commit hash.** The three classifiers are trained on the fit subset; C and the Route classifier were chosen on selection; T and the review threshold were fitted on calibration; the message groups are fitted on the fit subset only. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## Implemented vs planned
 
@@ -278,10 +278,13 @@ requirements.txt   pinned dependencies
 config.json        fixed input settings (`inputs`) and determined settings (`determined`: Stage 2 `classification`, Stage 3 `calibration`, Stage 4 `clustering`)
 data.py            dataset download, integrity checks, duplicate/conflict analysis, exploration, split
 models.py          baseline, TF-IDF + LR, frozen MiniLM + LR, stable log-loss, selection rules, temperature scaling, review rule, PCA + clustering
-app.py, app_data.py, app_charts.py  Streamlit app (UI), data layer and Route inference, figures
+app.py, views/     Streamlit shell and the five screens
+app_data.py, app_ui.py, app_charts.py, app_guide.py  data layer and Route inference, design system and components, figures, post-evaluation help texts / legend / mistake filters
 tools.py, agent.py, llm_client.py  agent tools + data-access layer, bounded controller + traces, Gemini adapter
 prompts/analysis_agent.txt  agent system prompt
 results/agent_traces/  agent traces (app_traces.jsonl git-ignored; demonstrations/ committed)
+agent_evaluation.py  Stage 7 test set, campaign runner, quota guard, evaluation, corrections C1-C3, final analysis
+results/agent_evaluation/  Stage 7 test set, campaign records, corrected results, manual comparison, final analysis
 train_evaluate.py  pipeline (`--stage 2`: training + selection; `--stage 3`: calibration + development evaluation; `--stage 4`: clustering + group quality; `--stage freeze/test/verify`: G-FREEZE)
 models/            saved Stage 2 models + model_registry.json; route_classifier.json (T + review rule, Stage 3); clustering/ (PCA, 18 runs, registry, Stage 4)
 results/selection_scores.csv, results/baseline_selection_score.csv   Stage 2 selection scores
@@ -293,8 +296,8 @@ data/intents.json  frozen 12 categories and their order
 data/processed/    fit/selection/calibration subsets, split manifest and count tables
 data/raw_manifest.json  dataset source, licence, checksums (raw files themselves are git-ignored)
 results/stage1a/   training-only exploration outputs
-docs/              HANDOFF.md (start here) and stage notes (category proposal; Stage 4 clustering evidence)
-checks/            pytest checks (environment, data acquisition/exploration, split, Stage 2 models, Stage 3 calibration/evaluation, Stage 4 clustering, G-FREEZE, app, Stage 6 tools and agent)
+docs/              HANDOFF.md (start here) and stage notes (category proposal; Stage 4 clustering evidence; G-FREEZE notes; Stage 7 manual comparison and final evaluation; post-evaluation UI revision)
+checks/            pytest checks (environment, data acquisition/exploration, split, Stage 2 models, Stage 3 calibration/evaluation, Stage 4 clustering, G-FREEZE, app, Stage 6 tools and agent, Stage 7 evaluation, UI usability revision)
 ```
 
 Planned directories (created when needed): `prompts/`.

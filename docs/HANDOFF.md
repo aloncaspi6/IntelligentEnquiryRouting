@@ -1,6 +1,26 @@
 # HANDOFF — Intelligent Enquiry Routing
 
-_Snapshot: 2026-12-09. HEAD `396c2e9` ("stage 7 final evaluation") = `origin/main`. **Stage 7 CLOSED** (independent review and student approval, 2026-12-09). **Uncommitted: the post-evaluation UI usability revision (`docs/ui_usability_revision.md`; 546 checks pass), awaiting the student's review; Stage 8 not started.** Earlier, at `df61599`: C3 and the AMB-22 decision independently reviewed and approved. **Uncommitted: the final Stage 7 analysis and AT-06 comparison (`docs/stage7_final_evaluation.md`, `agent_evaluation.py final-analysis`, `results/agent_evaluation/final_*`). Four scoring versions: original 13/20 (65 %), C1 15/20, C1 + C2 16/20, C1 + C2 + C3 17/20 (85 %); 496 checks pass. Stage 7 is ready for independent review and final student approval (not approved).** At `9163f0f`: **Session 3 (2026-12-09) recorded E10–E20: the campaign is complete (20 of 20); original 13/20, C1 15/20, C1 + C2 16/20; E12/E13 fail through validator issues AMB-21/AMB-22 (open, no correction applied); E17 a 503; 471 checks pass. The final Stage 7 analysis awaits approval.** Earlier snapshot (2026-12-07; HEAD `fdc9241`): Stages 0–6 and G-FREEZE are completed, approved, committed and pushed (Stage 6: `317edd2` + `856503c`). Stage 7 commits: `ff1f40b`, `b3f9ef3` (pre-campaign checkpoints), `a0a4e3a` (session 1 + correction C1, reviewed and approved), `fdc9241` (session 2, correction C2, AC-01 record). **Stage 7 is in progress: 9 of 20 executions recorded (E01–E09); original 5/9, C1 7/9, C1 + C2 8/9; 469 checks pass; AC-01 verified on macOS arm64; `requirements.txt` unchanged (student decision); E10–E20 remain.** **AT-06: the manual session (2026-12-07) is documented and a preliminary comparison of the 9 recorded executions is available (`agent_evaluation.py compare-manual`; 471 checks pass); not yet committed. The final AT-06 analysis is pending until all 20 executions are recorded.** **Stage 8 is not started.**_
+_Snapshot: 2026-12-09. HEAD `c5f8948` ("post-evaluation UI usability improvements") = `origin/main`; documentation-only final synchronization before Stage 8. The current status is the next section. Historical snapshot lines, newest first: At `396c2e9` ("stage 7 final evaluation"): **Stage 7 CLOSED** (independent review and student approval, 2026-12-09). **Uncommitted: the post-evaluation UI usability revision (`docs/ui_usability_revision.md`; 546 checks pass), awaiting the student's review; Stage 8 not started.** Earlier, at `df61599`: C3 and the AMB-22 decision independently reviewed and approved. **Uncommitted: the final Stage 7 analysis and AT-06 comparison (`docs/stage7_final_evaluation.md`, `agent_evaluation.py final-analysis`, `results/agent_evaluation/final_*`). Four scoring versions: original 13/20 (65 %), C1 15/20, C1 + C2 16/20, C1 + C2 + C3 17/20 (85 %); 496 checks pass. Stage 7 is ready for independent review and final student approval (not approved).** At `9163f0f`: **Session 3 (2026-12-09) recorded E10–E20: the campaign is complete (20 of 20); original 13/20, C1 15/20, C1 + C2 16/20; E12/E13 fail through validator issues AMB-21/AMB-22 (open, no correction applied); E17 a 503; 471 checks pass. The final Stage 7 analysis awaits approval.** Earlier snapshot (2026-12-07; HEAD `fdc9241`): Stages 0–6 and G-FREEZE are completed, approved, committed and pushed (Stage 6: `317edd2` + `856503c`). Stage 7 commits: `ff1f40b`, `b3f9ef3` (pre-campaign checkpoints), `a0a4e3a` (session 1 + correction C1, reviewed and approved), `fdc9241` (session 2, correction C2, AC-01 record). **Stage 7 is in progress: 9 of 20 executions recorded (E01–E09); original 5/9, C1 7/9, C1 + C2 8/9; 469 checks pass; AC-01 verified on macOS arm64; `requirements.txt` unchanged (student decision); E10–E20 remain.** **AT-06: the manual session (2026-12-07) is documented and a preliminary comparison of the 9 recorded executions is available (`agent_evaluation.py compare-manual`; 471 checks pass); not yet committed. The final AT-06 analysis is pending until all 20 executions are recorded.** **Stage 8 is not started.**_
+
+## Current status (as of 2026-12-09, HEAD `c5f8948`, documentation-only final synchronization before Stage 8)
+_This section is the current status. Status statements dated earlier elsewhere in this file are historical records and are kept unchanged._
+- **Completed and approved:** Stages 0–7 and G-FREEZE. Stage 7 was closed on 2026-12-09 after the independent review and the student's approval (final Stage 7 commit `396c2e9`).
+- **Post-evaluation UI usability revision:** completed, independently reviewed (ChatGPT, student-reported), approved by the student after manual inspection, and committed and pushed in `c5f8948` ("post-evaluation UI usability improvements"). It is not part of the Stage 7 experiment: AT-06 and the campaign evaluated the earlier interface.
+- **Agent campaign:** all 20 executions completed. Original evaluation 13/20 (65 %); corrected evaluation 17/20 (85 %, C1 + C2 + C3). The intermediate versions were C1 15/20 and C1 + C2 16/20.
+- **Latest reported verification:** 546 passing automated checks, freeze verified, `git diff --check` clean. This was reported for the UI revision; the re-run for this documentation synchronization is recorded in ai_log #38.
+- **Unchanged:** frozen artifacts (data, models, predictions, temperature, threshold, clustering) and historical evaluation records (campaign records, manual measurements).
+- **No remaining planned work** in code development, model training or campaign executions.
+- **Stage 8 has not started** (it needs the student's explicit approval). Remaining work:
+  1. the written report (`report.pdf`);
+  2. the three-minute demonstration recording;
+  3. the README deliverable links;
+  4. a final fresh-clone reproducibility and submission audit;
+  5. the final release tag or commit hash, and submission.
+- **Known limitations carried forward:**
+  - AC-01 is verified on macOS arm64 only. Linux and Windows are untested, and the fresh-clone check has not been re-run since `a0a4e3a`; the Stage 8 audit should repeat it.
+  - The manual comparison is a single, non-blind developer session.
+  - Corrections C1–C3 came after the campaign started; the original results are preserved.
+  - The UI revision has not been evaluated with users.
 
 ## Stage 7 — Testing and Integration (approved 2026-12-06; all 20 executions recorded 2026-12-09; final analysis 2026-12-09; **CLOSED 2026-12-09: approved by the independent review and the student**)
 
@@ -590,16 +610,21 @@ They come from the original records only and contain no official-test figure.
   - four executions (E01, E02, E03, E13) were affected by the three evaluation corrections, not three;
   - genuine run IDs may come from the frozen settings record, while source IDs must come from successful tool responses.
 
-### Open items (as of 2026-12-09, Stage 7 closed)
-1. **Post-evaluation UI usability revision:** implemented (`docs/ui_usability_revision.md`; 546 checks pass); awaits the student's review and approval; uncommitted (the student commits manually).
+### Open items (as of 2026-12-09, after `c5f8948`)
+1. ~~Post-evaluation UI usability revision~~: **done.** Independently reviewed, approved by the student after manual inspection, and committed and pushed in `c5f8948`.
 2. **Known limitations carried forward:**
    - AC-01 is verified on macOS arm64 only. Linux and Windows are untested, and it was not re-run in a fresh clone after `a0a4e3a`.
    - The manual comparison is a single, non-blind developer session.
    - Corrections C1–C3 came after the campaign started; the original results are preserved.
    - The AT-06 results describe the interface **before** the UI revision.
-3. **Stage 8:** not started; needs explicit approval.
+3. **Stage 8:** not started; needs explicit approval. Remaining work:
+   - the report;
+   - the three-minute recording;
+   - the README deliverable links;
+   - the fresh-clone and submission audit;
+   - the release tag or commit hash, and submission.
 
-## Post-evaluation UI usability revision (2026-12-09; after Stage 7 closed; awaits student review)
+## Post-evaluation UI usability revision (2026-12-09; after Stage 7 closed; independently reviewed, student-approved, committed and pushed in `c5f8948`)
 **Approval:** the student approved a separate post-evaluation UI usability revision on 2026-12-09, given by submitting the closure prompt. It is not part of the Stage 7 experiment. Details and verification: [`docs/ui_usability_revision.md`](ui_usability_revision.md).
 - **Compare models:**
   - a permanently visible blue/gold confusion-matrix legend: rows recorded, columns predicted, correct and mistake cells, independent scales, zero cells;
@@ -625,7 +650,7 @@ They come from the original records only and contain no official-test figure.
   - `checks/test_ui_usability.py`: 50 new checks; 8 mutation checks, all caught.
   - `pytest checks` → **546 passed**.
   - Freeze verified (`test-06de1b2430ad`); the Stage 7 derived results regenerate byte-identically; `git diff --check` clean.
-- **Visual inspection: not performed by the AI.** One headless-Chrome attempt captured only the loading skeleton and was not pursued, following the student's instruction not to debug automated screenshots. The student inspects the screens manually.
+- **Visual inspection: not performed by the AI.** One headless-Chrome attempt captured only the loading skeleton and was not pursued, following the student's instruction not to debug automated screenshots. **The student inspected the revised screens manually and approved them; ChatGPT independently reviewed the committed implementation and approved it** (both student-reported, after `c5f8948`).
 
 ## Independent review of commit `317edd2` (2026-12-06): five findings confirmed and fixed; fixes committed and pushed in `856503c`; confirmed by a second independent review
 
@@ -746,15 +771,17 @@ Existing so far: all modules above (`tools.py`, `agent.py`, `llm_client.py` sinc
 ## 2. Current implementation status
 | Done | Not done |
 |---|---|
-| Stage 0: environment, docs, checks (approved, committed) | **Student review of the post-evaluation UI usability revision** (`docs/ui_usability_revision.md`); Stage 7 closed 2026-12-09 |
-| Stage 1A/1B: pinned download, exploration, frozen categories, grouped stratified split (approved, committed) | Stage 8: report, screen recording, submission (not started) |
-| Pre-Stage-2 test cleanup (approved, committed) | Stage 8 report, video, submission |
+| Stage 0: environment, docs, checks (approved, committed) | **Stage 8 (not started):** written report (`report.pdf`) |
+| Stage 1A/1B: pinned download, exploration, frozen categories, grouped stratified split (approved, committed) | Stage 8: three-minute demonstration recording |
+| Pre-Stage-2 test cleanup (approved, committed) | Stage 8: README deliverable links |
 | **Stage 2: classifiers and selection** (reviewed, approved, committed `3e01aa4`); **pre-Stage-3 cleanup**: stage-independent temperature checks and overwrite protection DEC-34 (reviewed, approved, committed `76e0547`) | |
-| **Stage 3: temperature, review rule, development evaluation** (approved, committed `493c912`) | No bootstrap result or test mistakes (functions exist; run at G-FREEZE) |
-| **Stage 4: PCA, 18 clustering runs, group quality, default** (approved, committed `9845393`) | No agent tests, report or video (Stages 7–8) |
+| **Stage 3: temperature, review rule, development evaluation** (approved, committed `493c912`) | Stage 8: final fresh-clone reproducibility and submission audit (AC-01 so far verified on macOS arm64 only) |
+| **Stage 4: PCA, 18 clustering runs, group quality, default** (approved, committed `9845393`) | Stage 8: final release tag or commit hash, and submission |
 | **G-FREEZE: freeze + official test evaluation** (approved, committed `45c3744`) | |
 | **Stage 5: Streamlit app, four screens** (approved, committed `76723d8`) | |
 | **Stage 6: LLM analysis agent** (approved; committed `317edd2` + review fixes `856503c`) | |
+| **Stage 7: testing and integration** (20/20 executions; original 13/20, corrected 17/20; final analysis; closed 2026-12-09; final commit `396c2e9`) | |
+| **Post-evaluation UI usability revision** (independently reviewed, student-approved, committed and pushed `c5f8948`) | |
 
 Review: the student approved every completed stage. Before approving, the student had ChatGPT independently review the GitHub repository: Stages 0–1 and the pre-Stage-2 cleanup (including checking all 1,530 development messages against the original `train.csv`), then Stage 2 (which produced the two pre-Stage-3 cleanup items), then the cleanup itself. The review's prompts and full findings are not stored in the repository; only the student-reported outcomes are recorded (`ai_log.md`, "Roles and review record").
 
@@ -875,7 +902,8 @@ Bit-identical reproduction needs the pinned versions (Python 3.11, numpy 2.4.6, 
 | `app.py`, `views/`, `app_ui.py`, `app_data.py`, `app_charts.py`, `app_guide.py`, `.streamlit/` | Stage 5 Streamlit app (`streamlit run app.py`): shell, screens, design system, data layer, figures, theme (DEC-40) |
 
 ## 6. Testing status
-- **Current baseline: 469 checks pass** with correction C2 (462 at `a0a4e3a` + 7 C2 checks); 462 at `a0a4e3a` were also confirmed in a fresh clone with a new environment (AC-01, 2026-12-07).
+- **Current baseline (latest reported): 546 checks pass** after the post-evaluation UI revision (`c5f8948`: 496 after the final Stage 7 analysis + 50 in `test_ui_usability.py`); freeze verified; `git diff --check` clean.
+- Historical: 496 after the final Stage 7 analysis (`396c2e9`); 488 after C3; 469 with correction C2 (462 at `a0a4e3a` + 7 C2 checks). The 462 at `a0a4e3a` were also confirmed in a fresh clone with a new environment (AC-01, 2026-12-07, macOS arm64); later counts were not re-run in a fresh clone.
 - Baseline after Stage 6 (`856503c`): 405 checks pass (259 earlier + 90 `test_tools.py` + 56 `test_agent.py`); `pip check` and `git diff --check` clean; freeze verified; audit in PROJECT_STATUS "Stage 6 final audit".
 - Stage 5 (2026-11-26): 259 checks passed; `pip check` and `git diff --check` clean (202 earlier + 57 in `test_app.py`).
 - Coverage:
@@ -916,7 +944,8 @@ Bit-identical reproduction needs the pinned versions (Python 3.11, numpy 2.4.6, 
 - **Overwrite protection (DEC-34, now active):** Stage 3 recorded `determined.calibration` and a Route temperature, so `run_stage2` refuses to write the canonical `models/`, `results/` or `config.json`. Reproducibility runs use separate output folders with `update_config=False`. Stage 3 itself (DEC-35(g)) refuses canonical writes after `freeze`, and a canonical rerun must reproduce the recorded T and rule. Stage 4 (DEC-36(k)) likewise refuses canonical writes after `freeze`, and its reruns must reproduce the recorded default and assignments. G-FREEZE must use the key `freeze`. Stage 4's rerun guard now runs before any write (final-audit fix).
 - **G-FREEZE test adaptations (done):** the seven documented items run against explicitly isolated, non-frozen temporary configs (`checks/conftest.py::nonfrozen_config_text`) or assert that the freeze is present and verified. Three development-row structure tests that the Stage 4 audit missed, and three consequences of authorised changes, were also adapted (PROJECT_STATUS "Known issues"). Production protections were not relaxed.
 - Stage 2: selected C at the top of the grid for both methods; encoder loading contacts the Hugging Face Hub even when cached; MiniLM embeddings vary by about 1e-7 with batch composition (DEC-33).
-- Open decisions: SPEC §24a (proposed DEC-13; AMB-06/07; agent AMBs; LLM provider). AMB-10 → DEC-36 and AMB-11 → DEC-37 (Stage 4, approved); AMB-19 → DEC-35.
+- Open decisions: none (SPEC §24a). All AMB-* items are resolved (latest: AMB-21 → DEC-43(l), AMB-22 → DEC-43(m)); DEC-45 records the Stage 7 closure and the UI revision.
+- **Stage 7 and UI limitations:** AC-01 is verified on macOS arm64 only (Linux and Windows untested; not re-run in a fresh clone after `a0a4e3a`). The AT-06 manual comparison is a single, non-blind developer session. Corrections C1–C3 came after the campaign started (originals preserved). The AT-06 results describe the interface before the UI revision, and the revision has not been evaluated with users.
 
 ## 8. Data-leakage restrictions (non-negotiable)
 - **fit**: the only subset used to fit vectorisers, LR, baseline frequencies, PCA and clustering.
@@ -927,8 +956,7 @@ Bit-identical reproduction needs the pinned versions (Python 3.11, numpy 2.4.6, 
 - **Undefined statistics** stay undefined, never 0 (DEC-25).
 
 ## 9. Next steps
-1. **Stage 7 closed (2026-12-09)** after independent review and student approval. **Next:** student review and approval of the post-evaluation UI usability revision (`docs/ui_usability_revision.md`). History: **all 20 live executions recorded** (session 3, 2026-12-09: E10–E20; original 13/20, C1 15/20, C1 + C2 16/20). Done 2026-12-09: AMB-21 → correction C3 (C1 + C2 + C3 17/20, only E13 changed); AMB-22 → E12 retained as a failure. Done 2026-12-09: final Stage 7 analysis, AT-06 comparison and acceptance checklist (`docs/stage7_final_evaluation.md`). Earlier: 9 of 20 recorded (E01–E09) by 2026-12-07. Done 2026-12-07: AT-06 manual session documented, with a preliminary comparison. The student accepted the session as the AT-06 manual measurement and approved Q06 = partial (2026-12-07). Next: E10–E20 (11 executions) from the next Pacific day with the dashboard figure; then the result analysis (three scoring versions) and the final AT-06 comparison. Details: PROJECT_STATUS "Stage 7".
-2. Stage 8: not started; needs explicit approval.
+1. **Stage 8 (not started; needs the student's explicit approval):** written report, three-minute demonstration recording, README deliverable links, final fresh-clone reproducibility and submission audit, final release tag or commit hash and submission. No code development, training or campaign execution remains. History: Stage 7 closed on 2026-12-09; the UI revision was committed in `c5f8948`; **all 20 live executions recorded** (session 3, 2026-12-09: E10–E20; original 13/20, C1 15/20, C1 + C2 16/20). Done 2026-12-09: AMB-21 → correction C3 (C1 + C2 + C3 17/20, only E13 changed); AMB-22 → E12 retained as a failure. Done 2026-12-09: final Stage 7 analysis, AT-06 comparison and acceptance checklist (`docs/stage7_final_evaluation.md`). Earlier: 9 of 20 recorded (E01–E09) by 2026-12-07. Done 2026-12-07: AT-06 manual session documented, with a preliminary comparison. The student accepted the session as the AT-06 manual measurement and approved Q06 = partial (2026-12-07). Next: E10–E20 (11 executions) from the next Pacific day with the dashboard figure; then the result analysis (three scoring versions) and the final AT-06 comparison. Details: PROJECT_STATUS "Stage 7".
 
 ## 10. Instructions for a new developer or AI session
 1. Read `CLAUDE.md`, then this file, `PROJECT_STATUS.md`, `SPEC.md` (especially §23–§24a) and `ROADMAP.md`. Get the course PDF from the student or the course site.

@@ -176,7 +176,9 @@ Q07 is a repeated question; only 1 of its 3 executions has been recorded.
 - Manual time runs from the first click to the reported answer and excludes reading the question.
 - Agent time (`elapsed_s`) runs from the submitted question to the final answer. It excludes typing the question, and includes provider latency and the runner's pacing.
 
-## Proposed post-evaluation usability improvements (NOT implemented)
+## Proposed post-evaluation usability improvements (NOT implemented at the time of this session)
+> **Update (2026-12-09):** all six were implemented later, after Stage 7 closed, in a separate post-evaluation UI revision, committed in `c5f8948` and approved by the student and the independent review (`docs/ui_usability_revision.md`). The manual measurements in this file describe the **earlier** interface and are unchanged.
+
 These come from the manual session. The interface must stay unchanged until the campaign (E10–E20) and the AT-06 analysis are complete. Implementing any of them later requires the student's approval and must not change frozen artifacts.
 
 1. **Confusion matrix:** add a visible colour legend.
@@ -190,4 +192,4 @@ These come from the manual session. The interface must stay unchanged until the 
 - **Agent executions E10–E20** (Q10, Q11, Q12 and the repeats of Q01, Q04, Q07 and Q10): **recorded on 2026-12-09 (session 3).** The final comparison must use the median and range of all three executions of each repeated question, and must report the three scoring versions.
 - **The rest of AT-06** belongs to the final analysis: repeated-run disagreements, incomplete requests, unsupported claims, and links from claims to traces.
 - **Student decisions (2026-12-07):** the manual session is **accepted as the AT-06 manual measurement**, with all its documented methodological limitations; no additional manual measurements are required. Q06's strict **partial** classification is approved; the correctly derived error rate (8/211 = 3.79 %) is retained as a derived value. Q12 had brief guidance to inspect the model selector, so it is recorded as guided (`guided_brief`), not as a fully independent measurement, and is excluded from the comparable set.
-- **Final AT-06 analysis done (2026-12-09):** [stage7_final_evaluation.md](stage7_final_evaluation.md) §10 and `results/agent_evaluation/final_comparison.csv` / `final_analysis.json` (`agent_evaluation.py final-analysis`). It awaits independent review and final student approval. This file's record of the session and its limitations is unchanged, and `manual_comparison.csv` is unchanged; the Q06 clarification is recorded in the final analysis.
+- **Final AT-06 analysis done (2026-12-09):** [stage7_final_evaluation.md](stage7_final_evaluation.md) §10 and `results/agent_evaluation/final_comparison.csv` / `final_analysis.json` (`agent_evaluation.py final-analysis`). It was independently reviewed and approved by the student, and Stage 7 was closed on 2026-12-09 (`396c2e9`). This file's record of the session and its limitations is unchanged, and `manual_comparison.csv` is unchanged; the Q06 clarification is recorded in the final analysis.

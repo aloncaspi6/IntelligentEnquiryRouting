@@ -1,6 +1,6 @@
 # Post-evaluation UI usability revision (2026-12-09)
 
-**Status:** implemented, ready for the student's review and approval; uncommitted. It was started from commit `396c2e9` ("stage 7 final evaluation") after Stage 7 was closed. The independent review and the student approved Stage 7, and the student approved this separate revision.
+**Status (current, 2026-12-09):** completed, **independently reviewed** (ChatGPT reviewed the committed implementation and approved it), **approved by the student after manual inspection** (both student-reported), and **committed and pushed in `c5f8948`** ("post-evaluation UI usability improvements"). No later change. _History:_ the revision was implemented and handed over for review uncommitted. It was started from commit `396c2e9` ("stage 7 final evaluation") after Stage 7 was closed. The independent review and the student approved Stage 7, and the student approved this separate revision.
 
 ## Why it was made, and what it does not change
 The AT-06 manual session (`docs/stage7_manual_comparison.md`) and the Stage 7 final analysis (`docs/stage7_final_evaluation.md` §10, §12) found six usability problems. The clearest was the worked request (Q04): the agent retrieved all three Card delivery time → Card delivery mistakes in every run, but the manual interface showed only two. The third ranks 11th and the list showed only the ten most confident mistakes, with no filter.
@@ -78,7 +78,7 @@ This is a **post-evaluation improvement**:
 - **Full suite:** `pytest checks` → 546 passed. The freeze is verified and `test-06de1b2430ad` is reproduced.
 - **Stage 7 results:** `evaluate`, `compare-manual` and `final-analysis` regenerate byte-identical files.
 - **Clean tree outside the revision:** no change under `data/`, `models/`, `results/` or `config.json`, and `git diff --check` is clean.
-- **Visual inspection:** **not performed by the AI.** One headless-Chrome screenshot attempt captured only Streamlit's loading skeleton. Following the student's standing instruction not to debug automated screenshots, it was not pursued. The checks above are automated (AppTest renders the screens in-process, without a browser). The student's manual inspection is the visual check.
+- **Visual inspection:** **not performed by the AI.** One headless-Chrome screenshot attempt captured only Streamlit's loading skeleton. Following the student's standing instruction not to debug automated screenshots, it was not pursued. The checks above are automated (AppTest renders the screens in-process, without a browser). The student's manual inspection is the visual check: **after the handover, the student inspected the revised screens manually and approved them** (student-reported). The AI made no visual inspection of its own.
 
 ## Limitations
 - The revision has not been evaluated with users. Whether it improves manual task performance is untested; the AT-06 results describe the earlier interface only.

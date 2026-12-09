@@ -248,7 +248,7 @@ The comparison does **not** show that either method is generally better. It show
 **Unresolved within Stage 7:** none blocking. The remaining limitations are the AC-01 platform coverage (macOS arm64 only), the methodological limits of the manual comparison, and the post-campaign-start nature of corrections C1–C3, all documented.
 
 ## 12. Post-evaluation usability improvements
-The six proposals in `docs/stage7_manual_comparison.md` were **implemented after Stage 7 closed**, in a separate post-evaluation UI revision approved by the student on 2026-12-09 (`docs/ui_usability_revision.md`). The AT-06 manual measurements and the agent campaign above evaluated the **earlier** interface; they were not repeated, and no result here describes the revised interface. The original proposals were:
+The six proposals in `docs/stage7_manual_comparison.md` were **implemented after Stage 7 closed**, in a separate post-evaluation UI revision approved by the student on 2026-12-09 (`docs/ui_usability_revision.md`); it was independently reviewed, approved by the student after manual inspection, and committed in `c5f8948`. The AT-06 manual measurements and the agent campaign above evaluated the **earlier** interface; they were not repeated, and no result here describes the revised interface. The original proposals were:
 1. a confusion-matrix legend;
 2. an explanation of the diagonal/off-diagonal cells;
 3. a pair filter for misclassified messages (relevant to Q04);

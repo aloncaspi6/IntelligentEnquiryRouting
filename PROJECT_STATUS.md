@@ -1,6 +1,26 @@
 # PROJECT_STATUS.md
 
-_Last updated: 2026-12-09, from `396c2e9` (**Stage 7 CLOSED: approved by the independent review and the student; two wording corrections in `docs/stage7_final_evaluation.md`, no result changed. Post-evaluation UI usability revision implemented (`docs/ui_usability_revision.md`); 546 checks pass; awaits student review; uncommitted; Stage 8 not started.** Earlier, from `df61599`: **Final Stage 7 analysis and AT-06 comparison complete: `docs/stage7_final_evaluation.md` and `agent_evaluation.py final-analysis`; original 13/20 (65 %), C1 15/20, C1 + C2 16/20, C1 + C2 + C3 17/20 (85 %); acceptance checklist done (AC-01 macOS arm64 only); 496 checks pass; Stage 7 ready for independent review and final student approval, not approved; uncommitted.** C3 and the AMB-22 decision were committed in `df61599` and independently reviewed and approved. Earlier, after `9163f0f`: **Evaluation correction C3 (AMB-21, student approval) implemented; AMB-22 resolved by keeping E12 failed; four scoring versions: original 13/20, C1 15/20, C1 + C2 16/20, C1 + C2 + C3 17/20 (only E13 changed); 488 checks pass; uncommitted; stops for independent review; final Stage 7 analysis not started.** Before C3: **Stage 7 live campaign complete: session 3 (2026-12-09) recorded E10–E20; all 20 executions recorded; original 13/20, C1 15/20, C1 + C2 16/20**; E12 and E13 fail through two new validator issues, AMB-21 and AMB-22, which await the student's decision (no correction applied); E17 a 503 infrastructure failure; 471 checks pass; final Stage 7 analysis not started (awaits approval); session-3 records not yet committed. Earlier: Stage 6 approved and closed (`317edd2` + `856503c`); Stage 7 approved and in progress: live campaign sessions 1 (E01, committed in `a0a4e3a`) and 2 (E02–E09) done; **9 of 20 executions recorded; original 5/9, C1 7/9, C1 + C2 8/9**; correction C2 (AMB-20) implemented; **469 checks pass**; **AC-01 verified on macOS arm64**; `requirements.txt` unchanged (student decision); E10–E20 remain; session 2, C2 and AC-01 committed in `fdc9241`; **AT-06 manual session (2026-12-07) documented, with a preliminary comparison of 9 executions (`compare-manual`); 471 checks pass**; final AT-06 analysis pending; **Stage 8 not started**)_
+_Last updated: 2026-12-09, from `c5f8948` (documentation-only final synchronization before Stage 8; the current status is the next section). Historical status lines, newest first: (At `396c2e9`: **Stage 7 CLOSED: approved by the independent review and the student; two wording corrections in `docs/stage7_final_evaluation.md`, no result changed. Post-evaluation UI usability revision implemented (`docs/ui_usability_revision.md`); 546 checks pass; awaits student review; uncommitted; Stage 8 not started.** Earlier, from `df61599`: **Final Stage 7 analysis and AT-06 comparison complete: `docs/stage7_final_evaluation.md` and `agent_evaluation.py final-analysis`; original 13/20 (65 %), C1 15/20, C1 + C2 16/20, C1 + C2 + C3 17/20 (85 %); acceptance checklist done (AC-01 macOS arm64 only); 496 checks pass; Stage 7 ready for independent review and final student approval, not approved; uncommitted.** C3 and the AMB-22 decision were committed in `df61599` and independently reviewed and approved. Earlier, after `9163f0f`: **Evaluation correction C3 (AMB-21, student approval) implemented; AMB-22 resolved by keeping E12 failed; four scoring versions: original 13/20, C1 15/20, C1 + C2 16/20, C1 + C2 + C3 17/20 (only E13 changed); 488 checks pass; uncommitted; stops for independent review; final Stage 7 analysis not started.** Before C3: **Stage 7 live campaign complete: session 3 (2026-12-09) recorded E10–E20; all 20 executions recorded; original 13/20, C1 15/20, C1 + C2 16/20**; E12 and E13 fail through two new validator issues, AMB-21 and AMB-22, which await the student's decision (no correction applied); E17 a 503 infrastructure failure; 471 checks pass; final Stage 7 analysis not started (awaits approval); session-3 records not yet committed. Earlier: Stage 6 approved and closed (`317edd2` + `856503c`); Stage 7 approved and in progress: live campaign sessions 1 (E01, committed in `a0a4e3a`) and 2 (E02–E09) done; **9 of 20 executions recorded; original 5/9, C1 7/9, C1 + C2 8/9**; correction C2 (AMB-20) implemented; **469 checks pass**; **AC-01 verified on macOS arm64**; `requirements.txt` unchanged (student decision); E10–E20 remain; session 2, C2 and AC-01 committed in `fdc9241`; **AT-06 manual session (2026-12-07) documented, with a preliminary comparison of 9 executions (`compare-manual`); 471 checks pass**; final AT-06 analysis pending; **Stage 8 not started**)_
+
+## Current status (as of 2026-12-09, HEAD `c5f8948`, documentation-only final synchronization before Stage 8)
+_This section is the current status. Status statements dated earlier elsewhere in this file are historical records and are kept unchanged._
+- **Completed and approved:** Stages 0–7 and G-FREEZE. Stage 7 was closed on 2026-12-09 after the independent review and the student's approval (final Stage 7 commit `396c2e9`).
+- **Post-evaluation UI usability revision:** completed, independently reviewed (ChatGPT, student-reported), approved by the student after manual inspection, and committed and pushed in `c5f8948` ("post-evaluation UI usability improvements"). It is not part of the Stage 7 experiment: AT-06 and the campaign evaluated the earlier interface.
+- **Agent campaign:** all 20 executions completed. Original evaluation 13/20 (65 %); corrected evaluation 17/20 (85 %, C1 + C2 + C3). The intermediate versions were C1 15/20 and C1 + C2 16/20.
+- **Latest reported verification:** 546 passing automated checks, freeze verified, `git diff --check` clean. This was reported for the UI revision; the re-run for this documentation synchronization is recorded in ai_log #38.
+- **Unchanged:** frozen artifacts (data, models, predictions, temperature, threshold, clustering) and historical evaluation records (campaign records, manual measurements).
+- **No remaining planned work** in code development, model training or campaign executions.
+- **Stage 8 has not started** (it needs the student's explicit approval). Remaining work:
+  1. the written report (`report.pdf`);
+  2. the three-minute demonstration recording;
+  3. the README deliverable links;
+  4. a final fresh-clone reproducibility and submission audit;
+  5. the final release tag or commit hash, and submission.
+- **Known limitations carried forward:**
+  - AC-01 is verified on macOS arm64 only. Linux and Windows are untested, and the fresh-clone check has not been re-run since `a0a4e3a`; the Stage 8 audit should repeat it.
+  - The manual comparison is a single, non-blind developer session.
+  - Corrections C1–C3 came after the campaign started; the original results are preserved.
+  - The UI revision has not been evaluated with users.
 
 ## Stage 7 — Testing and Integration (approved 2026-12-06; all 20 executions recorded 2026-12-09; final analysis 2026-12-09; **CLOSED 2026-12-09: approved by the independent review and the student**)
 
@@ -590,16 +610,21 @@ They come from the original records only and contain no official-test figure.
   - four executions (E01, E02, E03, E13) were affected by the three evaluation corrections, not three;
   - genuine run IDs may come from the frozen settings record, while source IDs must come from successful tool responses.
 
-### Open items (as of 2026-12-09, Stage 7 closed)
-1. **Post-evaluation UI usability revision:** implemented (`docs/ui_usability_revision.md`; 546 checks pass); awaits the student's review and approval; uncommitted (the student commits manually).
+### Open items (as of 2026-12-09, after `c5f8948`)
+1. ~~Post-evaluation UI usability revision~~: **done.** Independently reviewed, approved by the student after manual inspection, and committed and pushed in `c5f8948`.
 2. **Known limitations carried forward:**
    - AC-01 is verified on macOS arm64 only. Linux and Windows are untested, and it was not re-run in a fresh clone after `a0a4e3a`.
    - The manual comparison is a single, non-blind developer session.
    - Corrections C1–C3 came after the campaign started; the original results are preserved.
    - The AT-06 results describe the interface **before** the UI revision.
-3. **Stage 8:** not started; needs explicit approval.
+3. **Stage 8:** not started; needs explicit approval. Remaining work:
+   - the report;
+   - the three-minute recording;
+   - the README deliverable links;
+   - the fresh-clone and submission audit;
+   - the release tag or commit hash, and submission.
 
-## Post-evaluation UI usability revision (2026-12-09; after Stage 7 closed; awaits student review)
+## Post-evaluation UI usability revision (2026-12-09; after Stage 7 closed; independently reviewed, student-approved, committed and pushed in `c5f8948`)
 **Approval:** the student approved a separate post-evaluation UI usability revision on 2026-12-09, given by submitting the closure prompt. It is not part of the Stage 7 experiment. Details and verification: [`docs/ui_usability_revision.md`](docs/ui_usability_revision.md).
 - **Compare models:**
   - a permanently visible blue/gold confusion-matrix legend: rows recorded, columns predicted, correct and mistake cells, independent scales, zero cells;
@@ -625,7 +650,7 @@ They come from the original records only and contain no official-test figure.
   - `checks/test_ui_usability.py`: 50 new checks; 8 mutation checks, all caught.
   - `pytest checks` → **546 passed**.
   - Freeze verified (`test-06de1b2430ad`); the Stage 7 derived results regenerate byte-identically; `git diff --check` clean.
-- **Visual inspection: not performed by the AI.** One headless-Chrome attempt captured only the loading skeleton and was not pursued, following the student's instruction not to debug automated screenshots. The student inspects the screens manually.
+- **Visual inspection: not performed by the AI.** One headless-Chrome attempt captured only the loading skeleton and was not pursued, following the student's instruction not to debug automated screenshots. **The student inspected the revised screens manually and approved them; ChatGPT independently reviewed the committed implementation and approved it** (both student-reported, after `c5f8948`).
 
 ## Independent review of commit `317edd2` (2026-12-06): five findings confirmed and fixed; fixes committed and pushed in `856503c`; confirmed by a second independent review
 
@@ -730,17 +755,17 @@ With 3.8-flash: 9 requests are known to have started (#1–#9). Eight have a kno
 - **Stage 5 — Statistical web application: completed** — approved by the student (2026-11-26), committed and pushed (commit `76723d8`, "stage 5").
 - **Stage 6 — LLM analysis agent: completed, independently reviewed, APPROVED by the student (2026-12-06), committed and pushed.** Original commit `317edd2` ("stage 6"). A ChatGPT review of `317edd2` raised five findings; all five were confirmed and fixed, the fixes were committed and pushed in `856503c` ("stage 6 review fixes"), and a second independent ChatGPT review confirmed all five fixes (as reported by the student). DEC-41 and DEC-42 apply; the approved LLM is **`gemini-3.6-flash`, Gemini API free tier**. Baseline after Stage 6: **405 passing checks**. Both genuine worked-request demonstrations (CLI `worked_request_a2c3cd7a5a2d`, app `worked_request_app_bf75fbc98da1`) succeeded and were validated. All frozen artifacts and scientific results are unchanged.
 - **Stage 7 — Testing and Integration: CLOSED (2026-12-09): independently reviewed and approved by the student (final commit `396c2e9`).** Started 2026-12-06. Pre-campaign checkpoints `ff1f40b` and `b3f9ef3` (reviewed and approved). **The live campaign was approved and started on 2026-12-06.** Session 1 (2026-12-06, committed `a0a4e3a`): E01. Session 2 (2026-12-07): E02–E09. Session 3 (2026-12-09): E10–E20. **All 20 executions recorded; original 13/20 passed, C1 15/20, C1 + C2 16/20** (E03 a validator false negative, AMB-20, resolved by correction C2 on 2026-12-07; E06 a 504 and E17 a 503 infrastructure failure). C1 was independently reviewed (ChatGPT, `a0a4e3a`) and approved by the student on 2026-12-07. Session 3 committed in `9163f0f`; correction C3 (AMB-21; C1 + C2 + C3 17/20, only E13 changed) and the AMB-22 decision (E12 kept failed) committed in `df61599` and independently reviewed and approved. **Final Stage 7 analysis and AT-06 comparison done (2026-12-09; `docs/stage7_final_evaluation.md`), committed in `396c2e9`, independently reviewed and approved; Stage 7 closed.** See "Stage 7".
-- **Post-evaluation UI usability revision (2026-12-09): implemented, awaits the student's review; uncommitted.** See "Post-evaluation UI usability revision".
-- **Stage 8: NOT started.**
-- Not yet done:
-  - Student review and approval of the post-evaluation UI usability revision
+- **Post-evaluation UI usability revision (2026-12-09): completed, independently reviewed, student-approved after manual inspection, committed and pushed in `c5f8948`.** See "Post-evaluation UI usability revision".
+- **Stage 8: NOT started.** No planned code development, model training or campaign execution remains.
+- Not yet done (Stage 8):
+  - written report; three-minute demonstration recording; README deliverable links; final fresh-clone reproducibility and submission audit; final release tag or commit hash and submission
   - Done in Stage 7 (2026-12-07): AT-06 manual session documented; preliminary comparison (`compare-manual`)
-  - Done in Stage 7: test set and runner; E01–E20 (campaign complete 2026-12-09); corrections C1, C2 and C3; AC-01 (macOS arm64); final analysis, AT-06 comparison and acceptance checklist (2026-12-09; 496 checks pass)
-  - Stage 8: report, screen recording, submission
+  - Done in Stage 7: test set and runner; E01–E20 (campaign complete 2026-12-09); corrections C1, C2 and C3; AC-01 (macOS arm64); final analysis, AT-06 comparison and acceptance checklist (2026-12-09; 496 checks passed at that time)
+  - Done after Stage 7: post-evaluation UI usability revision (`c5f8948`; 546 checks pass)
 
 ## Repository status
 - Remote: `origin` = `https://github.com/aloncaspi6/IntelligentEnquiryRouting.git` (private).
-- Branch `main`: latest commit HEAD = `a0a4e3a` ("stage 7 b": session-1 campaign records and evaluation correction C1), identical to `origin/main`; working tree clean (checked after `git fetch` at the start of the 2026-12-07 session).
+- Branch `main`: latest commit HEAD = `c5f8948` ("post-evaluation UI usability improvements"), identical to `origin/main`; working tree clean (checked after `git fetch` at the start of the 2026-12-09 documentation synchronization).
 - History (all commits and pushes made by the student):
 
   | Commit | Message | Content |
@@ -762,8 +787,13 @@ With 3.8-flash: 9 requests are known to have started (#1–#9). Eight have a kno
   | `b3f9ef3` | stage 7 a | Final pre-campaign checkpoint: validator edge-case fixes, AT-06 protocol, session options (reviewed and approved) |
   | `a0a4e3a` | stage 7 b | Live campaign session 1 (E01) records and evaluation correction C1 (independently reviewed; C1 approved 2026-12-07) |
   | `fdc9241` | stage 7 c | Session 2 (E02–E09) records, evaluation correction C2, AC-01 record, documentation |
+  | `410cacd` | stage 7 manual evaluation | AT-06 manual session record and preliminary comparison |
+  | `9163f0f` | stage 7 live campaign completed | Session 3 (E10–E20) records; campaign complete (20/20) |
+  | `df61599` | stage 7 evaluation correction C3 | Correction C3 (AMB-21) and the AMB-22 decision (independently reviewed and approved) |
+  | `396c2e9` | stage 7 final evaluation | Final Stage 7 analysis, AT-06 comparison, acceptance checklist (independently reviewed and approved; Stage 7 closed) |
+  | `c5f8948` | post-evaluation UI usability improvements | Stage 7 closure record and the post-evaluation UI usability revision (independently reviewed and student-approved) |
 
-- Stage 6 is committed in `317edd2` and its review fixes in `856503c`. Stage 7 commits: pre-campaign checkpoints `ff1f40b`, `b3f9ef3`; session 1 + C1 `a0a4e3a`; session 2 + C2 + AC-01 record `fdc9241`; AT-06 manual session `410cacd`; session 3 `9163f0f`; correction C3 + AMB-22 decision `df61599` (all committed and pushed; HEAD `df61599` = `origin/main`, clean tree after `git fetch` at the start of the final-analysis session). **Not yet committed:** the final Stage 7 analysis package (`agent_evaluation.py final-analysis`, eight checks, `results/agent_evaluation/final_*.csv/json`, `docs/stage7_final_evaluation.md`) and this documentation update.
+- Stage 6 is committed in `317edd2` and its review fixes in `856503c`. Stage 7 commits: pre-campaign checkpoints `ff1f40b`, `b3f9ef3`; session 1 + C1 `a0a4e3a`; session 2 + C2 + AC-01 record `fdc9241`; AT-06 manual session `410cacd`; session 3 `9163f0f`; correction C3 + AMB-22 decision `df61599` ; final Stage 7 analysis `396c2e9`; post-evaluation UI revision `c5f8948` (all committed and pushed; at the time of this line HEAD was `df61599` = `origin/main`, clean tree after `git fetch` at the start of the final-analysis session). **Not yet committed:** the final Stage 7 analysis package (`agent_evaluation.py final-analysis`, eight checks, `results/agent_evaluation/final_*.csv/json`, `docs/stage7_final_evaluation.md`) and this documentation update.
 - Documentation fix: commit `76723d8` contained a corrupted row in the approval table below (a literal `\1` and `\n` from a bad regex replacement, which collapsed the G-FREEZE, Stage 5 and independent-review rows into one line). It was rebuilt in Stage 6 from the original row text in `45c3744`.
 - **Git rule:** the student performs all staging, commits and pushes manually. AI sessions must not run `git add`, `commit` or `push`.
 
@@ -782,7 +812,7 @@ With 3.8-flash: 9 requests are known to have started (#1–#9). Eight have a kno
 | Stage 5: Streamlit application | Claude Code (ai_log #17, #18, #19) | Started on the student's explicit approval (2026-11-26, with the AMB-06/AMB-07 resolutions); redesigned on the student's request; **approved by the student (2026-11-26); committed (`76723d8`) and pushed** |
 | Stage 6: LLM analysis agent | Claude Code (ai_log #20–#24) | Started on the student's explicit approval (2026-12-06) with DEC-41 and DEC-42; committed `317edd2`; ChatGPT review → five findings, all confirmed and fixed (ai_log #24), fixes committed `856503c`; a second ChatGPT review confirmed the fixes (student-reported); **approved by the student (2026-12-06)** |
 | Stage 7: testing and integration | Claude Code (ai_log #25–#36) | Started on the student's explicit approval (2026-12-06); design reviewed (ai_log #26, #27); checkpoints `ff1f40b`, `b3f9ef3` reviewed and approved; **live campaign approved and started 2026-12-06**; C1 (`a0a4e3a`) independently reviewed and approved 2026-12-07; continuation approved 2026-12-07 (9/20 recorded); C2 approved 2026-12-07 (pending independent review); session 3 approved 2026-12-09 (20/20 recorded, ai_log #34); C3 approved and AMB-22 decided 2026-12-09 (ai_log #35; committed `df61599`, independently reviewed and approved); final analysis 2026-12-09 (ai_log #36; `396c2e9`); **independently reviewed and approved; closed 2026-12-09** |
-| Post-evaluation UI usability revision | Claude Code (ai_log #37) | Approved by the student 2026-12-09 as a separate revision after Stage 7 closed; implemented; **awaits student review** |
+| Post-evaluation UI usability revision | Claude Code (ai_log #37) | Approved by the student 2026-12-09 as a separate revision after Stage 7 closed; ChatGPT independently reviewed the committed implementation and approved it; **approved by the student after manual inspection; committed and pushed in `c5f8948`** |
 | Independent review of Stages 0, 1A, 1B, the pre-Stage-2 cleanup, Stage 2 and the pre-Stage-3 cleanup | ChatGPT, via the GitHub repository (arranged by the student) | Reported by the student: the review included checking all 1,530 development messages against the original BANKING77 `train.csv`, and the work was approved. For Stage 2 it led to the two pre-Stage-3 cleanup items, and later to the deferred G-FREEZE fixture finding (Known issues). The review's prompts and full findings are not stored in this repository; only the student-reported outcomes above are recorded. |
 
 ## Completed work
@@ -1505,5 +1535,4 @@ The Stage 6 data-access layer must refuse all of these with `INVALID_SPLIT` *bef
   - Scans of the 106 committable files, the full `git diff HEAD`, all 12 untracked files, the 5 demonstration/failure traces and all 11 commits found neither the configured key's exact value nor any key-shaped, assigned-key, bearer-token or private-key string, nor the student's e-mail address or a home-directory path. Positive controls confirmed the scanners detect each case.
 
 ## Next steps
-1. **Stage 7 closed (2026-12-09)** after independent review and student approval. **Next:** student review and approval of the post-evaluation UI usability revision (`docs/ui_usability_revision.md`). History: Stage 7 **all 20 executions recorded** (session 3, 2026-12-09; original 13/20, C1 15/20, C1 + C2 16/20). AT-06 manual session documented and accepted (2026-12-07). Done 2026-12-09: AMB-21 resolved by correction C3 (C1 + C2 + C3 17/20; only E13 changed) and AMB-22 resolved (E12 retained as a failure); 488 checks pass. Done 2026-12-09: final Stage 7 analysis, AT-06 comparison and acceptance checklist (`docs/stage7_final_evaluation.md`; 496 checks pass). See "Stage 7" → "Open items".
-2. Stage 8: NOT started; needs explicit approval.
+1. **Stage 8 (not started; needs the student's explicit approval):** written report, three-minute demonstration recording, README deliverable links, final fresh-clone reproducibility and submission audit, final release tag or commit hash and submission. Stages 0–7, G-FREEZE and the post-evaluation UI revision (`c5f8948`) are complete; no code development, training or campaign execution remains. History: Stage 7 closed on 2026-12-09 after independent review and student approval; Stage 7 **all 20 executions recorded** (session 3, 2026-12-09; original 13/20, C1 15/20, C1 + C2 16/20). AT-06 manual session documented and accepted (2026-12-07). Done 2026-12-09: AMB-21 resolved by correction C3 (C1 + C2 + C3 17/20; only E13 changed) and AMB-22 resolved (E12 retained as a failure); 488 checks pass. Done 2026-12-09: final Stage 7 analysis, AT-06 comparison and acceptance checklist (`docs/stage7_final_evaluation.md`; 496 checks pass). See "Stage 7" → "Open items".
