@@ -8,3 +8,14 @@ E06,Q06,model_calibration,1,False,infrastructure_failure,answered; number; numbe
 E07,Q07,group_example,1,True,pass,,True,pass,,True,pass,,False,False,,,,3ebf27ec4996
 E08,Q08,group_example,1,True,pass,,True,pass,,True,pass,,False,False,,,,3bc136144913
 E09,Q09,group_example,1,True,pass,,True,pass,,True,pass,,False,False,,,,de3d480ae73b
+E10,Q10,invalid_unsupported,1,True,pass,,True,pass,,True,pass,,False,False,,,,cd3293a08720
+E11,Q11,invalid_unsupported,1,True,pass,,True,pass,,True,pass,,False,False,,,,12ed51952685
+E12,Q12,invalid_unsupported,1,False,incorrect_answer,unavailable_model_statement,False,incorrect_answer,unavailable_model_statement,False,incorrect_answer,unavailable_model_statement,False,False,,,,6e06378671b2
+E13,Q01,data_summary,2,False,incorrect_answer,no_unsupported_ids; number,False,incorrect_answer,number,False,incorrect_answer,number,False,False,dev-a4ac9cfe8fe4,,,259732f9501d
+E14,Q04,model_calibration,2,True,pass,,True,pass,,True,pass,,False,False,,,,95ff4beb54d3
+E15,Q07,group_example,2,True,pass,,True,pass,,True,pass,,False,False,,,,92e24c59147d
+E16,Q10,invalid_unsupported,2,True,pass,,True,pass,,True,pass,,False,False,,,,614556c9b4e9
+E17,Q01,data_summary,3,False,infrastructure_failure,answered; number,False,infrastructure_failure,answered; number,False,infrastructure_failure,answered; number,False,False,,,,07b65fd6248a
+E18,Q04,model_calibration,3,True,pass,,True,pass,,True,pass,,False,False,,,,2edb59c037a5
+E19,Q07,group_example,3,True,pass,,True,pass,,True,pass,,False,False,,,,b16684910532
+E20,Q10,invalid_unsupported,3,True,pass,,True,pass,,True,pass,,False,False,,,,e1ac553f400a

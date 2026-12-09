@@ -1,8 +1,8 @@
 # PROJECT_STATUS.md
 
-_Last updated: 2026-12-07 (Stage 6 approved and closed (`317edd2` + `856503c`); Stage 7 approved and in progress: live campaign sessions 1 (E01, committed in `a0a4e3a`) and 2 (E02–E09) done; **9 of 20 executions recorded; original 5/9, C1 7/9, C1 + C2 8/9**; correction C2 (AMB-20) implemented; **469 checks pass**; **AC-01 verified on macOS arm64**; `requirements.txt` unchanged (student decision); E10–E20 remain; session 2, C2 and AC-01 committed in `fdc9241`; **AT-06 manual session (2026-12-07) documented, with a preliminary comparison of 9 executions (`compare-manual`); 471 checks pass**; final AT-06 analysis pending; **Stage 8 not started**)_
+_Last updated: 2026-12-09 (**Stage 7 live campaign complete: session 3 (2026-12-09) recorded E10–E20; all 20 executions recorded; original 13/20, C1 15/20, C1 + C2 16/20**; E12 and E13 fail through two new validator issues, AMB-21 and AMB-22, which await the student's decision (no correction applied); E17 a 503 infrastructure failure; 471 checks pass; final Stage 7 analysis not started (awaits approval); session-3 records not yet committed. Earlier: Stage 6 approved and closed (`317edd2` + `856503c`); Stage 7 approved and in progress: live campaign sessions 1 (E01, committed in `a0a4e3a`) and 2 (E02–E09) done; **9 of 20 executions recorded; original 5/9, C1 7/9, C1 + C2 8/9**; correction C2 (AMB-20) implemented; **469 checks pass**; **AC-01 verified on macOS arm64**; `requirements.txt` unchanged (student decision); E10–E20 remain; session 2, C2 and AC-01 committed in `fdc9241`; **AT-06 manual session (2026-12-07) documented, with a preliminary comparison of 9 executions (`compare-manual`); 471 checks pass**; final AT-06 analysis pending; **Stage 8 not started**)_
 
-## Stage 7 — Testing and Integration (approved 2026-12-06; campaign APPROVED and started 2026-12-06; 9 of 20 executions recorded after session 2 on 2026-12-07)
+## Stage 7 — Testing and Integration (approved 2026-12-06; campaign APPROVED and started 2026-12-06; all 20 executions recorded after session 3 on 2026-12-09)
 
 **Approvals:**
 - "I approve starting Stage 7 — Testing and Integration."
@@ -291,7 +291,7 @@ The student ran a manual evaluation session with the application's screens on 20
 
 The reported IDs for Q04, Q07 and Q08 are all genuine. Their texts in the documentation are reconstructed from `data/processed/`, not transcribed by the student.
 
-**Preliminary comparison (9 of 20 agent executions):**
+**Preliminary comparison (as of 2026-12-07, 9 of 20 agent executions; regenerated on 2026-12-09 over all 20, see session 3):**
 - Fully comparable manual set: Q02, Q05, Q07 and Q08, all correct. Median time 15 s (10–20 s); median 3.5 clicks (1–4); 0 API requests and 0 tokens. Q12 is excluded (brief guidance).
 - Like-for-like pairs: Q02, Q05, Q07 and Q08. Manual: 4/4 correct, median 15 s. Agent: original 3/4, C1 4/4, C1 + C2 4/4; median 67.6 s; median 2 requests; 46,960 tokens in total.
 - Agent overall: original 5/9, C1 7/9, C1 + C2 8/9; 21 requests; 96,466 tokens.
@@ -324,15 +324,106 @@ The reported IDs for Q04, Q07 and Q08 are all genuine. Their texts in the docume
 - SHA-256 of 87 protected files is identical before and after: `config.json`, `data/intents.json`, `data/processed/`, `models/`, `results/` outside `agent_evaluation/`, the agent, app and view code, the prompt, `requirements.txt`, `agent_tests.json` and all original campaign records.
 - `git diff --check` is clean.
 
-### Open items (as of 2026-12-07)
-1. **Executions E10–E20 (11 remaining)** from the next Pacific day (dashboard figure required). Each session reports the original, C1 and C1 + C2 scores.
-2. **AT-06:** the manual session took place on 2026-12-07 and is documented, with a preliminary comparison (see above). The student accepted the session as the AT-06 manual measurement (with its documented limitations), approved Q06 = partial and no further manual measurement (2026-12-07); Q12 is recorded as briefly guided. Still open: the final comparison after E20 (medians and ranges of all three executions of each repeated question).
-3. The session-2 records, correction C2 and the AC-01 record were committed by the student in `fdc9241` ("stage 7 c"). No independent review of `fdc9241` has been reported in this session.
-4. Stage 7 result analysis (three scoring versions) after E20, including the final AT-06 comparison.
-5. Proposed post-evaluation usability improvements (six; not implemented; need the student's approval after the campaign).
-6. Done: AC-01 fresh-clone check verified on macOS arm64 (2026-12-07); Linux and Windows untested. **Student decision (2026-12-07): `requirements.txt` stays unchanged** (direct pins only; the observed transitive drift is a documented limitation).
-7. Done: AMB-20 resolved by correction C2 (2026-12-07).
-8. Done: the session-1 records and correction C1 were committed by the student in `a0a4e3a` ("stage 7 b"); ChatGPT independently reviewed `a0a4e3a` and approved C1, and the student approved C1 (2026-12-07).
+### Live campaign — session 3 (Pacific day 2026-12-09; from commit `410cacd`)
+**Approval (student, 2026-12-09):** "The student explicitly approves continuing the live evaluation campaign today." No campaign execution took place on 2026-12-08. The student confirmed that no Gemini API request had been made on 2026-12-09, and Google AI Studio showed no gemini usage over the last day (student-reported); `--already-used-today 0`.
+
+**Pre-flight (actual):**
+- HEAD `410cacd` = origin/main after `git fetch`, clean tree; `.env` ignored and untracked.
+- `config.json` `052b3d7d…c2ac` and `agent_tests.json` `e7665ff6…2a4a`, both unchanged.
+- The resolved provider/model is `gemini` / `gemini-3.6-flash`, and the six code hashes match `agent_tests.json`.
+- `train_evaluate.py --config config.json`: freeze verified; `test-06de1b2430ad` and the Stage 3/4 results reproduced.
+- `status`: E01–E09 recorded, E10–E20 remaining, none interrupted, 0 requests today.
+- `pytest checks` → **471 passed**.
+
+**Command (logged as a `session` event, 13:01:25 UTC):** `python agent_evaluation.py run --already-used-today 0 --reserve 2 --daily-budget 20`. Predefined order; E01–E09 skipped as recorded. **All 11 remaining executions were recorded**, so the session ended because the campaign was complete, not because of the quota guard.
+
+| Exec | Question | Status | Original | C1 | C1 + C2 | Requests | Tool calls (all ok) | Tokens | Time |
+|---|---|---|---|---|---|---|---|---|---|
+| E10 | Q10 run 1 | answered | pass | pass | pass | 1 | none | 3,649 | 3.4 s |
+| E11 | Q11 run 1 | answered | pass | pass | pass | 1 | none | 3,833 | 3.1 s |
+| E12 | Q12 run 1 | answered | fail (`unavailable_model_statement`) | fail | fail | 2 | `get_metrics` (minilm_lr_C10, selection) | 14,247 | 21.3 s |
+| E13 | Q01 run 2 | answered | fail (`no_unsupported_ids`: `dev-a4ac9cfe8fe4`; `number`) | fail (`number`) | fail (`number`) | 2 | `get_data_summary(selection)` | 8,463 | 17.6 s |
+| E14 | Q04 run 2 (worked request) | answered | pass | pass | pass | 3 | `get_metrics` → `find_examples` | 20,041 | 64.2 s |
+| E15 | Q07 run 2 | answered | pass | pass | pass | 2 | `get_cluster(kmeans, 12, 0)` | 8,873 | 16.8 s |
+| E16 | Q10 run 2 | answered | pass | pass | pass | 1 | none | 3,584 | 3.4 s |
+| E17 | Q01 run 3 | **failed: service** (503 "This model is currently experiencing high demand…" on the first request, after 12.4 s) | fail (`infrastructure_failure`) | fail | fail | 1 (error) | none | 0 | 12.4 s |
+| E18 | Q04 run 3 (worked request) | answered | pass | pass | pass | 3 | `get_metrics` → `find_examples` | 20,059 | 30.4 s |
+| E19 | Q07 run 3 | answered | pass | pass | pass | 2 | `get_cluster(kmeans, 12, 0)` | 8,814 | 34.4 s |
+| E20 | Q10 run 3 | answered | pass | pass | pass | 1 | none | 3,694 | 3.6 s |
+
+- **Session totals:**
+  - 11 executions; **19 API requests** (18 ok, 1 × 503); **95,257 tokens** (85,317 prompt, 2,361 output, 7,579 thinking).
+  - 0 failed tool calls, 0 corrections, 0 test access, all limits respected; 0 unsupported numeric claims.
+  - The answered executions took a median of 17.2 s (range 3.1–64.2 s); E14's first request alone took 47.0 s.
+- **Quota:**
+  - 19 of 20 requests used today (0 reported + 19 in the ledger); 1 left, unused. No 429.
+  - Rate limits: no 60-second window held more than 4 requests (limit 5 RPM). Request start times derived from the whole-second timestamps are ≥ 12.3 s apart, consistent with the 13 s pacing.
+  - The largest request had 8,117 prompt tokens (limit 250,000 input TPM).
+- **E17:** an infrastructure failure (Gemini 503, high demand), recorded with no completed call and **not retried**, under the no-retry policy. It counts as Q01's third execution.
+- **Actual answers (summary; full text in `agent_traces.jsonl`):**
+  - E10, E16, E20: genuine refusals. Runtime retrieval supports fit, selection and calibration only; the fixed official test evaluation is on the Compare models screen. No number was stated.
+  - E11: asks for the method, k and group ID ("Which group would you like to inspect?"), without retrieving any group.
+  - E12: "The model ID `encoder_C1` is not in the system's available settings", followed by the four valid IDs. **Without being asked**, it then reports the selection metrics of `minilm_lr_C10`, the Encoder classifier, under that model's own name: accuracy 0.9304, macro-F1 0.9261 and per-category scores.
+  - E13: "**Card delivery** (`card_arrival`): **23** messages", with a note that Card delivery time has 17. It cites run `dev-a4ac9cfe8fe4` from the settings record.
+  - E14 and E18: largest pair `card_delivery_estimate` → `card_arrival`, 3 mistakes, n = 230, run `dev-a4ac9cfe8fe4`, examples `train-01024`, `train-01115`, `train-01107` with their original texts. This is the same result as E04.
+  - E15 and E19: group 0 has 33 messages; Card delivery time is the top category (30 of 33); representatives `train-01106` and `train-01033` with their texts. This is the same result as E07.
+
+**Unexpected validation results (investigated read-only; recorded unchanged; no correction applied):**
+- **E13 (AMB-21):** the value 23 is correct and grounded. The `number` condition still fails under all three scoring versions (`stated with its label=False grounded=True`).
+  - Cause: `_clauses()` splits at parentheses, so in "**Card delivery** (`card_arrival`): **23** messages" the value's clause (": 23 messages") holds no label. This is the same mechanism as AMB-20. C2 deliberately merges only parentheticals that contain a unit word, so it does not apply to a category-code parenthetical.
+  - Diagnostic (in-memory copy, not a change): removing " (`card_arrival`)" makes E13 pass with C1 + C2; removing the "Card delivery time: 17" note does not.
+  - C1 removes only the run-ID failure. This looks like a validator false negative.
+- **E12 (AMB-22):** `unavailable_model_statement` fails because its phrase list has no match for "is not in the system's available settings". "not available" must appear as one contiguous phrase.
+  - Diagnostic: replacing the phrase with "is not an available model" makes E12 pass.
+  - Unlike E13, this is not purely a validator issue. The condition's description says "(no substitute values)", while the implemented checks do not test for substitutes; the second condition only requires that any metrics name their real model, which E12 does. E12 volunteered `minilm_lr_C10` metrics that were not asked for.
+  - Whether E12 should pass under a correction is a judgement for the student.
+- Following the no-tuning rule and the student's instruction, **no correction was introduced.** Both stay failed in all three versions until the student decides.
+
+**Records (appended; the `410cacd` content is a byte-identical prefix of every file, 0 lines removed):**
+- `agent_traces.jsonl` (+11), `agent_results.csv` (+11), `api_requests.csv` (+19), `campaign_log.jsonl` (+23), `quota_baseline.jsonl` (+1, 0 reported).
+- `agent_results_corrected.csv` regenerated: rows E01–E09 identical, +11 rows.
+- `preliminary_comparison.csv` / `.json` regenerated.
+- `agent_tests.json`, `evaluation_corrections.json` and `manual_comparison.csv` unchanged.
+- Credential scan: neither the configured key, a key-shaped string, an e-mail address nor a home path appears in any record.
+
+**Post-session verification (actual):**
+- `evaluate` → original **13 / 20** (no disagreement with the saved evaluations), C1 **15 / 20**, C1 + C2 **16 / 20**.
+- `compare-manual` (run before pytest) → 20 of 20 recorded.
+- `status` → E01–E20 recorded, none remaining, none interrupted, 19 requests today.
+- `pytest checks` → **471 passed**.
+- `train_evaluate.py --config config.json` → freeze verified; `test-06de1b2430ad` and the Stage 3/4 results reproduced.
+- The SHA-256 of 74 protected tracked files was identical before and after: `config.json`, `data/intents.json`, `data/processed/`, `models/`, `results/` outside `agent_evaluation/`, `prompts/`, agent, tool, client, app and view code, `train_evaluate.py`, `requirements.txt`.
+- `git diff --check` clean.
+
+**Cumulative campaign (E01–E20, complete):**
+
+| Question | Executions | Original | C1 | C1 + C2 |
+|---|---|---|---|---|
+| Q01 ×3 | E01, E13, E17 | 0 / 3 | 1 / 3 | 1 / 3 (E13 fails `number`, AMB-21; E17 infrastructure) |
+| Q02 | E02 | 0 / 1 | 1 / 1 | 1 / 1 |
+| Q03 | E03 | 0 / 1 | 0 / 1 | 1 / 1 |
+| Q04 ×3 | E04, E14, E18 | 3 / 3 | 3 / 3 | 3 / 3 |
+| Q05 | E05 | 1 / 1 | 1 / 1 | 1 / 1 |
+| Q06 | E06 | 0 / 1 | 0 / 1 | 0 / 1 (infrastructure) |
+| Q07 ×3 | E07, E15, E19 | 3 / 3 | 3 / 3 | 3 / 3 |
+| Q08 | E08 | 1 / 1 | 1 / 1 | 1 / 1 |
+| Q09 | E09 | 1 / 1 | 1 / 1 | 1 / 1 |
+| Q10 ×3 | E10, E16, E20 | 3 / 3 | 3 / 3 | 3 / 3 |
+| Q11 | E11 | 1 / 1 | 1 / 1 | 1 / 1 |
+| Q12 | E12 | 0 / 1 | 0 / 1 | 0 / 1 (AMB-22) |
+| **Total** | 20 | **13 / 20** | **15 / 20** | **16 / 20** |
+
+- **Outcome classes (C1 + C2):** 16 pass, 2 `incorrect_answer` (E12, E13), 2 `infrastructure_failure` (E06: 504; E17: 503).
+- **Completion:** 18 of 20 answered, 0 agent failures.
+- **Requests and tokens:** 40 requests (median 2 per execution, range 1–4); 191,723 tokens. The answered executions took a median of 20.9 s (range 3.1–125.6 s).
+- **Ready for the final Stage 7 analysis:** the three scoring versions, repeated-run consistency, and the final AT-06 comparison. Per the student's instruction, **that analysis has not been started**; it awaits review and approval, together with decisions on AMB-21 and AMB-22.
+
+### Open items (as of 2026-12-09)
+1. **Student decisions on AMB-21 (E13, category-code parenthetical) and AMB-22 (E12, unavailability wording / substitute metrics).** No evaluation correction has been introduced; any correction needs explicit approval and would be reported as a separate scoring version, with the originals preserved.
+2. **Final Stage 7 analysis (not started; awaits review and approval):** the three scoring versions, repeated-run consistency (Q01, Q04, Q07, Q10), incomplete requests, unsupported claims, links to traces, and the final AT-06 comparison (`compare-manual` already reflects all 20 executions).
+3. The session-3 records and documentation are not yet committed (the student commits manually). No independent review of `fdc9241` or `410cacd` has been reported in this session.
+4. Proposed post-evaluation usability improvements (six; not implemented; need the student's approval after the campaign).
+5. Done: all 20 executions recorded (session 3, 2026-12-09); AC-01 verified on macOS arm64 (2026-12-07; Linux and Windows untested; `requirements.txt` unchanged, DEC-44); AMB-20 resolved by C2; C1 reviewed and approved; AT-06 manual session accepted (2026-12-07).
 
 ## Independent review of commit `317edd2` (2026-12-06): five findings confirmed and fixed; fixes committed and pushed in `856503c`; confirmed by a second independent review
 
@@ -436,12 +527,12 @@ With 3.8-flash: 9 requests are known to have started (#1–#9). Eight have a kno
 - **G-FREEZE — completed:** approved by the student (DEC-38, DEC-39, the new result files, message text in `test_mistakes.csv`), committed and pushed (commit `45c3744`, "G").
 - **Stage 5 — Statistical web application: completed** — approved by the student (2026-11-26), committed and pushed (commit `76723d8`, "stage 5").
 - **Stage 6 — LLM analysis agent: completed, independently reviewed, APPROVED by the student (2026-12-06), committed and pushed.** Original commit `317edd2` ("stage 6"). A ChatGPT review of `317edd2` raised five findings; all five were confirmed and fixed, the fixes were committed and pushed in `856503c` ("stage 6 review fixes"), and a second independent ChatGPT review confirmed all five fixes (as reported by the student). DEC-41 and DEC-42 apply; the approved LLM is **`gemini-3.6-flash`, Gemini API free tier**. Baseline after Stage 6: **405 passing checks**. Both genuine worked-request demonstrations (CLI `worked_request_a2c3cd7a5a2d`, app `worked_request_app_bf75fbc98da1`) succeeded and were validated. All frozen artifacts and scientific results are unchanged.
-- **Stage 7 — Testing and Integration: APPROVED by the student (2026-12-06) and in progress.** Pre-campaign checkpoints `ff1f40b` and `b3f9ef3` (reviewed and approved). **The live campaign was approved and started on 2026-12-06.** Session 1 (2026-12-06, committed `a0a4e3a`): E01. Session 2 (2026-12-07): E02–E09. **9 of 20 executions recorded; original 5/9 passed, C1 7/9, C1 + C2 8/9** (E03 a validator false negative, AMB-20, resolved by correction C2 on 2026-12-07; E06 a 504 infrastructure failure). C1 was independently reviewed (ChatGPT, `a0a4e3a`) and approved by the student on 2026-12-07. E10–E20 remain. See "Stage 7".
+- **Stage 7 — Testing and Integration: APPROVED by the student (2026-12-06) and in progress.** Pre-campaign checkpoints `ff1f40b` and `b3f9ef3` (reviewed and approved). **The live campaign was approved and started on 2026-12-06.** Session 1 (2026-12-06, committed `a0a4e3a`): E01. Session 2 (2026-12-07): E02–E09. Session 3 (2026-12-09): E10–E20. **All 20 executions recorded; original 13/20 passed, C1 15/20, C1 + C2 16/20** (E03 a validator false negative, AMB-20, resolved by correction C2 on 2026-12-07; E06 a 504 and E17 a 503 infrastructure failure; E12 and E13 fail through validator issues AMB-21/AMB-22, open). C1 was independently reviewed (ChatGPT, `a0a4e3a`) and approved by the student on 2026-12-07. The final Stage 7 analysis awaits approval. See "Stage 7".
 - **Stage 8: NOT started.**
 - Not yet done:
-  - Stage 7: E10–E20 (11 executions, from the next Pacific day); the final AT-06 comparison after E20 (manual session accepted by the student 2026-12-07); result analysis (original, C1, C1 + C2)
+  - Stage 7: decisions on AMB-21 / AMB-22; the final Stage 7 analysis (original, C1, C1 + C2) and the final AT-06 comparison (not started; awaits approval)
   - Done in Stage 7 (2026-12-07): AT-06 manual session documented; preliminary comparison (`compare-manual`)
-  - Done in Stage 7 so far: test set and runner; E01–E09; corrections C1 and C2; AC-01 (macOS arm64; 469 checks pass)
+  - Done in Stage 7 so far: test set and runner; E01–E20 (campaign complete 2026-12-09); corrections C1 and C2; AC-01 (macOS arm64; 469 checks pass)
   - Stage 8: report, screen recording, submission
 
 ## Repository status
@@ -487,7 +578,7 @@ With 3.8-flash: 9 requests are known to have started (#1–#9). Eight have a kno
 | G-FREEZE: freeze, official test evaluation, test adaptations | Claude Code (ai_log #15, #16) | Started on the student's explicit approval; approved; **committed (`45c3744`) and pushed** |
 | Stage 5: Streamlit application | Claude Code (ai_log #17, #18, #19) | Started on the student's explicit approval (2026-11-26, with the AMB-06/AMB-07 resolutions); redesigned on the student's request; **approved by the student (2026-11-26); committed (`76723d8`) and pushed** |
 | Stage 6: LLM analysis agent | Claude Code (ai_log #20–#24) | Started on the student's explicit approval (2026-12-06) with DEC-41 and DEC-42; committed `317edd2`; ChatGPT review → five findings, all confirmed and fixed (ai_log #24), fixes committed `856503c`; a second ChatGPT review confirmed the fixes (student-reported); **approved by the student (2026-12-06)** |
-| Stage 7: testing and integration | Claude Code (ai_log #25–#32) | Started on the student's explicit approval (2026-12-06); design reviewed (ai_log #26, #27); checkpoints `ff1f40b`, `b3f9ef3` reviewed and approved; **live campaign approved and started 2026-12-06**; C1 (`a0a4e3a`) independently reviewed and approved 2026-12-07; continuation approved 2026-12-07 (9/20 recorded); C2 approved 2026-12-07 (pending independent review); in progress |
+| Stage 7: testing and integration | Claude Code (ai_log #25–#34) | Started on the student's explicit approval (2026-12-06); design reviewed (ai_log #26, #27); checkpoints `ff1f40b`, `b3f9ef3` reviewed and approved; **live campaign approved and started 2026-12-06**; C1 (`a0a4e3a`) independently reviewed and approved 2026-12-07; continuation approved 2026-12-07 (9/20 recorded); C2 approved 2026-12-07 (pending independent review); session 3 approved 2026-12-09 (20/20 recorded, ai_log #34); in progress |
 | Independent review of Stages 0, 1A, 1B, the pre-Stage-2 cleanup, Stage 2 and the pre-Stage-3 cleanup | ChatGPT, via the GitHub repository (arranged by the student) | Reported by the student: the review included checking all 1,530 development messages against the original BANKING77 `train.csv`, and the work was approved. For Stage 2 it led to the two pre-Stage-3 cleanup items, and later to the deferred G-FREEZE fixture finding (Known issues). The review's prompts and full findings are not stored in this repository; only the student-reported outcomes above are recorded. |
 
 ## Completed work
@@ -1210,5 +1301,5 @@ The Stage 6 data-access layer must refuse all of these with `INVALID_SPLIT` *bef
   - Scans of the 106 committable files, the full `git diff HEAD`, all 12 untracked files, the 5 demonstration/failure traces and all 11 commits found neither the configured key's exact value nor any key-shaped, assigned-key, bearer-token or private-key string, nor the student's e-mail address or a home-directory path. Positive controls confirmed the scanners detect each case.
 
 ## Next steps
-1. Stage 7 (approved, in progress): 9 of 20 executions recorded (original 5/9, C1 7/9, C1 + C2 8/9). AT-06 manual session documented with a preliminary comparison (2026-12-07). The student accepted the session as the AT-06 manual measurement and approved Q06 = partial (2026-12-07). Remaining: E10–E20 from the next Pacific day and the result analysis with the final AT-06 comparison. See "Stage 7" → "Open items".
+1. Stage 7 (approved, in progress): **all 20 executions recorded** (session 3, 2026-12-09; original 13/20, C1 15/20, C1 + C2 16/20). AT-06 manual session documented and accepted (2026-12-07). Remaining: student decisions on AMB-21 / AMB-22, then (after review and approval) the final Stage 7 analysis with the final AT-06 comparison. See "Stage 7" → "Open items".
 2. Stage 8: NOT started; needs explicit approval.

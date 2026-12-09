@@ -128,7 +128,9 @@ It uses only the **9 recorded agent executions (E01–E09)**:
 - Manual times and clicks enter aggregates only when valid. The like-for-like aggregate uses only the fully comparable set: independent, unguided measurements with a complete record and a complete answer.
 - The output reports correctness only, never official-test figures.
 
-**Agent so far (9 of 20 executions):**
+> **Update 2026-12-09 (regenerated output only; not the final analysis):** after session 3, all 20 executions are recorded, and `compare-manual` was rerun. `preliminary_comparison.csv` / `.json` now report: agent 18 of 20 answered (E06 504, E17 503), passed original 13, C1 15, C1 + C2 16; 40 requests (median 2, range 1–4); 191,723 tokens (median 8,599.5); answered time median 20.9 s (3.1–125.6). Like-for-like questions unchanged (Q02, Q05, Q07, Q08): agent original 5 of 6, C1 6 of 6, C1 + C2 6 of 6 executions; agent time median of question medians 64.4 s (20.5–125.6); tokens median of question medians 9,350. Manual figures unchanged. The figures below are the 2026-12-07 snapshot (9 of 20). The interpretation and the final AT-06 analysis await the student's approval.
+
+**Agent as of 2026-12-07 (9 of 20 executions):**
 - Completion: 8 answered; 1 infrastructure failure (E06, a 504).
 - Correctness: original 5/9, C1 7/9, C1 + C2 8/9.
 - Requests: 21 in total (median 2 per execution, range 2–4).
@@ -181,7 +183,7 @@ These come from the manual session. The interface must stay unchanged until the 
 6. **Explore request groups:** add short contextual explanations for the clustering metrics (ARI stability, mutual information); make the selected method more prominent.
 
 ## Remaining AT-06 requirements and decisions
-- **Agent executions E10–E20** (Q10, Q11, Q12 and the repeats of Q01, Q04, Q07 and Q10). The final comparison must use the median and range of all three executions of each repeated question, and must report the three scoring versions.
+- **Agent executions E10–E20** (Q10, Q11, Q12 and the repeats of Q01, Q04, Q07 and Q10): **recorded on 2026-12-09 (session 3).** The final comparison must use the median and range of all three executions of each repeated question, and must report the three scoring versions.
 - **The rest of AT-06** belongs to the final analysis: repeated-run disagreements, incomplete requests, unsupported claims, and links from claims to traces.
 - **Student decisions (2026-12-07):** the manual session is **accepted as the AT-06 manual measurement**, with all its documented methodological limitations; no additional manual measurements are required. Q06's strict **partial** classification is approved; the correctly derived error rate (8/211 = 3.79 %) is retained as a derived value. Q12 had brief guidance to inspect the model selector, so it is recorded as guided (`guided_brief`), not as a fully independent measurement, and is excluded from the comparable set.
-- The final AT-06 analysis stays **pending** until all 20 agent executions are recorded.
+- The final AT-06 analysis stays **pending**. All 20 agent executions have been recorded since 2026-12-09; the analysis awaits the student's review and approval.

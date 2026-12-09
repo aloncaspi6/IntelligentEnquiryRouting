@@ -15,10 +15,10 @@ Required by the project specification (PDF p.23, SPEC.md SW-08..SW-10).
 |---|---|---|---|
 | Design | 2 | 3 | #1, #2, #20 |
 | Implementation | 2 | 12 | #3, #5, #7, #10, #12, #15, #17, #19, #21, #25, #29, #31 |
-| Checking / debugging | 2 | 18 | #4, #6, #8, #9, #11, #13, #14, #16, #18, #22, #23, #24, #26, #27, #28, #30, #32, #33 |
+| Checking / debugging | 2 | 19 | #4, #6, #8, #9, #11, #13, #14, #16, #18, #22, #23, #24, #26, #27, #28, #30, #32, #33, #34 |
 | Corrected or rejected suggestion | ≥ 2 | 6 | #2 (student corrections to the AI-written spec), #6 (student corrections to AI-written tests), #9 (student corrections to the AI's Stage 2 test and missing overwrite safeguard), #24 (five independent-review corrections to the AI's Stage 6 code), #26 (student corrections to the AI's Stage 7 validators and quota guard), #27 (independent-review corrections to five validator edge cases) |
 
-_Tracker verified against the entries on 2026-12-07. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23, #25 and #28–#33 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6, #9, #24, #26 and #27 (corrections of AI output raised by the student or by the review the student arranged) are counted._
+_Tracker verified against the entries on 2026-12-09. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23, #25 and #28–#34 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6, #9, #24, #26 and #27 (corrections of AI output raised by the student or by the review the student arranged) are counted._
 
 ## Roles and review record
 
@@ -1101,3 +1101,27 @@ Documentation only (`PROJECT_STATUS.md`, `docs/HANDOFF.md`, `SPEC.md`, `ROADMAP.
 - Q12 is now `guided_brief` and excluded from the comparable set. The comparable set is now Q02, Q05, Q07 and Q08: median 15 s and median 3.5 clicks, where Q12 had been counted before. `compare-manual` was rerun. The like-for-like pairs are unchanged, because Q12 has no agent execution yet.
 - Not counted as a corrected suggestion: the AI had no information about the guidance. The student supplied a fact about how the session was run; it did not correct AI technical output.
 - Verification: `pytest checks` → 471 passed; `evaluate` → 5 / 7 / 8 of 9, with no disagreement; `dry-run` → 20/20; freeze verified; protected-file SHA-256 unchanged; `git diff --check` clean.
+
+## Interaction #34 — Checking/debugging: live campaign session 3 (E10–E20) completes the campaign; two further validator questions (E12, E13)
+- **Date:** 2026-12-09
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Checking/debugging
+- **Corrected / rejected suggestion:** No.
+
+### Prompt (excerpt)
+> Continue Stage 7 from commit `410cacd` … The student explicitly approves continuing the live evaluation campaign today. … `.venv/bin/python agent_evaluation.py run --already-used-today 0 --reserve 2 --daily-budget 20` … Never repeat a recorded execution. … Do not bypass the quota guard. … If an unexpected validation failure occurs, investigate and report it. Do not introduce another evaluation correction without explicit student approval.
+
+### What happened (actual)
+- Pre-flight: HEAD `410cacd` = origin/main, clean tree. The resolved model was `gemini-3.6-flash` and the six code hashes matched `agent_tests.json`. The freeze was verified. `status` showed E01–E09 recorded and 0 requests today. 471 checks passed.
+- Session (13:01–13:07 UTC): all 11 remaining executions, E10–E20, were recorded with 19 requests (18 ok, 1 × 503) and 95,257 tokens. 1 request of today's 20 is left. No 429; at most 4 requests in any 60 s window.
+  - E17 (Q01 run 3): a Gemini 503 ("high demand") on its first request. Recorded, not retried.
+- Scores after `evaluate` (all 20): original 13/20 (no disagreement with the saved evaluations), C1 15/20, C1 + C2 16/20. `compare-manual` was rerun before pytest; 471 checks passed. The freeze was verified, 74 protected files kept the same SHA-256, and `git diff --check` was clean.
+- Append-only check: the AI's first byte-prefix comparison wrongly reported every record as changed, apparently because of how the byte count was passed to BSD `cmp`. Two independent checks (`git diff --numstat`: 0 lines removed; a byte-prefix comparison against the `410cacd` content) confirmed that all five records are append-only. This is a self-revision, not counted.
+
+### Problems found (the AI's own analysis; read-only diagnostics on in-memory copies)
+- **E13:** the correct, grounded "Card delivery (`card_arrival`): 23" fails `number` in all three versions. `_clauses()` splits at the category-code parenthetical, the AMB-20 mechanism, which C2 deliberately does not cover. A copy without the parenthetical passes. Recorded as AMB-21.
+- **E12:** "`encoder_C1` is not in the system's available settings" matches none of the phrases of `unavailable_model_statement`; a copy saying "is not an available model" passes. The answer also volunteered metrics of the real model `minilm_lr_C10`, under its own name. The condition description says "(no substitute values)", but no check implements that rule, so whether E12 should pass is a judgement. Recorded as AMB-22.
+- No correction was introduced (student instruction and no-tuning rule). Both stay failed until the student decides.
+
+### Files
+`results/agent_evaluation/` (records appended; `agent_results_corrected.csv` and `preliminary_comparison.*` regenerated), `PROJECT_STATUS.md`, `docs/HANDOFF.md`, `docs/stage7_manual_comparison.md`, `ROADMAP.md`, `README.md`, `SPEC.md`, `ai_log.md`. Not yet committed as of 2026-12-09.

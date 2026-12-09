@@ -2,40 +2,36 @@
  "status": "PRELIMINARY: computed from the agent executions recorded so far; not the final AT-06 analysis",
  "agent_overall": {
   "executions_planned": 20,
-  "executions_recorded": 9,
-  "answered": 8,
-  "not_answered": 1,
+  "executions_recorded": 20,
+  "answered": 18,
+  "not_answered": 2,
   "passed": {
-   "original": 5,
-   "c1": 7,
-   "c1_c2": 8
+   "original": 13,
+   "c1": 15,
+   "c1_c2": 16
   },
   "api_requests": {
-   "n": 9,
+   "n": 20,
    "median": 2.0,
-   "min": 2.0,
+   "min": 1.0,
    "max": 4.0,
-   "total": 21.0
+   "total": 40.0
   },
   "total_tokens": {
-   "n": 9,
-   "median": 8647.0,
-   "min": 3534.0,
+   "n": 20,
+   "median": 8599.5,
+   "min": 0.0,
    "max": 20594.0,
-   "total": 96466.0
+   "total": 191723.0
   },
   "time_s_answered": {
-   "n": 8,
-   "median": 55.111,
-   "min": 15.721,
+   "n": 18,
+   "median": 20.904,
+   "min": 3.091,
    "max": 125.642,
-   "total": 495.057
+   "total": 693.123
   },
-  "questions_not_yet_recorded": [
-   "Q10",
-   "Q11",
-   "Q12"
-  ]
+  "questions_not_yet_recorded": []
  },
  "manual_overall": {
   "questions_measured": 11,
@@ -117,9 +113,9 @@
   ],
   "manual_correct": 4,
   "agent_passed": {
-   "original": "3 of 4",
-   "c1": "4 of 4",
-   "c1_c2": "4 of 4"
+   "original": "5 of 6",
+   "c1": "6 of 6",
+   "c1_c2": "6 of 6"
   },
   "manual_time_s": {
    "n": 4,
@@ -130,10 +126,10 @@
   },
   "agent_time_s_of_question_medians": {
    "n": 4,
-   "median": 67.6,
+   "median": 64.397,
    "min": 20.467,
    "max": 125.642,
-   "total": 281.309
+   "total": 274.902
   },
   "manual_clicks": {
    "n": 4,
@@ -151,10 +147,10 @@
   },
   "agent_tokens_of_question_medians": {
    "n": 4,
-   "median": 9267.0,
+   "median": 9350.0,
    "min": 8479.0,
    "max": 19947.0,
-   "total": 46960.0
+   "total": 47126.0
   },
   "manual_api_requests": 0,
   "manual_llm_tokens": 0
@@ -163,8 +159,8 @@
   {
    "question_id": "Q01",
    "manual_measurement_type": "guided_practice",
-   "agent_status": "preliminary: 1 of 3 executions recorded",
-   "agent_answered": 1
+   "agent_status": "all executions recorded (3 of 3)",
+   "agent_answered": 2
   },
   {
    "question_id": "Q03",
@@ -175,8 +171,8 @@
   {
    "question_id": "Q04",
    "manual_measurement_type": "repeated_after_explanation",
-   "agent_status": "preliminary: 1 of 3 executions recorded",
-   "agent_answered": 1
+   "agent_status": "all executions recorded (3 of 3)",
+   "agent_answered": 3
   },
   {
    "question_id": "Q06",
@@ -193,20 +189,20 @@
   {
    "question_id": "Q10",
    "manual_measurement_type": "separate_not_equivalent",
-   "agent_status": "not yet recorded",
-   "agent_answered": 0
+   "agent_status": "all executions recorded (3 of 3)",
+   "agent_answered": 3
   },
   {
    "question_id": "Q11",
    "manual_measurement_type": "not_applicable",
-   "agent_status": "not yet recorded",
-   "agent_answered": 0
+   "agent_status": "all executions recorded (1 of 1)",
+   "agent_answered": 1
   },
   {
    "question_id": "Q12",
    "manual_measurement_type": "guided_brief",
-   "agent_status": "not yet recorded",
-   "agent_answered": 0
+   "agent_status": "all executions recorded (1 of 1)",
+   "agent_answered": 1
   }
  ],
  "timing_definitions": {
@@ -215,8 +211,8 @@
  },
  "inputs": {
   "results/agent_evaluation/manual_comparison.csv": "7be1275feb5130343fcc6ffc33455f2ceb2f144cf9ad8e5ec51bf0538496a95f",
-  "results/agent_evaluation/agent_results.csv": "9cc8f965dfd46b97979ff3203f45d372f277bdeca621194e9e6cb03940aba5b2",
-  "results/agent_evaluation/agent_results_corrected.csv": "b56ab11523080332c6002111f336eaec35790c81318e4e3f216cd08e1b5f892b",
+  "results/agent_evaluation/agent_results.csv": "66dd6b38fb2598980fa6dbee9d46f67103d9f6cbfd00ba73d81f93c50207f956",
+  "results/agent_evaluation/agent_results_corrected.csv": "1e2c2e16a419e47962243d43c11c890f0e7a5c1884a7acb3f96db2e0f4d71dfe",
   "results/agent_evaluation/agent_tests.json": "e7665ff69947df2ef78b409da82768974b54828151265582c2710b4996c82a4a"
  }
 }
