@@ -164,7 +164,9 @@ Q07 is a repeated question; only 1 of its 3 executions has been recorded.
 - Q11: N/A.
 - Q12: brief guidance (manual), and its agent execution is not yet recorded.
 
-**Preliminary observations, not conclusions:**
+> **Superseded by the final analysis (2026-12-09):** see [stage7_final_evaluation.md](stage7_final_evaluation.md) §10. The final analysis corrects two points of the preliminary wording below. Q09's first reading is a selection mistake during the session (the method selector was left at its default) and is **not** attributed to the interface. Q06 had guidance to locate the relevant screen (student clarification, 2026-12-09) and stays partial.
+
+**Preliminary observations, not conclusions (2026-12-07 wording, kept for the record):**
 - On the four paired questions, both methods gave correct answers, and the manual method was faster: about 15 s per question against about 68 s for the agent, with no API or token cost.
 - The agent needed no knowledge of the screens and returned grounded, cited values. Its time includes provider latency (some first requests took about 90 s) and excludes typing the question.
 - The manual difficulties were all in tasks the screens support poorly or that need specific navigation: Q04's pair messages, Q03's exclusions, Q06's error rate and Q09's method selection. The agent answered Q03, Q04 and Q09 correctly with C1 + C2.
@@ -188,4 +190,4 @@ These come from the manual session. The interface must stay unchanged until the 
 - **Agent executions E10–E20** (Q10, Q11, Q12 and the repeats of Q01, Q04, Q07 and Q10): **recorded on 2026-12-09 (session 3).** The final comparison must use the median and range of all three executions of each repeated question, and must report the three scoring versions.
 - **The rest of AT-06** belongs to the final analysis: repeated-run disagreements, incomplete requests, unsupported claims, and links from claims to traces.
 - **Student decisions (2026-12-07):** the manual session is **accepted as the AT-06 manual measurement**, with all its documented methodological limitations; no additional manual measurements are required. Q06's strict **partial** classification is approved; the correctly derived error rate (8/211 = 3.79 %) is retained as a derived value. Q12 had brief guidance to inspect the model selector, so it is recorded as guided (`guided_brief`), not as a fully independent measurement, and is excluded from the comparable set.
-- The final AT-06 analysis stays **pending**. All 20 agent executions have been recorded since 2026-12-09; the analysis awaits the student's review and approval.
+- **Final AT-06 analysis done (2026-12-09):** [stage7_final_evaluation.md](stage7_final_evaluation.md) §10 and `results/agent_evaluation/final_comparison.csv` / `final_analysis.json` (`agent_evaluation.py final-analysis`). It awaits independent review and final student approval. This file's record of the session and its limitations is unchanged, and `manual_comparison.csv` is unchanged; the Q06 clarification is recorded in the final analysis.

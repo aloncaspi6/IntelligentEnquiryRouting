@@ -1,8 +1,8 @@
 # HANDOFF — Intelligent Enquiry Routing
 
-_Snapshot: 2026-12-09. HEAD `9163f0f` ("stage 7 live campaign completed") = `origin/main`. **Uncommitted, awaiting independent review: evaluation correction C3 (resolves AMB-21; only E13 changes) and the AMB-22 decision (E12 retained as a failure). Four scoring versions: original 13/20, C1 15/20, C1 + C2 16/20, C1 + C2 + C3 17/20; 488 checks pass.** At `9163f0f`: **Session 3 (2026-12-09) recorded E10–E20: the campaign is complete (20 of 20); original 13/20, C1 15/20, C1 + C2 16/20; E12/E13 fail through validator issues AMB-21/AMB-22 (open, no correction applied); E17 a 503; 471 checks pass. The final Stage 7 analysis awaits approval.** Earlier snapshot (2026-12-07; HEAD `fdc9241`): Stages 0–6 and G-FREEZE are completed, approved, committed and pushed (Stage 6: `317edd2` + `856503c`). Stage 7 commits: `ff1f40b`, `b3f9ef3` (pre-campaign checkpoints), `a0a4e3a` (session 1 + correction C1, reviewed and approved), `fdc9241` (session 2, correction C2, AC-01 record). **Stage 7 is in progress: 9 of 20 executions recorded (E01–E09); original 5/9, C1 7/9, C1 + C2 8/9; 469 checks pass; AC-01 verified on macOS arm64; `requirements.txt` unchanged (student decision); E10–E20 remain.** **AT-06: the manual session (2026-12-07) is documented and a preliminary comparison of the 9 recorded executions is available (`agent_evaluation.py compare-manual`; 471 checks pass); not yet committed. The final AT-06 analysis is pending until all 20 executions are recorded.** **Stage 8 is not started.**_
+_Snapshot: 2026-12-09. HEAD `df61599` ("stage 7 evaluation correction C3") = `origin/main`; C3 and the AMB-22 decision independently reviewed and approved. **Uncommitted: the final Stage 7 analysis and AT-06 comparison (`docs/stage7_final_evaluation.md`, `agent_evaluation.py final-analysis`, `results/agent_evaluation/final_*`). Four scoring versions: original 13/20 (65 %), C1 15/20, C1 + C2 16/20, C1 + C2 + C3 17/20 (85 %); 496 checks pass. Stage 7 is ready for independent review and final student approval (not approved).** At `9163f0f`: **Session 3 (2026-12-09) recorded E10–E20: the campaign is complete (20 of 20); original 13/20, C1 15/20, C1 + C2 16/20; E12/E13 fail through validator issues AMB-21/AMB-22 (open, no correction applied); E17 a 503; 471 checks pass. The final Stage 7 analysis awaits approval.** Earlier snapshot (2026-12-07; HEAD `fdc9241`): Stages 0–6 and G-FREEZE are completed, approved, committed and pushed (Stage 6: `317edd2` + `856503c`). Stage 7 commits: `ff1f40b`, `b3f9ef3` (pre-campaign checkpoints), `a0a4e3a` (session 1 + correction C1, reviewed and approved), `fdc9241` (session 2, correction C2, AC-01 record). **Stage 7 is in progress: 9 of 20 executions recorded (E01–E09); original 5/9, C1 7/9, C1 + C2 8/9; 469 checks pass; AC-01 verified on macOS arm64; `requirements.txt` unchanged (student decision); E10–E20 remain.** **AT-06: the manual session (2026-12-07) is documented and a preliminary comparison of the 9 recorded executions is available (`agent_evaluation.py compare-manual`; 471 checks pass); not yet committed. The final AT-06 analysis is pending until all 20 executions are recorded.** **Stage 8 is not started.**_
 
-## Stage 7 — Testing and Integration (approved 2026-12-06; campaign APPROVED and started 2026-12-06; all 20 executions recorded after session 3 on 2026-12-09)
+## Stage 7 — Testing and Integration (approved 2026-12-06; all 20 executions recorded 2026-12-09; final analysis done 2026-12-09; ready for independent review and final student approval)
 
 **Approvals:**
 - "I approve starting Stage 7 — Testing and Integration."
@@ -515,11 +515,79 @@ Two mutants are equivalent:
 - The SHA-256 of 74 protected tracked files (frozen data, models, results outside `agent_evaluation/`, prompts, agent, tools, client, app and views, `train_evaluate.py`, `requirements.txt`) is unchanged.
 - `git diff --check` clean.
 
-### Open items (as of 2026-12-09, after C3)
-1. **Independent review of correction C3 and the AMB-22 decision** (requested by the student; the work stops here for that review). Not yet committed.
-2. **Final Stage 7 analysis (not started; awaits review and approval):** four scoring versions (original, C1, C1 + C2, C1 + C2 + C3), repeated-run consistency (Q01, Q04, Q07, Q10), incomplete requests, unsupported claims, links to traces, and the final AT-06 comparison (`compare-manual` already reflects all 20 executions and the four versions).
-3. Proposed post-evaluation usability improvements (six; not implemented; need the student's approval after the campaign).
-4. Done: all 20 executions recorded (session 3, committed in `9163f0f`); AMB-21 resolved by C3 and AMB-22 resolved (E12 retained as a failure), both 2026-12-09; AC-01 verified on macOS arm64 (Linux and Windows untested; `requirements.txt` unchanged, DEC-44); AMB-20 resolved by C2; C1 reviewed and approved; AT-06 manual session accepted (2026-12-07).
+### Final Stage 7 analysis and AT-06 comparison (2026-12-09, from `df61599`; ready for independent review and final student approval)
+**Approval (student, 2026-12-09):** the independent GitHub review approved correction C3. It confirmed that all earlier scoring columns are unchanged and that only E13 changed under C3. "The student approves proceeding with the final Stage 7 analysis, including the final AT-06 manual-versus-agent comparison." No API request, execution, correction, agent/prompt/tool/condition change, UI change or retraining was made.
+
+**Document:** `docs/stage7_final_evaluation.md`. It covers the four scoring versions, results by question and category, repeated-run consistency, time, requests and tokens, tools and grounding, the refusal/clarification/invalid-input behaviour, the failure analysis with trace references, the final AT-06 comparison and the requirement-by-requirement acceptance checklist.
+
+**Reproducible results:** the new offline, read-only command `python agent_evaluation.py final-analysis` writes four deterministic files to `results/agent_evaluation/`:
+- `final_executions.csv`;
+- `final_by_question.csv`;
+- `final_comparison.csv`;
+- `final_analysis.json`.
+
+They come from the original records only and contain no official-test figure.
+
+**Headline results (actual):**
+- **Correctness:** original **13/20 (65 %)**, C1 15/20, C1 + C2 16/20, C1 + C2 + C3 **17/20 (85 %)**. Among the 18 answered executions: 72.2 % / 83.3 % / 88.9 % / 94.4 %. C1–C3 were introduced after the campaign started (evaluation mechanism only), and the original score is kept beside the corrected one.
+- **Completion:** 18/20; 0 agent failures. Infrastructure failures: E06 (504, 192.7 s) and E17 (503, 12.4 s).
+- **Failure classes:**
+  - validator false negatives: E01, E02 (C1), E03 (C2), E13 (C3);
+  - retained failure E12: unsolicited but grounded substitute-model metrics. It is not a hallucination; it was kept failed by the student's AMB-22 decision;
+  - infrastructure failures: E06, E17.
+- **Repeated questions:** no contradictory facts across runs.
+  - Q04 is identical in all three executions: the same pair, count 3 of n = 230, and the same three genuine messages.
+  - Q07 is identical three times; Q10 gave three genuine refusals.
+  - Q01's two answered runs both state 23. Their outcomes differ under C1 and C1 + C2 only because of the validator gap (C3), and E17 has no answer.
+- **Resources:** answered time median 20.9 s (3.1–125.6 s); 40 API requests (38 ok, 2 failed); 191,723 tokens (91 % prompt).
+- **Tool calls and claims:** 20 tool calls, all successful; 0 test-split calls; 0 corrections; 0 unsupported numeric claims in any execution. The original unsupported-ID claims are all the genuine settings run ID (C1).
+- **AT-06 strict set (Q02, Q05, Q07, Q08; 4 manual measurements against 6 agent executions):**
+  - manual: 4/4 correct, median 15 s, 3.5 clicks, 0 requests and 0 tokens;
+  - agent: 6/6 correct after C1 (5/6 original), median of per-question medians 64.4 s;
+  - agent, sum of medians: 274.9 s, 10 requests, 47,126 tokens; actual totals of the 6 executions: 332.5 s, 14 requests, 64,647 tokens.
+  - Q04: the agent retrieved all three requested messages in all three executions; the current interface exposed only two (the third ranks 11th of 16 in a ten-item list without a pair filter).
+  - Q10 is reported separately and Q11 is not applicable.
+  - Q06 stays partial, with the student's clarification that guidance was given to locate the screen (recorded in the analysis; `manual_comparison.csv` unchanged). Q09's first reading is kept as a selection mistake, not attributed to the interface.
+- **Acceptance checklist:** AT-01..AT-06, SW-02..SW-06, AC-12 and AC-13 are met, with evidence; AT-06 has documented limitations.
+  - AC-01 is met on **macOS arm64 only**: Linux and Windows are untested, and it was not re-run in a fresh clone after `a0a4e3a`.
+  - AC-15 (the report) belongs to Stage 8.
+
+**Checks added (8):**
+- five final-analysis checks:
+  - byte-identical offline reproduction from copied records, read-only, with no official-test figure;
+  - four versions and failure classes;
+  - failure latency kept apart, and failed requests counted;
+  - all three executions of each repeated question;
+  - the comparison rules;
+- an invalid manual timing is never reported;
+- the AT-02 supported zero-mistake worked request is accepted (the branch existed but no check exercised it);
+- a repository-wide check that no source or saved output contains an absolute path (DEC-27; positive control run).
+
+**Mutation checks (actual):** each of nine mutations of the analysis rules was caught by two checks:
+- failed executions counted in answer time;
+- failed requests dropped;
+- only the first run of each repeated question used;
+- the sum of medians reported as actual totals;
+- the E12 decision dropped;
+- Q10 merged into the strict set;
+- infrastructure failures misclassified;
+- failure latency folded into question time;
+- invalid manual timings reported (this one first survived on the real data, which has no such case; a synthetic check was added).
+
+**Verification (actual, offline):**
+- `evaluate` → 13 / 15 / 16 / 17, with no disagreement.
+- `compare-manual` and `final-analysis` regenerated before pytest.
+- `pytest checks` → **496 passed**.
+- `dry-run` → 20/20.
+- `train_evaluate.py --config config.json` → freeze verified; `test-06de1b2430ad` and the Stage 3/4 results reproduced.
+- Original campaign records, `agent_tests.json`, `manual_comparison.csv`, `agent_results_corrected.csv`, `evaluation_corrections.json` and the preliminary comparison files are identical to `df61599`. The 74 protected files are unchanged.
+- `git diff --check` clean.
+
+### Open items (as of 2026-12-09, final analysis)
+1. **Independent review and final student approval of Stage 7** (the final analysis, the AT-06 comparison and the acceptance checklist). Stage 7 is **not** marked approved. The final-analysis package is uncommitted (the student commits manually).
+2. Proposed post-evaluation usability improvements (six; not implemented; a separate UI revision needs the student's approval).
+3. Known limitations carried forward: AC-01 is verified on macOS arm64 only (Linux and Windows untested; not re-run in a fresh clone after `a0a4e3a`); the manual comparison is a single, non-blind developer session; corrections C1–C3 came after the campaign started (originals preserved).
+4. Done: campaign (20/20, `9163f0f`); C3 and the AMB-22 decision (`df61599`, independently reviewed and approved); AC-01 on macOS arm64; AT-06 manual session accepted (2026-12-07).
 
 ## Independent review of commit `317edd2` (2026-12-06): five findings confirmed and fixed; fixes committed and pushed in `856503c`; confirmed by a second independent review
 
@@ -640,7 +708,7 @@ Existing so far: all modules above (`tools.py`, `agent.py`, `llm_client.py` sinc
 ## 2. Current implementation status
 | Done | Not done |
 |---|---|
-| Stage 0: environment, docs, checks (approved, committed) | **Stage 7: independent review of C3, then the final analysis** (20 of 20 executions recorded; four scoring versions) |
+| Stage 0: environment, docs, checks (approved, committed) | **Stage 7: independent review and final approval** (final analysis done: `docs/stage7_final_evaluation.md`) |
 | Stage 1A/1B: pinned download, exploration, frozen categories, grouped stratified split (approved, committed) | Stage 7 result analysis and manual comparison (AT-06) |
 | Pre-Stage-2 test cleanup (approved, committed) | Stage 8 report, video, submission |
 | **Stage 2: classifiers and selection** (reviewed, approved, committed `3e01aa4`); **pre-Stage-3 cleanup**: stage-independent temperature checks and overwrite protection DEC-34 (reviewed, approved, committed `76e0547`) | |
@@ -821,7 +889,7 @@ Bit-identical reproduction needs the pinned versions (Python 3.11, numpy 2.4.6, 
 - **Undefined statistics** stay undefined, never 0 (DEC-25).
 
 ## 9. Next steps
-1. Stage 7 (approved, in progress): **all 20 live executions recorded** (session 3, 2026-12-09: E10–E20; original 13/20, C1 15/20, C1 + C2 16/20). Done 2026-12-09: AMB-21 → correction C3 (C1 + C2 + C3 17/20, only E13 changed); AMB-22 → E12 retained as a failure. Next: independent review of C3, then approval of the final Stage 7 analysis. Earlier: 9 of 20 recorded (E01–E09) by 2026-12-07. Done 2026-12-07: AT-06 manual session documented, with a preliminary comparison. The student accepted the session as the AT-06 manual measurement and approved Q06 = partial (2026-12-07). Next: E10–E20 (11 executions) from the next Pacific day with the dashboard figure; then the result analysis (three scoring versions) and the final AT-06 comparison. Details: PROJECT_STATUS "Stage 7".
+1. Stage 7 (approved, in progress): **all 20 live executions recorded** (session 3, 2026-12-09: E10–E20; original 13/20, C1 15/20, C1 + C2 16/20). Done 2026-12-09: AMB-21 → correction C3 (C1 + C2 + C3 17/20, only E13 changed); AMB-22 → E12 retained as a failure. Done 2026-12-09: final Stage 7 analysis, AT-06 comparison and acceptance checklist (`docs/stage7_final_evaluation.md`). Next: independent review and final student approval of Stage 7. Earlier: 9 of 20 recorded (E01–E09) by 2026-12-07. Done 2026-12-07: AT-06 manual session documented, with a preliminary comparison. The student accepted the session as the AT-06 manual measurement and approved Q06 = partial (2026-12-07). Next: E10–E20 (11 executions) from the next Pacific day with the dashboard figure; then the result analysis (three scoring versions) and the final AT-06 comparison. Details: PROJECT_STATUS "Stage 7".
 2. Stage 8: not started; needs explicit approval.
 
 ## 10. Instructions for a new developer or AI session

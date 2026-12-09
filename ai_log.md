@@ -15,10 +15,10 @@ Required by the project specification (PDF p.23, SPEC.md SW-08..SW-10).
 |---|---|---|---|
 | Design | 2 | 3 | #1, #2, #20 |
 | Implementation | 2 | 13 | #3, #5, #7, #10, #12, #15, #17, #19, #21, #25, #29, #31, #35 |
-| Checking / debugging | 2 | 19 | #4, #6, #8, #9, #11, #13, #14, #16, #18, #22, #23, #24, #26, #27, #28, #30, #32, #33, #34 |
+| Checking / debugging | 2 | 20 | #4, #6, #8, #9, #11, #13, #14, #16, #18, #22, #23, #24, #26, #27, #28, #30, #32, #33, #34, #36 |
 | Corrected or rejected suggestion | ≥ 2 | 6 | #2 (student corrections to the AI-written spec), #6 (student corrections to AI-written tests), #9 (student corrections to the AI's Stage 2 test and missing overwrite safeguard), #24 (five independent-review corrections to the AI's Stage 6 code), #26 (student corrections to the AI's Stage 7 validators and quota guard), #27 (independent-review corrections to five validator edge cases) |
 
-_Tracker verified against the entries on 2026-12-09. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23, #25 and #28–#35 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6, #9, #24, #26 and #27 (corrections of AI output raised by the student or by the review the student arranged) are counted._
+_Tracker verified against the entries on 2026-12-09. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23, #25 and #28–#36 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6, #9, #24, #26 and #27 (corrections of AI output raised by the student or by the review the student arranged) are counted._
 
 ## Roles and review record
 
@@ -1156,3 +1156,32 @@ Documentation only (`PROJECT_STATUS.md`, `docs/HANDOFF.md`, `SPEC.md`, `ROADMAP.
 
 ### Files
 `agent_evaluation.py`, `checks/test_agent_evaluation.py`, `results/agent_evaluation/agent_results_corrected.csv`, `evaluation_corrections.json`, `preliminary_comparison.csv`, `preliminary_comparison.json`, documentation. Not yet committed.
+
+## Interaction #36 — Checking/debugging: final Stage 7 analysis, AT-06 comparison and acceptance audit
+- **Date:** 2026-12-09
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Checking/debugging
+- **Corrected / rejected suggestion:** No.
+
+### Prompt (excerpt)
+> The independent GitHub review has approved correction C3 … The student approves proceeding with the final Stage 7 analysis, including the final AT-06 manual-versus-agent comparison. … Distinguish four comparable manual questions from the six corresponding agent executions. Distinguish sums of per-question medians from actual total resource consumption. … Preserve Q06 as partial and clarify that guidance was provided to locate the relevant screen. Retain Q09's original observation without attributing the student's selection mistake to a UI defect. … Do not claim that a requirement is satisfied if its evidence is incomplete.
+
+### What the AI did
+- Re-read the course PDF pp.22–24 (text extracted with macOS PDFKit; no dependency added) and SPEC §19–20/§25.
+- Added `agent_evaluation.py final-analysis`: offline, read-only and deterministic. It writes `final_executions.csv`, `final_by_question.csv`, `final_comparison.csv` and `final_analysis.json` from the original records. Failures are classified by the first scoring version that passes (validator false negatives), by documented student decisions (E12) and by completion (infrastructure).
+- Wrote `docs/stage7_final_evaluation.md`: results, repeated runs, resources, grounding, behaviour, failure analysis with trace references, the AT-06 comparison and the acceptance checklist.
+- **Evidence gaps found during the audit and closed with checks (no source change):**
+  - the AT-02 supported zero-mistake branch of the worked-request validator was not exercised by any Stage 7 check;
+  - the absolute-path checks covered only `data.py` and the Stage 2/3 sources. A repository-wide check (DEC-27) was added, with a positive control; the first pattern missed single-backslash Windows paths and was fixed.
+- **Kept honest:**
+  - AC-01 is reported as met on macOS arm64 only, and not re-run in a fresh clone after `a0a4e3a`;
+  - the Q06 clarification is recorded in the analysis without editing the accepted `manual_comparison.csv`.
+
+### Executed verification (actual output)
+- `final-analysis` → 20 of 20; answered 18; passed 13 / 15 / 16 / 17.
+- `pytest checks` → 496 passed.
+- Nine mutations of the analysis rules were each caught. One (invalid manual timing reported) first survived because the real data has no such case; a synthetic check was added.
+- `dry-run` 20/20; freeze verified; original records unchanged; `git diff --check` clean. No API request.
+
+### Files
+`agent_evaluation.py`, `checks/test_agent_evaluation.py`, `results/agent_evaluation/final_executions.csv`, `final_by_question.csv`, `final_comparison.csv`, `final_analysis.json`, `docs/stage7_final_evaluation.md`, documentation. Not yet committed.

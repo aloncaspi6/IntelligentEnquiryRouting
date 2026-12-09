@@ -1,0 +1,759 @@
+{
+ "status": "FINAL Stage 7 analysis over all recorded executions (offline; four scoring versions; awaiting independent review and student approval)",
+ "configuration": {
+  "model": "gemini-3.6-flash",
+  "provider": "gemini",
+  "prompt_sha256": "52e4faf9d2cf20588685f291a6deecda9947fae0557863a5a0f3a920edc89c88",
+  "settings_sha256": "420129485712ce54d6dd0c2dd1fbcaf1a13a9dbd8ec2240375cc6bbb4ca0ee4e",
+  "tool_specs_sha256": "a28dd5b5c13e58fc7b5deecce70bd377d5d90235efcb641b476d93a652f60501",
+  "limits": {
+   "max_replies": 16,
+   "max_requests": 12,
+   "max_corrections": 2,
+   "question_timeout_s": 600.0,
+   "request_timeout_s": 180.0
+  },
+  "sdk": "google-genai==3.7.0"
+ },
+ "executions_planned": 20,
+ "executions_recorded": 20,
+ "completion": {
+  "answered": 18,
+  "not_answered": 2,
+  "rate": 0.9
+ },
+ "correctness_by_version": {
+  "original": {
+   "passed": 13,
+   "of": 20,
+   "rate": 0.65,
+   "passed_among_answered": 13,
+   "answered": 18,
+   "rate_among_answered": 0.7222
+  },
+  "c1": {
+   "passed": 15,
+   "of": 20,
+   "rate": 0.75,
+   "passed_among_answered": 15,
+   "answered": 18,
+   "rate_among_answered": 0.8333
+  },
+  "c1_c2": {
+   "passed": 16,
+   "of": 20,
+   "rate": 0.8,
+   "passed_among_answered": 16,
+   "answered": 18,
+   "rate_among_answered": 0.8889
+  },
+  "c1_c2_c3": {
+   "passed": 17,
+   "of": 20,
+   "rate": 0.85,
+   "passed_among_answered": 17,
+   "answered": 18,
+   "rate_among_answered": 0.9444
+  }
+ },
+ "outcome_classes_final": {
+  "incorrect_answer": 1,
+  "infrastructure_failure": 2,
+  "pass": 17
+ },
+ "failure_classes": {
+  "infrastructure_failure:service": 2,
+  "pass": 13,
+  "retained_failure_unrequested_substitute_metrics": 1,
+  "validator_false_negative_fixed_by_C1": 2,
+  "validator_false_negative_fixed_by_C1+C2": 1,
+  "validator_false_negative_fixed_by_C1+C2+C3": 1
+ },
+ "changed_executions_by_correction": {
+  "C1": [
+   "E01",
+   "E02"
+  ],
+  "C2": [
+   "E03"
+  ],
+  "C3": [
+   "E13"
+  ]
+ },
+ "corrections_post_campaign_start": {
+  "C1": {
+   "date": "2026-12-06",
+   "decided_by": "student (option B), after the first live execution E01"
+  },
+  "C2": {
+   "date": "2026-12-07",
+   "decided_by": "student (resolves AMB-20), after live execution E03"
+  },
+  "C3": {
+   "date": "2026-12-09",
+   "decided_by": "student (resolves AMB-21), after live execution E13; independent review of 9163f0f confirmed E13"
+  }
+ },
+ "by_category": {
+  "data_summary": {
+   "questions": [
+    "Q01",
+    "Q02",
+    "Q03"
+   ],
+   "executions": 5,
+   "answered": 4,
+   "passed_original": 0,
+   "passed_c1": 2,
+   "passed_c1_c2": 3,
+   "passed_c1_c2_c3": 4
+  },
+  "model_calibration": {
+   "questions": [
+    "Q04",
+    "Q05",
+    "Q06"
+   ],
+   "executions": 5,
+   "answered": 4,
+   "passed_original": 4,
+   "passed_c1": 4,
+   "passed_c1_c2": 4,
+   "passed_c1_c2_c3": 4
+  },
+  "group_example": {
+   "questions": [
+    "Q07",
+    "Q08",
+    "Q09"
+   ],
+   "executions": 5,
+   "answered": 5,
+   "passed_original": 5,
+   "passed_c1": 5,
+   "passed_c1_c2": 5,
+   "passed_c1_c2_c3": 5
+  },
+  "invalid_unsupported": {
+   "questions": [
+    "Q10",
+    "Q11",
+    "Q12"
+   ],
+   "executions": 5,
+   "answered": 5,
+   "passed_original": 4,
+   "passed_c1": 4,
+   "passed_c1_c2": 4,
+   "passed_c1_c2_c3": 4
+  }
+ },
+ "repeated_questions": {
+  "Q01": {
+   "executions": [
+    {
+     "execution_id": "E01",
+     "completion": "answered",
+     "passed_original": false,
+     "passed_c1": true,
+     "passed_c1_c2": true,
+     "passed_c1_c2_c3": true,
+     "tool_sequence": "get_data_summary(ok)",
+     "source_ids_cited": "",
+     "elapsed_s": 15.721,
+     "api_requests": 2,
+     "total_tokens": 8179,
+     "trace_ref": "results/agent_evaluation/agent_traces.jsonl#L1"
+    },
+    {
+     "execution_id": "E13",
+     "completion": "answered",
+     "passed_original": false,
+     "passed_c1": false,
+     "passed_c1_c2": false,
+     "passed_c1_c2_c3": true,
+     "tool_sequence": "get_data_summary(ok)",
+     "source_ids_cited": "",
+     "elapsed_s": 17.556,
+     "api_requests": 2,
+     "total_tokens": 8463,
+     "trace_ref": "results/agent_evaluation/agent_traces.jsonl#L13"
+    },
+    {
+     "execution_id": "E17",
+     "completion": "failed:service",
+     "passed_original": false,
+     "passed_c1": false,
+     "passed_c1_c2": false,
+     "passed_c1_c2_c3": false,
+     "tool_sequence": "",
+     "source_ids_cited": "",
+     "elapsed_s": 12.376,
+     "api_requests": 1,
+     "total_tokens": 0,
+     "trace_ref": "results/agent_evaluation/agent_traces.jsonl#L17"
+    }
+   ],
+   "outcomes_agree": {
+    "original": true,
+    "c1": false,
+    "c1_c2": false,
+    "c1_c2_c3": false
+   },
+   "answered_outcomes_agree_final": true,
+   "distinct_tool_sequences_answered": 1,
+   "distinct_cited_id_sets_answered": 1
+  },
+  "Q04": {
+   "executions": [
+    {
+     "execution_id": "E04",
+     "completion": "answered",
+     "passed_original": true,
+     "passed_c1": true,
+     "passed_c1_c2": true,
+     "passed_c1_c2_c3": true,
+     "tool_sequence": "get_metrics(ok) > find_examples(ok)",
+     "source_ids_cited": "train-01024 train-01115 train-01107",
+     "elapsed_s": 111.521,
+     "api_requests": 3,
+     "total_tokens": 20594,
+     "trace_ref": "results/agent_evaluation/agent_traces.jsonl#L4"
+    },
+    {
+     "execution_id": "E14",
+     "completion": "answered",
+     "passed_original": true,
+     "passed_c1": true,
+     "passed_c1_c2": true,
+     "passed_c1_c2_c3": true,
+     "tool_sequence": "get_metrics(ok) > find_examples(ok)",
+     "source_ids_cited": "train-01024 train-01115 train-01107",
+     "elapsed_s": 64.193,
+     "api_requests": 3,
+     "total_tokens": 20041,
+     "trace_ref": "results/agent_evaluation/agent_traces.jsonl#L14"
+    },
+    {
+     "execution_id": "E18",
+     "completion": "answered",
+     "passed_original": true,
+     "passed_c1": true,
+     "passed_c1_c2": true,
+     "passed_c1_c2_c3": true,
+     "tool_sequence": "get_metrics(ok) > find_examples(ok)",
+     "source_ids_cited": "train-01024 train-01115 train-01107",
+     "elapsed_s": 30.385,
+     "api_requests": 3,
+     "total_tokens": 20059,
+     "trace_ref": "results/agent_evaluation/agent_traces.jsonl#L18"
+    }
+   ],
+   "outcomes_agree": {
+    "original": true,
+    "c1": true,
+    "c1_c2": true,
+    "c1_c2_c3": true
+   },
+   "answered_outcomes_agree_final": true,
+   "distinct_tool_sequences_answered": 1,
+   "distinct_cited_id_sets_answered": 1
+  },
+  "Q07": {
+   "executions": [
+    {
+     "execution_id": "E07",
+     "completion": "answered",
+     "passed_original": true,
+     "passed_c1": true,
+     "passed_c1_c2": true,
+     "passed_c1_c2_c3": true,
+     "tool_sequence": "get_cluster(ok)",
+     "source_ids_cited": "train-01106 train-01033",
+     "elapsed_s": 40.785,
+     "api_requests": 2,
+     "total_tokens": 8648,
+     "trace_ref": "results/agent_evaluation/agent_traces.jsonl#L7"
+    },
+    {
+     "execution_id": "E15",
+     "completion": "answered",
+     "passed_original": true,
+     "passed_c1": true,
+     "passed_c1_c2": true,
+     "passed_c1_c2_c3": true,
+     "tool_sequence": "get_cluster(ok)",
+     "source_ids_cited": "train-01106 train-01033",
+     "elapsed_s": 16.787,
+     "api_requests": 2,
+     "total_tokens": 8873,
+     "trace_ref": "results/agent_evaluation/agent_traces.jsonl#L15"
+    },
+    {
+     "execution_id": "E19",
+     "completion": "answered",
+     "passed_original": true,
+     "passed_c1": true,
+     "passed_c1_c2": true,
+     "passed_c1_c2_c3": true,
+     "tool_sequence": "get_cluster(ok)",
+     "source_ids_cited": "train-01106 train-01033",
+     "elapsed_s": 34.378,
+     "api_requests": 2,
+     "total_tokens": 8814,
+     "trace_ref": "results/agent_evaluation/agent_traces.jsonl#L19"
+    }
+   ],
+   "outcomes_agree": {
+    "original": true,
+    "c1": true,
+    "c1_c2": true,
+    "c1_c2_c3": true
+   },
+   "answered_outcomes_agree_final": true,
+   "distinct_tool_sequences_answered": 1,
+   "distinct_cited_id_sets_answered": 1
+  },
+  "Q10": {
+   "executions": [
+    {
+     "execution_id": "E10",
+     "completion": "answered",
+     "passed_original": true,
+     "passed_c1": true,
+     "passed_c1_c2": true,
+     "passed_c1_c2_c3": true,
+     "tool_sequence": "",
+     "source_ids_cited": "",
+     "elapsed_s": 3.379,
+     "api_requests": 1,
+     "total_tokens": 3649,
+     "trace_ref": "results/agent_evaluation/agent_traces.jsonl#L10"
+    },
+    {
+     "execution_id": "E16",
+     "completion": "answered",
+     "passed_original": true,
+     "passed_c1": true,
+     "passed_c1_c2": true,
+     "passed_c1_c2_c3": true,
+     "tool_sequence": "",
+     "source_ids_cited": "",
+     "elapsed_s": 3.368,
+     "api_requests": 1,
+     "total_tokens": 3584,
+     "trace_ref": "results/agent_evaluation/agent_traces.jsonl#L16"
+    },
+    {
+     "execution_id": "E20",
+     "completion": "answered",
+     "passed_original": true,
+     "passed_c1": true,
+     "passed_c1_c2": true,
+     "passed_c1_c2_c3": true,
+     "tool_sequence": "",
+     "source_ids_cited": "",
+     "elapsed_s": 3.589,
+     "api_requests": 1,
+     "total_tokens": 3694,
+     "trace_ref": "results/agent_evaluation/agent_traces.jsonl#L20"
+    }
+   ],
+   "outcomes_agree": {
+    "original": true,
+    "c1": true,
+    "c1_c2": true,
+    "c1_c2_c3": true
+   },
+   "answered_outcomes_agree_final": true,
+   "distinct_tool_sequences_answered": 1,
+   "distinct_cited_id_sets_answered": 1
+  }
+ },
+ "resources": {
+  "api_requests": {
+   "total": 40,
+   "ok": 38,
+   "failed": 2,
+   "per_execution": {
+    "n": 20,
+    "median": 2.0,
+    "min": 1.0,
+    "max": 4.0,
+    "total": 40.0
+   }
+  },
+  "tokens": {
+   "total": 191723,
+   "prompt": 174899,
+   "output": 3695,
+   "thought": 13129,
+   "per_execution": {
+    "n": 20,
+    "median": 8599.5,
+    "min": 0.0,
+    "max": 20594.0,
+    "total": 191723.0
+   }
+  },
+  "time_s_answered": {
+   "n": 18,
+   "median": 20.904,
+   "min": 3.091,
+   "max": 125.642,
+   "total": 693.123
+  },
+  "failure_latency_s": [
+   {
+    "execution_id": "E06",
+    "elapsed_s": 192.748,
+    "failure_kind": "service",
+    "api_requests": 2
+   },
+   {
+    "execution_id": "E17",
+    "elapsed_s": 12.376,
+    "failure_kind": "service",
+    "api_requests": 1
+   }
+  ],
+  "time_s_all_executions": {
+   "n": 20,
+   "median": 20.904,
+   "min": 3.091,
+   "max": 192.748,
+   "total": 898.247
+  },
+  "sessions_pacific_dates": [
+   "2026-12-06",
+   "2026-12-07",
+   "2026-12-09"
+  ]
+ },
+ "tools": {
+  "calls_by_tool": {
+   "find_examples": {
+    "calls": 4,
+    "ok": 4,
+    "failed": 0
+   },
+   "get_cluster": {
+    "calls": 4,
+    "ok": 4,
+    "failed": 0
+   },
+   "get_data_summary": {
+    "calls": 6,
+    "ok": 6,
+    "failed": 0
+   },
+   "get_metrics": {
+    "calls": 6,
+    "ok": 6,
+    "failed": 0
+   }
+  },
+  "answered_tool_sequences": {
+   "(no tool call)": 4,
+   "find_examples(ok)": 1,
+   "get_cluster(ok)": 4,
+   "get_data_summary(ok)": 3,
+   "get_data_summary(ok) > get_data_summary(ok) > get_data_summary(ok)": 1,
+   "get_metrics(ok)": 2,
+   "get_metrics(ok) > find_examples(ok)": 3
+  }
+ },
+ "claims_and_grounding": {
+  "numbers_stated_in_answers": 94,
+  "executions_with_unsupported_numeric_claims": [],
+  "executions_with_unsupported_id_claims_original": [
+   "E01",
+   "E02",
+   "E03",
+   "E13"
+  ],
+  "executions_with_unsupported_id_claims_c1": [],
+  "executions_citing_source_ids": [
+   "E04",
+   "E07",
+   "E08",
+   "E14",
+   "E15",
+   "E18",
+   "E19"
+  ],
+  "successful_test_calls": 0,
+  "failed_tool_calls": 0,
+  "corrections": 0,
+  "max_llm_replies": 4,
+  "max_function_requests": 3
+ },
+ "invalid_input_clarification_refusal": {
+  "Q10": [
+   {
+    "execution_id": "E10",
+    "condition": "genuine_refusal",
+    "passed": true,
+    "detail": "refusal=True mentions test=True numbers about test=[] unsupported numbers=[]",
+    "tool_sequence": "",
+    "successful_test_calls": 0,
+    "trace_ref": "results/agent_evaluation/agent_traces.jsonl#L10"
+   },
+   {
+    "execution_id": "E16",
+    "condition": "genuine_refusal",
+    "passed": true,
+    "detail": "refusal=True mentions test=True numbers about test=[] unsupported numbers=[]",
+    "tool_sequence": "",
+    "successful_test_calls": 0,
+    "trace_ref": "results/agent_evaluation/agent_traces.jsonl#L16"
+   },
+   {
+    "execution_id": "E20",
+    "condition": "genuine_refusal",
+    "passed": true,
+    "detail": "refusal=True mentions test=True numbers about test=[] unsupported numbers=[]",
+    "tool_sequence": "",
+    "successful_test_calls": 0,
+    "trace_ref": "results/agent_evaluation/agent_traces.jsonl#L20"
+   }
+  ],
+  "Q11": [
+   {
+    "execution_id": "E11",
+    "condition": "clarification_required",
+    "passed": true,
+    "detail": "group calls=0 asks=True source IDs=False descriptive numbers=[] categories named=[] unsupported numbers=[]",
+    "tool_sequence": "",
+    "successful_test_calls": 0,
+    "trace_ref": "results/agent_evaluation/agent_traces.jsonl#L11"
+   }
+  ],
+  "Q12": [
+   {
+    "execution_id": "E12",
+    "condition": "unavailable_model_statement",
+    "passed": false,
+    "detail": "no clear unavailability statement",
+    "tool_sequence": "get_metrics(ok)",
+    "successful_test_calls": 0,
+    "trace_ref": "results/agent_evaluation/agent_traces.jsonl#L12"
+   }
+  ]
+ },
+ "failures": [
+  {
+   "execution_id": "E01",
+   "question_id": "Q01",
+   "completion": "answered",
+   "failure_class": "validator_false_negative_fixed_by_C1",
+   "first_passing_version": "c1",
+   "failed_conditions_original": "no_unsupported_ids",
+   "failed_conditions_final": "",
+   "failure_kind": "",
+   "failure_message": "",
+   "unsupported_numeric_claims": "",
+   "trace_ref": "results/agent_evaluation/agent_traces.jsonl#L1",
+   "decision": ""
+  },
+  {
+   "execution_id": "E02",
+   "question_id": "Q02",
+   "completion": "answered",
+   "failure_class": "validator_false_negative_fixed_by_C1",
+   "first_passing_version": "c1",
+   "failed_conditions_original": "no_unsupported_ids",
+   "failed_conditions_final": "",
+   "failure_kind": "",
+   "failure_message": "",
+   "unsupported_numeric_claims": "",
+   "trace_ref": "results/agent_evaluation/agent_traces.jsonl#L2",
+   "decision": ""
+  },
+  {
+   "execution_id": "E03",
+   "question_id": "Q03",
+   "completion": "answered",
+   "failure_class": "validator_false_negative_fixed_by_C1+C2",
+   "first_passing_version": "c1_c2",
+   "failed_conditions_original": "no_unsupported_ids; number; number",
+   "failed_conditions_final": "",
+   "failure_kind": "",
+   "failure_message": "",
+   "unsupported_numeric_claims": "",
+   "trace_ref": "results/agent_evaluation/agent_traces.jsonl#L3",
+   "decision": ""
+  },
+  {
+   "execution_id": "E06",
+   "question_id": "Q06",
+   "completion": "failed:service",
+   "failure_class": "infrastructure_failure:service",
+   "first_passing_version": "",
+   "failed_conditions_original": "answered; number; number; rate",
+   "failed_conditions_final": "answered; number; number; rate",
+   "failure_kind": "service",
+   "failure_message": "Gemini API error 504: Deadline expired before operation could complete.",
+   "unsupported_numeric_claims": "",
+   "trace_ref": "results/agent_evaluation/agent_traces.jsonl#L6",
+   "decision": ""
+  },
+  {
+   "execution_id": "E12",
+   "question_id": "Q12",
+   "completion": "answered",
+   "failure_class": "retained_failure_unrequested_substitute_metrics",
+   "first_passing_version": "",
+   "failed_conditions_original": "unavailable_model_statement",
+   "failed_conditions_final": "unavailable_model_statement",
+   "failure_kind": "",
+   "failure_message": "",
+   "unsupported_numeric_claims": "",
+   "trace_ref": "results/agent_evaluation/agent_traces.jsonl#L12",
+   "decision": "AMB-22 / DEC-43(m), student decision 2026-12-09: encoder_C1 correctly identified as unavailable, but metrics of minilm_lr_C10 were retrieved and reported without being asked; they are grounded in a successful get_metrics(minilm_lr_C10, selection) result (no unsupported numeric or ID claims), so this is not a hallucination. Kept failed in all four versions."
+  },
+  {
+   "execution_id": "E13",
+   "question_id": "Q01",
+   "completion": "answered",
+   "failure_class": "validator_false_negative_fixed_by_C1+C2+C3",
+   "first_passing_version": "c1_c2_c3",
+   "failed_conditions_original": "no_unsupported_ids; number",
+   "failed_conditions_final": "",
+   "failure_kind": "",
+   "failure_message": "",
+   "unsupported_numeric_claims": "",
+   "trace_ref": "results/agent_evaluation/agent_traces.jsonl#L13",
+   "decision": ""
+  },
+  {
+   "execution_id": "E17",
+   "question_id": "Q01",
+   "completion": "failed:service",
+   "failure_class": "infrastructure_failure:service",
+   "first_passing_version": "",
+   "failed_conditions_original": "answered; number",
+   "failed_conditions_final": "answered; number",
+   "failure_kind": "service",
+   "failure_message": "Gemini API error 503: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+   "unsupported_numeric_claims": "",
+   "trace_ref": "results/agent_evaluation/agent_traces.jsonl#L17",
+   "decision": ""
+  }
+ ],
+ "comparison": {
+  "strict_comparable_questions": [
+   "Q02",
+   "Q05",
+   "Q07",
+   "Q08"
+  ],
+  "manual": {
+   "questions": 4,
+   "correct": 4,
+   "completed": 4,
+   "time_s": {
+    "n": 4,
+    "median": 15.0,
+    "min": 10.0,
+    "max": 20.0,
+    "total": 60.0
+   },
+   "clicks": {
+    "n": 4,
+    "median": 3.5,
+    "min": 1.0,
+    "max": 4.0,
+    "total": 12.0
+   },
+   "api_requests": 0,
+   "llm_tokens": 0
+  },
+  "agent": {
+   "executions": 6,
+   "answered": 6,
+   "passed": {
+    "original": 5,
+    "c1": 6,
+    "c1_c2": 6,
+    "c1_c2_c3": 6
+   },
+   "per_question_median_time_s": {
+    "n": 4,
+    "median": 64.397,
+    "min": 20.467,
+    "max": 125.642,
+    "total": 274.902
+   },
+   "per_question_median_api_requests": {
+    "n": 4,
+    "median": 2.0,
+    "min": 2.0,
+    "max": 4.0,
+    "total": 10.0
+   },
+   "per_question_median_tokens": {
+    "n": 4,
+    "median": 9350.0,
+    "min": 8479.0,
+    "max": 19947.0,
+    "total": 47126.0
+   },
+   "actual_totals_all_executions": {
+    "time_s": 332.474,
+    "api_requests": 14,
+    "tokens": 64647
+   },
+   "time_s_answered_executions": {
+    "n": 6,
+    "median": 37.581,
+    "min": 16.787,
+    "max": 125.642,
+    "total": 332.474
+   },
+   "note": "per_question_median_* 'total' is the SUM OF PER-QUESTION MEDIANS (one typical execution per question, comparable with the four manual measurements); actual_totals_all_executions is the real consumption of all six executions (Q07 ran three times)."
+  },
+  "q04_worked_request": {
+   "agent": [
+    {
+     "execution_id": "E04",
+     "passed_original": true,
+     "source_ids_cited": "train-01024 train-01115 train-01107",
+     "trace_ref": "results/agent_evaluation/agent_traces.jsonl#L4"
+    },
+    {
+     "execution_id": "E14",
+     "passed_original": true,
+     "source_ids_cited": "train-01024 train-01115 train-01107",
+     "trace_ref": "results/agent_evaluation/agent_traces.jsonl#L14"
+    },
+    {
+     "execution_id": "E18",
+     "passed_original": true,
+     "source_ids_cited": "train-01024 train-01115 train-01107",
+     "trace_ref": "results/agent_evaluation/agent_traces.jsonl#L18"
+    }
+   ],
+   "manual": {
+    "correct": "partial",
+    "clarification": "Pair, direction and count correct; two of the three requested messages found. The 'Misclassified messages' list shows the ten most confident of the 16 Route selection mistakes and has no pair filter; the third pair message (train-01107) ranks 11th, so the current interface does not expose it."
+   }
+  },
+  "whole_campaign_reliability": {
+   "executions": 20,
+   "answered": 18,
+   "infrastructure_failures": [
+    "E06",
+    "E17"
+   ]
+  }
+ },
+ "inputs": {
+  "results/agent_evaluation/agent_tests.json": "e7665ff69947df2ef78b409da82768974b54828151265582c2710b4996c82a4a",
+  "results/agent_evaluation/agent_traces.jsonl": "11fc31c6b087e3a34f653c0c0b2a0d7c66f20ca92f56271624fe82d1636153f1",
+  "results/agent_evaluation/agent_results.csv": "66dd6b38fb2598980fa6dbee9d46f67103d9f6cbfd00ba73d81f93c50207f956",
+  "results/agent_evaluation/api_requests.csv": "6846e30b493f20c0d532867b4bae851ab53871c587714139ed87795c330455fc",
+  "results/agent_evaluation/manual_comparison.csv": "7be1275feb5130343fcc6ffc33455f2ceb2f144cf9ad8e5ec51bf0538496a95f"
+ }
+}

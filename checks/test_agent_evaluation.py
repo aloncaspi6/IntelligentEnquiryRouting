@@ -923,3 +923,144 @@ def test_preliminary_comparison_rules(tests, tmp_path) -> None:
     assert s["agent_overall"]["executions_recorded"] == 4 and s["agent_overall"]["not_answered"] == 1
     assert "Q04" in s["agent_overall"]["questions_not_yet_recorded"]
     assert rows["Q11"]["manual_api_requests"] is None
+
+
+# --------------------------------------------------------------------------- final Stage 7 analysis (AT-04..AT-06)
+FINAL_FILES = ("final_executions.csv", "final_by_question.csv", "final_comparison.csv", "final_analysis.json")
+FINAL_INPUTS = ("agent_tests.json", "agent_traces.jsonl", "agent_results.csv", "api_requests.csv", "manual_comparison.csv")
+_final_records = pytest.mark.skipif(not all((EVAL_DIR / n).exists() for n in FINAL_INPUTS + FINAL_FILES),
+                                    reason="final analysis not generated yet")
+
+
+@pytest.fixture(scope="module")
+def final_res() -> dict:
+    return E.final_analysis()
+
+
+@_final_records
+def test_saved_final_analysis_is_reproduced_offline_without_touching_the_records(tmp_path) -> None:
+    import hashlib
+    import shutil
+    out = tmp_path / "eval"
+    out.mkdir()
+    for name in FINAL_INPUTS:
+        shutil.copy2(EVAL_DIR / name, out / name)
+    before = {n: hashlib.sha256((out / n).read_bytes()).hexdigest() for n in FINAL_INPUTS}
+    paths = E.write_final_analysis(ROOT, out)
+    assert [p.name for p in paths] == list(FINAL_FILES)
+    for p in paths:
+        assert p.read_bytes() == (EVAL_DIR / p.name).read_bytes(), p.name
+    assert before == {n: hashlib.sha256((out / n).read_bytes()).hexdigest() for n in FINAL_INPUTS}  # read-only
+    text = "".join(p.read_text(encoding="utf-8") for p in paths)
+    for figure in ("0.9437", "0.9438", "94.37", "94.38", "0.1878"):  # never an official-test figure
+        assert figure not in text, figure
+
+
+@_final_records
+def test_final_analysis_reports_four_versions_and_classifies_every_failure(final_res) -> None:
+    s = final_res["summary"]
+    assert s["executions_recorded"] == s["executions_planned"] == 20
+    v = s["correctness_by_version"]
+    assert [v[k]["passed"] for k in E.VERSION_KEYS] == [13, 15, 16, 17]
+    assert (v["original"]["rate"], v["c1_c2_c3"]["rate"]) == (0.65, 0.85)  # the original result is kept beside the corrected one
+    assert all(v[k]["answered"] == 18 for k in E.VERSION_KEYS) and v["c1_c2_c3"]["passed_among_answered"] == 17
+    assert s["changed_executions_by_correction"] == {"C1": ["E01", "E02"], "C2": ["E03"], "C3": ["E13"]}
+    ex = {e["execution_id"]: e for e in final_res["executions"]}
+    assert {k for k, e in ex.items() if e["failure_class"].startswith("infrastructure_failure")} == {"E06", "E17"}
+    assert {k for k, e in ex.items() if e["failure_class"].startswith("validator_false_negative")} == {"E01", "E02", "E03", "E13"}
+    # E12: a retained failure with grounded substitute metrics, not an unsupported claim
+    assert ex["E12"]["failure_class"] == "retained_failure_unrequested_substitute_metrics"
+    assert ex["E12"]["unsupported_numeric_claims"] == "" and ex["E12"]["numbers_stated"] > 0
+    assert "not a hallucination" in E.EXECUTION_DECISIONS["E12"][1]
+    assert all(e["trace_ref"].startswith("results/agent_evaluation/agent_traces.jsonl#L") for e in ex.values())
+    # every recorded execution is in exactly one class
+    assert sum(s["failure_classes"].values()) == 20
+
+
+@_final_records
+def test_final_analysis_keeps_failure_latency_apart_and_counts_all_resources(final_res) -> None:
+    s, ex = final_res["summary"], final_res["executions"]
+    answered = [e["elapsed_s"] for e in ex if e["completion"] == "answered"]
+    assert s["resources"]["time_s_answered"]["n"] == len(answered) == 18
+    assert s["resources"]["time_s_answered"]["max"] == round(max(answered), 3)
+    assert {f["execution_id"] for f in s["resources"]["failure_latency_s"]} == {"E06", "E17"}
+    assert s["resources"]["api_requests"]["total"] == sum(e["api_requests"] for e in ex) == 40  # failed requests included
+    assert s["resources"]["api_requests"]["failed"] == 2
+    assert s["resources"]["tokens"]["total"] == sum(e["total_tokens"] for e in ex)
+    q06 = next(q for q in final_res["questions"] if q["question_id"] == "Q06")
+    assert q06["time_s_answered_median"] is None and q06["failure_latency_s"] == "192.748"  # undefined, never 0
+
+
+@_final_records
+def test_final_repeated_questions_cover_all_three_executions(final_res) -> None:
+    rep = final_res["summary"]["repeated_questions"]
+    assert set(rep) == {"Q01", "Q04", "Q07", "Q10"}
+    assert all(len(r["executions"]) == 3 for r in rep.values())
+    q04 = rep["Q04"]
+    assert all(e["passed_original"] and e["source_ids_cited"] == "train-01024 train-01115 train-01107" for e in q04["executions"])
+    assert rep["Q01"]["outcomes_agree"]["c1"] is False and rep["Q01"]["answered_outcomes_agree_final"] is True
+
+
+@_final_records
+def test_final_comparison_rules(final_res) -> None:
+    rows = {r["question_id"]: r for r in final_res["comparison_rows"]}
+    c = final_res["summary"]["comparison"]
+    assert c["strict_comparable_questions"] == ["Q02", "Q05", "Q07", "Q08"]
+    assert c["manual"]["questions"] == 4 and c["agent"]["executions"] == 6  # four manual questions vs six agent executions
+    # the sum of per-question medians is reported apart from the actual consumption of all six executions
+    assert c["agent"]["per_question_median_time_s"]["total"] != c["agent"]["actual_totals_all_executions"]["time_s"]
+    assert c["agent"]["actual_totals_all_executions"]["api_requests"] == sum(
+        e["api_requests"] for e in final_res["executions"] if e["question_id"] in E.STRICT_COMPARABLE)
+    assert rows["Q10"]["comparison_group"] == "separate_not_equivalent"
+    assert rows["Q11"]["comparison_group"] == "not_applicable" and rows["Q11"]["manual_api_requests"] is None
+    assert rows["Q06"]["manual_answer_correct"] == "partial" and "guidance" in rows["Q06"]["manual_clarification"]
+    assert "not attributed to a defect" in rows["Q09"]["manual_clarification"] and rows["Q09"]["manual_answer_correct"] == "no"
+    assert rows["Q01"]["manual_time_s"] is None  # an invalid manual timing is never reported
+    assert {r["comparison_group"] for r in rows.values()} == {"strict_comparable", "reported_separately",
+                                                              "separate_not_equivalent", "not_applicable"}
+    assert c["whole_campaign_reliability"]["infrastructure_failures"] == ["E06", "E17"]
+
+
+@_final_records
+def test_final_comparison_never_reports_an_invalid_manual_measurement(tmp_path) -> None:
+    import shutil
+    out = tmp_path / "eval"
+    out.mkdir()
+    for name in FINAL_INPUTS:
+        shutil.copy2(EVAL_DIR / name, out / name)
+    rows = list(csv.DictReader(open(out / "manual_comparison.csv", encoding="utf-8", newline="")))
+    for r in rows:
+        if r["question_id"] == "Q02":  # a recorded but invalid time and click count must never be reported
+            r.update(student_time_s="999", student_clicks="99", timing_valid="no", clicks_valid="not_recorded")
+    _write_csv(out / "manual_comparison.csv", rows)
+    res = E.final_analysis(ROOT, out)
+    q02 = next(r for r in res["comparison_rows"] if r["question_id"] == "Q02")
+    assert q02["manual_time_s"] is None and q02["manual_clicks"] is None
+    strict = res["summary"]["comparison"]["manual"]
+    assert strict["time_s"]["n"] == 3 and 999.0 not in (strict["time_s"]["max"], strict["clicks"]["max"])
+
+
+def test_sources_and_saved_outputs_have_no_absolute_paths() -> None:
+    """DEC-27 portability (Stage 7): no hard-coded absolute or home-directory path in any project
+    source module, the configuration or any saved result/record (outputs store repository-relative
+    paths). The checks/ folder is excluded because it holds such strings as negative test inputs."""
+    import re
+    bad = re.compile(r"(?<![\w.])(/Users/|/home/[a-z]|[A-Za-z]:\\{1,2}(?:Users|Documents)|/private/(?:tmp|var)/)")
+    files = [p for p in ROOT.glob("*.py")] + list((ROOT / "views").glob("*.py")) + [ROOT / "config.json"]
+    files += [p for p in (ROOT / "results").rglob("*") if p.suffix in (".csv", ".json", ".jsonl")]
+    files += [p for p in (ROOT / "models").rglob("*.json")]
+    assert len(files) > 20
+    hits = [p.relative_to(ROOT).as_posix() for p in files if p.is_file() and bad.search(p.read_text(encoding="utf-8", errors="replace"))]
+    assert hits == []
+
+
+def test_worked_request_accepts_a_supported_zero_mistake_answer(tests) -> None:
+    """AT-02 / PDF p.22: 'also allow a supported zero-mistake answer'. The real selection results
+    have mistakes, so this branch is exercised with a reference that has none."""
+    ref = dict(tests["references"]["Q04"], largest=0)
+    gm = {"name": "get_metrics", "ok": True, "arguments": {"model_id": ref["model_id"], "split": "selection"}}
+    fe = {"name": "find_examples", "ok": True, "arguments": {"split": "selection", "filters": {}, "limit": 3}}
+    names = tests["references"]["category_names"]
+    assert E._check_worked({"calls": [gm], "answer": "The chosen classifier made no mistakes on selection."}, ref, names)[0]
+    assert not E._check_worked({"calls": [gm, fe], "answer": "No mistakes."}, ref, names)[0]  # no examples may be requested
+    assert not E._check_worked({"calls": [], "answer": "No mistakes."}, ref, names)[0]  # it must be supported by get_metrics

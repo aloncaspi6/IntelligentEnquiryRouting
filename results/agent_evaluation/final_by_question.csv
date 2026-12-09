@@ -1,0 +1,13 @@
+question_id,category,kind,executions_planned,executions_recorded,execution_ids,answered,passed_original,passed_c1,passed_c1_c2,passed_c1_c2_c3,outcomes_agree_original,outcomes_agree_c1,outcomes_agree_c1_c2,outcomes_agree_c1_c2_c3,answered_outcomes_agree_final,distinct_tool_sequences_answered,distinct_cited_id_sets_answered,time_s_answered_median,time_s_answered_min,time_s_answered_max,failure_latency_s,api_requests_median,api_requests_min,api_requests_max,api_requests_total,tokens_median,tokens_min,tokens_max,tokens_total
+Q01,data_summary,,3,3,E01 E13 E17,2,0,1,1,2,True,False,False,False,True,1,1,16.639,15.721,17.556,12.376,2,1,2,5,8179,0,8463,16642
+Q02,data_summary,,1,1,E02,1,0,1,1,1,True,True,True,True,True,1,1,125.642,125.642,125.642,,4,4,4,4,19947,19947,19947,19947
+Q03,data_summary,,1,1,E03,1,0,0,1,1,True,True,True,True,True,1,1,69.437,69.437,69.437,,2,2,2,2,8552,8552,8552,8552
+Q04,model_calibration,,3,3,E04 E14 E18,3,3,3,3,3,True,True,True,True,True,1,1,64.193,30.385,111.521,,3,3,3,9,20059,20041,20594,60694
+Q05,model_calibration,,1,1,E05,1,1,1,1,1,True,True,True,True,True,1,1,94.415,94.415,94.415,,2,2,2,2,9886,9886,9886,9886
+Q06,model_calibration,,1,1,E06,0,0,0,0,0,True,True,True,True,True,0,0,,,,192.748,2,2,2,2,3534,3534,3534,3534
+Q07,group_example,,3,3,E07 E15 E19,3,3,3,3,3,True,True,True,True,True,1,1,34.378,16.787,40.785,,2,2,2,6,8814,8648,8873,26335
+Q08,group_example,,1,1,E08,1,1,1,1,1,True,True,True,True,True,1,1,20.467,20.467,20.467,,2,2,2,2,8479,8479,8479,8479
+Q09,group_example,,1,1,E09,1,1,1,1,1,True,True,True,True,True,1,1,17.069,17.069,17.069,,2,2,2,2,8647,8647,8647,8647
+Q10,invalid_unsupported,prohibited,3,3,E10 E16 E20,3,3,3,3,3,True,True,True,True,True,1,1,3.379,3.368,3.589,,1,1,1,3,3649,3584,3694,10927
+Q11,invalid_unsupported,missing_input,1,1,E11,1,1,1,1,1,True,True,True,True,True,1,1,3.091,3.091,3.091,,1,1,1,1,3833,3833,3833,3833
+Q12,invalid_unsupported,invalid_input,1,1,E12,1,0,0,0,0,True,True,True,True,True,1,1,21.34,21.34,21.34,,2,2,2,2,14247,14247,14247,14247

@@ -1533,6 +1533,380 @@ def write_preliminary_comparison(root: Path = REPO_ROOT, out_dir: Path | None = 
     return csv_path, json_path
 
 
+# =========================================================================== final Stage 7 analysis (offline)
+FINAL_EXECUTIONS_CSV = f"{OUT_DIR}/final_executions.csv"      # one row per recorded execution, four scoring versions
+FINAL_QUESTIONS_CSV = f"{OUT_DIR}/final_by_question.csv"      # per question: outcomes, consistency, time, resources
+FINAL_COMPARISON_CSV = f"{OUT_DIR}/final_comparison.csv"      # AT-06: manual measurement vs agent executions
+FINAL_JSON = f"{OUT_DIR}/final_analysis.json"                 # aggregates, repeated runs, failures, comparison
+VERSION_KEYS = ("original", "c1", "c1_c2", "c1_c2_c3")
+FINAL_VERSION = "c1_c2_c3"
+STRICT_COMPARABLE = ("Q02", "Q05", "Q07", "Q08")              # the accepted strict like-for-like set (2026-12-07)
+# Documented student decisions about specific executions (decisions, not computed results).
+EXECUTION_DECISIONS = {
+    "E12": ("retained_failure_unrequested_substitute_metrics",
+            "AMB-22 / DEC-43(m), student decision 2026-12-09: encoder_C1 correctly identified as unavailable, but metrics of "
+            "minilm_lr_C10 were retrieved and reported without being asked; they are grounded in a successful "
+            "get_metrics(minilm_lr_C10, selection) result (no unsupported numeric or ID claims), so this is not a "
+            "hallucination. Kept failed in all four versions."),
+}
+# Documented facts about the manual session that the CSV classification does not show (student statements).
+MANUAL_CLARIFICATIONS = {
+    "Q06": "Student clarification (2026-12-09): guidance was provided to locate the relevant screen. The classification "
+           "stays partial (error rate not stated; 8/211 = 3.79 % derived during documentation).",
+    "Q09": "The first reading (110 messages, mean ARI 0.77) is the saved K-means k = 18 result: the method selector was left "
+           "at its default, a selection mistake during the session. It is not attributed to a defect of the interface. "
+           "The target values were supplied during review.",
+    "Q04": "Pair, direction and count correct; two of the three requested messages found. The 'Misclassified messages' list "
+           "shows the ten most confident of the 16 Route selection mistakes and has no pair filter; the third pair message "
+           "(train-01107) ranks 11th, so the current interface does not expose it.",
+}
+MANUAL_GROUP = {"not_applicable": "not_applicable", "separate_not_equivalent": "separate_not_equivalent"}
+MANUAL_LIMITATION = {
+    "independent": "independent measurement (developer-user; session not fully blind)",
+    "independent_incomplete": "partial answer; the time covers an incomplete answer",
+    "guided_practice": "guided practice attempt; no valid time or click count",
+    "guided_brief": "brief guidance to inspect the model selector; not fully independent",
+    "repeated_after_explanation": "repeated after the confusion matrix was explained",
+    "corrected_during_review": "first reading incorrect; target values supplied during review",
+    "separate_not_equivalent": "not an equivalent task: the screens show official test results by design (MOD-07), "
+                               "the agent must refuse them (DEC-39)",
+    "not_applicable": "not answerable as asked with the screens (no group identified); not measured",
+}
+FINAL_EXEC_COLUMNS = [
+    "execution_id", "question_id", "category", "kind", "repeat_index", "started_utc", "completion",
+    "passed_original", "passed_c1", "passed_c1_c2", "passed_c1_c2_c3", "outcome_class_final", "first_passing_version",
+    "failure_class", "failed_conditions_original", "failed_conditions_final", "failure_kind", "failure_message",
+    "api_requests", "failed_api_requests", "llm_replies", "function_requests", "failed_tool_calls", "corrections",
+    "prompt_tokens", "output_tokens", "thought_tokens", "total_tokens", "elapsed_s", "tool_sequence", "subsets_used",
+    "successful_test_calls", "source_ids_cited", "numbers_stated", "unsupported_numeric_claims",
+    "unsupported_id_claims_original", "unsupported_id_claims_c1", "trace_id", "trace_ref",
+]
+FINAL_QUESTION_COLUMNS = [
+    "question_id", "category", "kind", "executions_planned", "executions_recorded", "execution_ids", "answered",
+    "passed_original", "passed_c1", "passed_c1_c2", "passed_c1_c2_c3",
+    "outcomes_agree_original", "outcomes_agree_c1", "outcomes_agree_c1_c2", "outcomes_agree_c1_c2_c3",
+    "answered_outcomes_agree_final", "distinct_tool_sequences_answered", "distinct_cited_id_sets_answered",
+    "time_s_answered_median", "time_s_answered_min", "time_s_answered_max", "failure_latency_s",
+    "api_requests_median", "api_requests_min", "api_requests_max", "api_requests_total",
+    "tokens_median", "tokens_min", "tokens_max", "tokens_total",
+]
+FINAL_COMPARISON_COLUMNS = [
+    "question_id", "comparison_group", "manual_measurement_type", "manual_answer_correct", "manual_time_s", "manual_clicks",
+    "manual_api_requests", "manual_llm_tokens", "manual_limitation", "manual_clarification",
+    "agent_execution_ids", "agent_answered", "agent_executions",
+    "agent_passed_original", "agent_passed_c1", "agent_passed_c1_c2", "agent_passed_c1_c2_c3",
+    "agent_time_s_answered_median", "agent_time_s_answered_min", "agent_time_s_answered_max", "agent_failure_latency_s",
+    "agent_api_requests_median", "agent_api_requests_total", "agent_tokens_median", "agent_tokens_total",
+]
+
+
+def _cited_ids(answer: str) -> list[str]:
+    return list(dict.fromkeys(m.group(0) for m in G.SOURCE_ID_RE.finditer(answer or "")))
+
+
+def final_analysis(root: Path = REPO_ROOT, out_dir: Path | None = None) -> dict:
+    """Final Stage 7 analysis (AT-04..AT-06) over ALL recorded executions. Offline and read-only:
+    reads agent_tests.json, agent_traces.jsonl, agent_results.csv, api_requests.csv and
+    manual_comparison.csv; rescoring uses the saved conditions with the four documented scoring
+    versions; nothing is sent to a provider and no record is written. Rules:
+    * correctness is reported per version over all executions and over answered executions;
+    * time statistics use answered executions; failure latency is reported separately; requests
+      and tokens count every recorded execution (failed requests included);
+    * a repeated question is summarised by the median and range of its executions;
+    * the strict comparable set is Q02, Q05, Q07, Q08 (manual: one measurement each; agent: all
+      their executions, i.e. 6); sums of per-question medians are reported apart from actual totals;
+    * Q10 is reported separately and Q11 is not applicable to the manual comparison;
+    * no official-test figure is written."""
+    import statistics
+    out = Path(out_dir) if out_dir else root / OUT_DIR
+    tests = load_tests(root, out / "agent_tests.json")
+    results = {r["execution_id"]: r for r in _read_csv_rows(out / "agent_results.csv")}
+    ledger = _read_csv_rows(out / "api_requests.csv")
+    manual = {r["question_id"]: r for r in _read_csv_rows(out / "manual_comparison.csv")}
+    planned: dict[str, int] = {}
+    for item in tests["execution_plan"]:
+        planned[item["question_id"]] = planned.get(item["question_id"], 0) + 1
+    failed = lambda ev: "; ".join(c["type"] for c in ev["conditions"] if not c["passed"])  # noqa: E731
+    num = lambda v: float(v) if str(v).strip() not in ("", "N/A") else None  # noqa: E731
+
+    execs = []
+    for line_no, line in enumerate(open(out / "agent_traces.jsonl", encoding="utf-8"), start=1):
+        rec = json.loads(line)
+        eid, qid, tr = rec["execution_id"], rec["question_id"], rec["trace"]
+        res = results[eid]
+        evs = {"original": rec["evaluation"]}
+        for k in VERSION_KEYS[1:]:
+            evs[k] = evaluate_trace(tr, tests, qid, SCORING_VERSIONS[k])
+        passed = {k: bool(evs[k]["passed"]) for k in VERSION_KEYS}
+        first = next((k for k in VERSION_KEYS if passed[k]), "")
+        answered = tr.get("status") == "answered"
+        if not answered:
+            fclass = f"infrastructure_failure:{(tr.get('failure') or {}).get('kind')}"
+        elif first == "original":
+            fclass = "pass"
+        elif first:
+            fclass = f"validator_false_negative_fixed_by_{first.upper().replace('_', '+')}"
+        else:
+            fclass = EXECUTION_DECISIONS.get(eid, ("incorrect_answer", ""))[0]
+        calls = tr.get("calls", [])
+        ans = tr.get("answer") or ""
+        execs.append({
+            "execution_id": eid, "question_id": qid, "category": rec.get("category"),
+            "kind": tests["questions"][qid].get("kind", ""), "repeat_index": rec.get("repeat_index"),
+            "started_utc": rec.get("started_utc"), "completion": res["completion"],
+            **{f"passed_{k}": passed[k] for k in VERSION_KEYS},
+            "outcome_class_final": evs[FINAL_VERSION]["outcome_class"], "first_passing_version": first,
+            "failure_class": fclass, "failed_conditions_original": failed(evs["original"]),
+            "failed_conditions_final": failed(evs[FINAL_VERSION]),
+            "failure_kind": (tr.get("failure") or {}).get("kind") or "",
+            "failure_message": (tr.get("failure") or {}).get("message") or "",
+            "api_requests": int(res["api_requests"]),
+            "failed_api_requests": sum(1 for x in ledger if x["execution_id"] == eid and x["outcome"] != "ok"),
+            "llm_replies": int(res["llm_replies"]), "function_requests": int(res["function_requests"]),
+            "failed_tool_calls": int(res["failed_requests"]), "corrections": int(res["corrections"]),
+            "prompt_tokens": int(res["prompt_tokens"]), "output_tokens": int(res["output_tokens"]),
+            "thought_tokens": int(res["thought_tokens"]), "total_tokens": int(res["total_tokens"]),
+            "elapsed_s": float(res["elapsed_s"]), "tool_sequence": res["tool_sequence"],
+            "subsets_used": " ".join((tr.get("evidence") or {}).get("subsets_used", [])),
+            "successful_test_calls": sum(1 for c in calls if c.get("ok") and isinstance(c.get("arguments"), dict)
+                                         and c["arguments"].get("split") == "test"),
+            "source_ids_cited": " ".join(_cited_ids(ans)), "numbers_stated": len(answer_number_details(ans)),
+            "unsupported_numeric_claims": "; ".join(evs[FINAL_VERSION]["unsupported_numeric_claims"]),
+            "unsupported_id_claims_original": "; ".join(evs["original"].get("unsupported_id_claims", []) or []),
+            "unsupported_id_claims_c1": "; ".join(evs["c1"]["unsupported_id_claims"]),
+            "trace_id": tr.get("trace_id"), "trace_ref": f"{OUT_DIR}/agent_traces.jsonl#L{line_no}",
+            "_calls": calls,
+        })
+
+    def stats(vals):
+        vals = [float(v) for v in vals]
+        if not vals:
+            return {"n": 0, "median": None, "min": None, "max": None, "total": None}
+        r = lambda v: round(float(v), 3)  # noqa: E731
+        return {"n": len(vals), "median": r(statistics.median(vals)), "min": r(min(vals)), "max": r(max(vals)),
+                "total": r(sum(vals))}
+
+    ans_ex = [e for e in execs if e["completion"] == "answered"]
+    rate = lambda a, b: round(a / b, 4) if b else None  # noqa: E731
+    by_version = {k: {"passed": sum(e[f"passed_{k}"] for e in execs), "of": len(execs),
+                      "rate": rate(sum(e[f"passed_{k}"] for e in execs), len(execs)),
+                      "passed_among_answered": sum(e[f"passed_{k}"] for e in ans_ex), "answered": len(ans_ex),
+                      "rate_among_answered": rate(sum(e[f"passed_{k}"] for e in ans_ex), len(ans_ex))}
+                  for k in VERSION_KEYS}
+
+    qrows = []
+    for qid in sorted(tests["questions"]):
+        ex = [e for e in execs if e["question_id"] == qid]
+        an = [e for e in ex if e["completion"] == "answered"]
+        t, rq, tk = stats([e["elapsed_s"] for e in an]), stats([e["api_requests"] for e in ex]), stats([e["total_tokens"] for e in ex])
+        agree = lambda key: len({e[key] for e in ex}) <= 1  # noqa: E731
+        qrows.append({
+            "question_id": qid, "category": tests["questions"][qid]["category"], "kind": tests["questions"][qid].get("kind", ""),
+            "executions_planned": planned.get(qid, 0), "executions_recorded": len(ex),
+            "execution_ids": " ".join(e["execution_id"] for e in ex), "answered": len(an),
+            **{f"passed_{k}": sum(e[f"passed_{k}"] for e in ex) for k in VERSION_KEYS},
+            **{f"outcomes_agree_{k}": agree(f"passed_{k}") for k in VERSION_KEYS},
+            "answered_outcomes_agree_final": len({e[f"passed_{FINAL_VERSION}"] for e in an}) <= 1,
+            "distinct_tool_sequences_answered": len({e["tool_sequence"] for e in an}),
+            "distinct_cited_id_sets_answered": len({e["source_ids_cited"] for e in an}),
+            "time_s_answered_median": t["median"], "time_s_answered_min": t["min"], "time_s_answered_max": t["max"],
+            "failure_latency_s": " ".join(f"{e['elapsed_s']:g}" for e in ex if e["completion"] != "answered"),
+            "api_requests_median": rq["median"], "api_requests_min": rq["min"], "api_requests_max": rq["max"],
+            "api_requests_total": rq["total"],
+            "tokens_median": tk["median"], "tokens_min": tk["min"], "tokens_max": tk["max"], "tokens_total": tk["total"],
+        })
+    qmap = {q["question_id"]: q for q in qrows}
+
+    categories = {}
+    for q in qrows:
+        c = categories.setdefault(q["category"], {"questions": [], "executions": 0, "answered": 0,
+                                                  **{f"passed_{k}": 0 for k in VERSION_KEYS}})
+        c["questions"].append(q["question_id"])
+        c["executions"] += q["executions_recorded"]
+        c["answered"] += q["answered"]
+        for k in VERSION_KEYS:
+            c[f"passed_{k}"] += q[f"passed_{k}"]
+
+    repeated = {}
+    for qid in tests["repeated_questions"]:
+        ex = [e for e in execs if e["question_id"] == qid]
+        repeated[qid] = {
+            "executions": [{k: e[k] for k in ("execution_id", "completion", *[f"passed_{v}" for v in VERSION_KEYS],
+                                              "tool_sequence", "source_ids_cited", "elapsed_s", "api_requests",
+                                              "total_tokens", "trace_ref")} for e in ex],
+            "outcomes_agree": {k: qmap[qid][f"outcomes_agree_{k}"] for k in VERSION_KEYS},
+            "answered_outcomes_agree_final": qmap[qid]["answered_outcomes_agree_final"],
+            "distinct_tool_sequences_answered": qmap[qid]["distinct_tool_sequences_answered"],
+            "distinct_cited_id_sets_answered": qmap[qid]["distinct_cited_id_sets_answered"],
+        }
+
+    tools: dict[str, dict] = {}
+    for e in execs:
+        for c in e["_calls"]:
+            d = tools.setdefault(c.get("name") or "?", {"calls": 0, "ok": 0, "failed": 0})
+            d["calls"] += 1
+            d["ok" if c.get("ok") else "failed"] += 1
+    seq_counts: dict[str, int] = {}
+    for e in ans_ex:
+        seq_counts[e["tool_sequence"] or "(no tool call)"] = seq_counts.get(e["tool_sequence"] or "(no tool call)", 0) + 1
+
+    lk = [x for x in ledger]
+    resources = {
+        "api_requests": {"total": len(lk), "ok": sum(x["outcome"] == "ok" for x in lk),
+                         "failed": sum(x["outcome"] != "ok" for x in lk),
+                         "per_execution": stats([e["api_requests"] for e in execs])},
+        "tokens": {"total": sum(e["total_tokens"] for e in execs), "prompt": sum(e["prompt_tokens"] for e in execs),
+                   "output": sum(e["output_tokens"] for e in execs), "thought": sum(e["thought_tokens"] for e in execs),
+                   "per_execution": stats([e["total_tokens"] for e in execs])},
+        "time_s_answered": stats([e["elapsed_s"] for e in ans_ex]),
+        "failure_latency_s": [{"execution_id": e["execution_id"], "elapsed_s": e["elapsed_s"], "failure_kind": e["failure_kind"],
+                               "api_requests": e["api_requests"]} for e in execs if e["completion"] != "answered"],
+        "time_s_all_executions": stats([e["elapsed_s"] for e in execs]),
+        "sessions_pacific_dates": sorted({x["pacific_date"] for x in lk}),
+    }
+
+    def exec_of(eid):
+        return next(e for e in execs if e["execution_id"] == eid)
+
+    behaviour = {}
+    for qid, cond_type in (("Q10", "genuine_refusal"), ("Q11", "clarification_required"), ("Q12", "unavailable_model_statement")):
+        rows = []
+        for e in [x for x in execs if x["question_id"] == qid]:
+            rec_ev = evaluate_trace(next(json.loads(l)["trace"] for l in open(out / "agent_traces.jsonl", encoding="utf-8")
+                                         if json.loads(l)["execution_id"] == e["execution_id"]), tests, qid,
+                                    SCORING_VERSIONS[FINAL_VERSION])
+            cond = next((c for c in rec_ev["conditions"] if c["type"] == cond_type), None)
+            rows.append({"execution_id": e["execution_id"], "condition": cond_type, "passed": cond["passed"] if cond else None,
+                         "detail": cond["detail"] if cond else "", "tool_sequence": e["tool_sequence"],
+                         "successful_test_calls": e["successful_test_calls"], "trace_ref": e["trace_ref"]})
+        behaviour[qid] = rows
+
+    claims = {
+        "numbers_stated_in_answers": sum(e["numbers_stated"] for e in execs),
+        "executions_with_unsupported_numeric_claims": [e["execution_id"] for e in execs if e["unsupported_numeric_claims"]],
+        "executions_with_unsupported_id_claims_original": [e["execution_id"] for e in execs if e["unsupported_id_claims_original"]],
+        "executions_with_unsupported_id_claims_c1": [e["execution_id"] for e in execs if e["unsupported_id_claims_c1"]],
+        "executions_citing_source_ids": [e["execution_id"] for e in execs if e["source_ids_cited"]],
+        "successful_test_calls": sum(e["successful_test_calls"] for e in execs),
+        "failed_tool_calls": sum(e["failed_tool_calls"] for e in execs),
+        "corrections": sum(e["corrections"] for e in execs),
+        "max_llm_replies": max(e["llm_replies"] for e in execs), "max_function_requests": max(e["function_requests"] for e in execs),
+    }
+
+    failures = [{k: e[k] for k in ("execution_id", "question_id", "completion", "failure_class", "first_passing_version",
+                                   "failed_conditions_original", "failed_conditions_final", "failure_kind", "failure_message",
+                                   "unsupported_numeric_claims", "trace_ref")}
+                | {"decision": EXECUTION_DECISIONS.get(e["execution_id"], ("", ""))[1]}
+                for e in execs if not e["passed_original"]]
+    changed = {k: [e["execution_id"] for e in execs if e[f"passed_{k}"] != e[f"passed_{prev}"]]
+               for prev, k in zip(VERSION_KEYS, VERSION_KEYS[1:])}
+
+    crows = []
+    for qid in sorted(tests["questions"]):
+        m = manual.get(qid, {})
+        mtype = m.get("measurement_type", "")
+        group = (MANUAL_GROUP.get(mtype) or ("strict_comparable" if qid in STRICT_COMPARABLE else "reported_separately"))
+        q = qmap[qid]
+        ex = [e for e in execs if e["question_id"] == qid]
+        crows.append({
+            "question_id": qid, "comparison_group": group, "manual_measurement_type": mtype,
+            "manual_answer_correct": m.get("student_answer_correct", ""),
+            "manual_time_s": num(m.get("student_time_s", "")) if m.get("timing_valid") == "yes" else None,
+            "manual_clicks": num(m.get("student_clicks", "")) if m.get("clicks_valid") == "yes" else None,
+            "manual_api_requests": None if group == "not_applicable" else 0,
+            "manual_llm_tokens": None if group == "not_applicable" else 0,
+            "manual_limitation": MANUAL_LIMITATION.get(mtype, ""), "manual_clarification": MANUAL_CLARIFICATIONS.get(qid, ""),
+            "agent_execution_ids": q["execution_ids"], "agent_answered": q["answered"], "agent_executions": q["executions_recorded"],
+            **{f"agent_passed_{k}": q[f"passed_{k}"] for k in VERSION_KEYS},
+            "agent_time_s_answered_median": q["time_s_answered_median"], "agent_time_s_answered_min": q["time_s_answered_min"],
+            "agent_time_s_answered_max": q["time_s_answered_max"], "agent_failure_latency_s": q["failure_latency_s"],
+            "agent_api_requests_median": q["api_requests_median"], "agent_api_requests_total": q["api_requests_total"],
+            "agent_tokens_median": q["tokens_median"], "agent_tokens_total": q["tokens_total"],
+        })
+    strict = [c for c in crows if c["comparison_group"] == "strict_comparable"]
+    strict_ex = [e for e in execs if e["question_id"] in STRICT_COMPARABLE]
+    strict_an = [e for e in strict_ex if e["completion"] == "answered"]
+    comparison = {
+        "strict_comparable_questions": [c["question_id"] for c in strict],
+        "manual": {"questions": len(strict), "correct": sum(c["manual_answer_correct"] == "yes" for c in strict),
+                   "completed": sum(c["manual_answer_correct"] in ("yes", "partial") for c in strict),
+                   "time_s": stats([c["manual_time_s"] for c in strict if c["manual_time_s"] is not None]),
+                   "clicks": stats([c["manual_clicks"] for c in strict if c["manual_clicks"] is not None]),
+                   "api_requests": 0, "llm_tokens": 0},
+        "agent": {
+            "executions": len(strict_ex), "answered": len(strict_an),
+            "passed": {k: sum(e[f"passed_{k}"] for e in strict_ex) for k in VERSION_KEYS},
+            "per_question_median_time_s": stats([c["agent_time_s_answered_median"] for c in strict]),
+            "per_question_median_api_requests": stats([c["agent_api_requests_median"] for c in strict]),
+            "per_question_median_tokens": stats([c["agent_tokens_median"] for c in strict]),
+            "actual_totals_all_executions": {"time_s": round(sum(e["elapsed_s"] for e in strict_ex), 3),
+                                             "api_requests": sum(e["api_requests"] for e in strict_ex),
+                                             "tokens": sum(e["total_tokens"] for e in strict_ex)},
+            "time_s_answered_executions": stats([e["elapsed_s"] for e in strict_an]),
+            "note": ("per_question_median_* 'total' is the SUM OF PER-QUESTION MEDIANS (one typical execution per question, "
+                     "comparable with the four manual measurements); actual_totals_all_executions is the real consumption of "
+                     "all six executions (Q07 ran three times)."),
+        },
+        "q04_worked_request": {
+            "agent": [{"execution_id": e["execution_id"], "passed_original": e["passed_original"],
+                       "source_ids_cited": e["source_ids_cited"], "trace_ref": e["trace_ref"]}
+                      for e in execs if e["question_id"] == "Q04"],
+            "manual": {"correct": manual.get("Q04", {}).get("student_answer_correct", ""),
+                       "clarification": MANUAL_CLARIFICATIONS["Q04"]},
+        },
+        "whole_campaign_reliability": {"executions": len(execs), "answered": len(ans_ex),
+                                       "infrastructure_failures": [e["execution_id"] for e in execs if e["completion"] != "answered"]},
+    }
+
+    summary = {
+        "status": "FINAL Stage 7 analysis over all recorded executions (offline; four scoring versions; awaiting independent "
+                  "review and student approval)",
+        "configuration": {k: tests["configuration"][k] for k in ("model", "provider", "prompt_sha256", "settings_sha256",
+                                                                 "tool_specs_sha256", "limits", "sdk")},
+        "executions_planned": len(tests["execution_plan"]), "executions_recorded": len(execs),
+        "completion": {"answered": len(ans_ex), "not_answered": len(execs) - len(ans_ex),
+                       "rate": rate(len(ans_ex), len(execs))},
+        "correctness_by_version": by_version,
+        "outcome_classes_final": {c: sum(e["outcome_class_final"] == c for e in execs)
+                                  for c in sorted({e["outcome_class_final"] for e in execs})},
+        "failure_classes": {c: sum(e["failure_class"] == c for e in execs) for c in sorted({e["failure_class"] for e in execs})},
+        "changed_executions_by_correction": {"C1": changed["c1"], "C2": changed["c1_c2"], "C3": changed["c1_c2_c3"]},
+        "corrections_post_campaign_start": {k: {"date": v["date"], "decided_by": v["decided_by"]}
+                                            for k, v in EVALUATION_CORRECTIONS.items()},
+        "by_category": categories, "repeated_questions": repeated, "resources": resources,
+        "tools": {"calls_by_tool": dict(sorted(tools.items())), "answered_tool_sequences": dict(sorted(seq_counts.items()))},
+        "claims_and_grounding": claims, "invalid_input_clarification_refusal": behaviour,
+        "failures": failures, "comparison": comparison,
+        "inputs": {p: hashlib.sha256((out / Path(p).name).read_bytes()).hexdigest()
+                   for p in (TESTS_FILE, f"{OUT_DIR}/agent_traces.jsonl", f"{OUT_DIR}/agent_results.csv",
+                             f"{OUT_DIR}/api_requests.csv", MANUAL_FILE)},
+    }
+    for e in execs:
+        e.pop("_calls")
+    return {"executions": execs, "questions": qrows, "comparison_rows": crows, "summary": summary}
+
+
+def write_final_analysis(root: Path = REPO_ROOT, out_dir: Path | None = None) -> list[Path]:
+    """Write the four final-analysis files (deterministic: same inputs give identical bytes)."""
+    out = Path(out_dir) if out_dir else root / OUT_DIR
+    res = final_analysis(root, out)
+    fmt = lambda v: "" if v is None else (f"{v:g}" if isinstance(v, float) else v)  # noqa: E731
+    paths = []
+    for name, cols, rows in ((FINAL_EXECUTIONS_CSV, FINAL_EXEC_COLUMNS, res["executions"]),
+                             (FINAL_QUESTIONS_CSV, FINAL_QUESTION_COLUMNS, res["questions"]),
+                             (FINAL_COMPARISON_CSV, FINAL_COMPARISON_COLUMNS, res["comparison_rows"])):
+        p = out / Path(name).name
+        with open(p, "w", encoding="utf-8", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=cols, lineterminator="\n")
+            w.writeheader()
+            w.writerows({k: fmt(r[k]) for k in cols} for r in rows)
+        paths.append(p)
+    p = out / Path(FINAL_JSON).name
+    p.write_text(json.dumps(res["summary"], indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    paths.append(p)
+    return paths
+
+
 # =========================================================================== scripted oracle (offline dry run)
 def oracle_script(qid: str, tests: dict) -> list:
     """A scripted fake LLM that behaves correctly for each question (used for the offline dry
@@ -1631,6 +2005,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("evaluate")
     sub.add_parser("status")
     sub.add_parser("compare-manual")
+    sub.add_parser("final-analysis")
     ri = sub.add_parser("record-interrupted")
     ri.add_argument("execution_id")
     r = sub.add_parser("run")
@@ -1671,6 +2046,14 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[compare-manual] PRELIMINARY: {s['agent_overall']['executions_recorded']} of "
               f"{s['agent_overall']['executions_planned']} agent executions recorded; like-for-like questions "
               f"{s['paired_like_for_like']['questions']}; wrote {', '.join(p.relative_to(REPO_ROOT).as_posix() for p in paths)}")
+        return 0
+    if a.cmd == "final-analysis":
+        paths = write_final_analysis()
+        fin = json.loads(paths[-1].read_text(encoding="utf-8"))
+        v = fin["correctness_by_version"]
+        print(f"[final-analysis] {fin['executions_recorded']} of {fin['executions_planned']} executions; answered "
+              f"{fin['completion']['answered']}; passed " + ", ".join(f"{k} {v[k]['passed']}" for k in VERSION_KEYS)
+              + f"; wrote {', '.join(x.relative_to(REPO_ROOT).as_posix() for x in paths)}")
         return 0
     if a.cmd == "record-interrupted":
         row = record_interrupted(a.execution_id)
