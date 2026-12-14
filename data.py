@@ -151,7 +151,7 @@ def download_banking77(
         if {k: v for k, v in previous.items() if k != "retrieved_utc"} == {k: v for k, v in manifest.items() if k != "retrieved_utc"}:
             manifest["retrieved_utc"] = previous["retrieved_utc"]
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
+    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     return manifest
 
 
