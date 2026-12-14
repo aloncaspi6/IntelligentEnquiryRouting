@@ -1,0 +1,6 @@
+# Line endings: store and check out every text file with LF on every platform,
+# so the SHA-256 hashes of frozen artifacts match on macOS, Linux and Windows.
+* text=auto eol=lf
+
+# Model artifacts are binary: never convert or diff.
+*.joblib binary

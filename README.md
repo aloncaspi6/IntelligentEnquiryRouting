@@ -81,7 +81,7 @@ All versions are pinned in [requirements.txt](requirements.txt).
 
 Requirements: **Python 3.11.x** (the pins were resolved and verified with 3.11.5), git, and internet access for the dataset and, from Stage 2, the encoder download. Use a virtual environment; the recommended location is `<repo>/.venv`, which `.vscode/settings.json` points to.
 
-> Verified end to end on macOS (Apple Silicon). The Linux and Windows commands below are the standard equivalents but have **not** been run on those platforms yet.
+> Verified end to end on macOS (Apple Silicon). On Windows 11 (Python 3.11.9) the checks have been run on a fresh clone; see "Windows" below. The Linux commands are the standard equivalents but have **not** been run on Linux yet.
 
 **macOS / Linux**
 ```bash
@@ -106,7 +106,7 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 python data.py download
 python data.py prepare --config config.json
-python -m pytest checks
+python -m pytest checks              # expected: 4 known floating-point failures (see "Windows" below)
 ```
 
 Notes:
@@ -116,6 +116,18 @@ Notes:
 - **Linux torch wheels:** on Linux, `pip` may install a large CUDA-enabled `torch` build. It works on CPU-only machines too.
 - **`.env`:** holds the Gemini API key for the analysis agent (see "Analysis agent"); it is git-ignored and must never be committed.
 - **VS Code:** "Python: Select Interpreter" → `.venv`. This is recommended, not required by the checks.
+
+### Windows
+
+- **Python 3.11.x** is required: `py -3.11 -m venv .venv`, then `.venv\Scripts\Activate.ps1`. The remaining setup commands are the same as on macOS / Linux.
+- **Line endings:** `.gitattributes` keeps every text file LF, even with Git for Windows' default `core.autocrlf=true`, so the frozen hashes match. `PYTHONUTF8` is not needed.
+- **Reproduction:** bit-identical reproduction of the clustering and G-FREEZE results is guaranteed only on macOS arm64 (the reference machine). On other hardware these 4 checks may fail because of tiny floating-point differences (~1e-7 in PCA/embeddings, 1 ulp in mutual information). The freeze hash check itself passes.
+  - `checks/test_clustering.py::test_quality_results_recomputed_from_saved_assignments`
+  - `checks/test_clustering.py::test_reloaded_models_reproduce_assignments`
+  - `checks/test_gfreeze.py::test_verify_mode_reproduces_without_writing`
+  - `checks/test_gfreeze.py::test_changing_test_labels_leaves_predictions_identical`
+- **`python data.py explore`:** on other hardware, `results/stage1a/train_category_summary.csv` gets the same rows, but categories with equal counts may come out in a different order.
+- **VS Code:** `.vscode/settings.json` points to `.venv/bin/python`; on Windows select `.venv\Scripts\python.exe` manually ("Python: Select Interpreter").
 
 ### Training and evaluation (Stages 2–4 and G-FREEZE implemented)
 

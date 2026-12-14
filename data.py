@@ -151,7 +151,7 @@ def download_banking77(
         if {k: v for k, v in previous.items() if k != "retrieved_utc"} == {k: v for k, v in manifest.items() if k != "retrieved_utc"}:
             manifest["retrieved_utc"] = previous["retrieved_utc"]
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
+    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     return manifest
 
 
@@ -190,7 +190,7 @@ def load_raw_csv(path: Path, split_name: str) -> pd.DataFrame:
 
 
 def load_categories(path: Path) -> list[str]:
-    labels = json.loads(path.read_text())
+    labels = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(labels, list) or not all(isinstance(x, str) for x in labels):
         raise DataIntegrityError("categories.json is not a list of strings")
     return labels
@@ -338,11 +338,11 @@ def explore_training(raw_dir: Path = RAW_DIR, out_dir: Path = EXPLORE_DIR) -> di
     conflicts = conflict_groups(annotated)
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    summary.to_csv(out_dir / "train_category_summary.csv")
-    conflicts.to_csv(out_dir / "train_conflict_groups.csv", index=False)
+    summary.to_csv(out_dir / "train_category_summary.csv", lineterminator="\n")
+    conflicts.to_csv(out_dir / "train_conflict_groups.csv", index=False, lineterminator="\n")
     dups = annotated[annotated["dup_group_size"] > 1].sort_values(["dup_group", "source_row"])
     dups[["source_id", "dup_group", "dup_group_size", "conflict", "category", "text"]].to_csv(
-        out_dir / "train_duplicate_rows.csv", index=False
+        out_dir / "train_duplicate_rows.csv", index=False, lineterminator="\n"
     )
     overview = {
         "scope": "train.csv only (official test not examined)",
@@ -357,7 +357,7 @@ def explore_training(raw_dir: Path = RAW_DIR, out_dir: Path = EXPLORE_DIR) -> di
         "usable_rows": int((~annotated["conflict"]).sum()),
         "normalisation": "lower-case, trim, collapse whitespace; punctuation preserved (DEC-03)",
     }
-    (out_dir / "train_overview.json").write_text(json.dumps(overview, indent=2) + "\n")
+    (out_dir / "train_overview.json").write_text(json.dumps(overview, indent=2) + "\n", encoding="utf-8", newline="\n")
     return overview
 
 
