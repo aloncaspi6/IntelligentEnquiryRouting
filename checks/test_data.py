@@ -47,7 +47,7 @@ def test_download_writes_bytes_unchanged_and_manifest(tmp_path, monkeypatch) -> 
     assert entry["sha256"] == hashlib.sha256(payloads["train.csv"]).hexdigest()
     assert D.SOURCE_COMMIT in entry["url"]
     assert not Path(entry["path"]).is_absolute()
-    assert json.loads((tmp_path / "m.json").read_text())["license"] == "CC-BY-4.0"
+    assert json.loads((tmp_path / "m.json").read_text(encoding="utf-8"))["license"] == "CC-BY-4.0"
     # second call re-verifies existing file without fetching again and leaves the
     # manifest byte-identical (no timestamp churn in the committed file)
     before = (tmp_path / "m.json").read_bytes()
@@ -75,7 +75,7 @@ def test_verify_raw_files_detects_modification(tmp_path, monkeypatch) -> None:
 # ---------------------------------------------------------------- loading
 def test_load_raw_csv_preserves_text_exactly_and_assigns_stable_ids(tmp_path) -> None:
     p = tmp_path / "train.csv"
-    p.write_text('text,category\nNA,a\n"  spaced\n text ",b\nnull,a\n', encoding="utf-8")
+    p.write_text('text,category\nNA,a\n"  spaced\n text ",b\nnull,a\n', encoding="utf-8", newline="\n")
     df = D.load_raw_csv(p, "train")
     assert df["text"].tolist() == ["NA", "  spaced\n text ", "null"]  # no NaN coercion, no stripping
     assert df["source_id"].tolist() == ["train-00000", "train-00001", "train-00002"]
@@ -167,7 +167,7 @@ def test_sample_examples_is_reproducible_and_excludes_conflicts() -> None:
 
 
 def test_source_has_no_hardcoded_absolute_paths() -> None:
-    src = Path(D.__file__).read_text()
+    src = Path(D.__file__).read_text(encoding="utf-8")
     assert "/Users/" not in src and "C:\\" not in src
 
 
@@ -175,7 +175,7 @@ def test_source_has_no_hardcoded_absolute_paths() -> None:
 @needs_raw
 def test_raw_files_match_manifest_and_pinned_commit() -> None:
     D.verify_raw_files()
-    manifest = json.loads(D.MANIFEST_PATH.read_text())
+    manifest = json.loads(D.MANIFEST_PATH.read_text(encoding="utf-8"))
     assert manifest["source_commit"] == D.SOURCE_COMMIT
     assert manifest["license"] == "CC-BY-4.0"
     for entry, src in zip(manifest["files"], D.SOURCE_FILES):
