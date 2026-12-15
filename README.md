@@ -23,7 +23,7 @@ Final project for **Foundations of Data Science — Final Project, Option A ("Cu
 | Streamlit application (`streamlit run app.py`, approved): Data overview, Route an enquiry, Explore request groups, Compare models, Ask the analysis agent — results read from saved files only (the agent screen also calls the Gemini API free tier when asked) | |
 | Stage 7 (approved, closed 2026-12-09, `396c2e9`): 20-execution agent test campaign (`agent_evaluation.py`, `results/agent_evaluation/`), original 13/20 and corrected 17/20; AT-06 manual comparison; acceptance checklist ([docs/stage7_final_evaluation.md](docs/stage7_final_evaluation.md)). It evaluated the interface **before** the UI revision | |
 | Post-evaluation UI usability revision (approved, `c5f8948`; [docs/ui_usability_revision.md](docs/ui_usability_revision.md)): confusion-matrix legend, mistake filters, metric explanations. Not part of the Stage 7 experiment; not evaluated with users | |
-| 547 automated checks (`checks/`; latest reported run) | |
+| 578 automated checks (`checks/`; latest reported run on macOS) | |
 
 ## Purpose
 
@@ -121,7 +121,7 @@ Notes:
 
 - **Python 3.11.x** is required: `py -3.11 -m venv .venv`, then `.venv\Scripts\Activate.ps1`. The remaining setup commands are the same as on macOS / Linux.
 - **Line endings:** `.gitattributes` keeps every text file LF, even with Git for Windows' default `core.autocrlf=true`, so the frozen hashes match. `PYTHONUTF8` is not needed.
-- **Reproduction:** bit-identical reproduction of the clustering and G-FREEZE results is guaranteed only on macOS arm64 (the reference machine). On other hardware these 4 checks may fail because of tiny floating-point differences (~1e-7 in PCA/embeddings, 1 ulp in mutual information). The freeze hash check itself passes.
+- **Reproduction:** bit-identical reproduction of the clustering and G-FREEZE results is guaranteed only on macOS arm64 (the reference machine). On Windows these 4 checks were reported to fail, attributed to tiny floating-point differences (~1e-7 in PCA/embeddings, 1 ulp in mutual information); the root cause has not been confirmed with raw failure output. The freeze hash check itself passes. **DEC-47 (proposed, test-only):** outside the reference environment the 4 checks now compare continuous values within documented tolerances and keep discrete values exact; this has **not yet been verified on Windows**. `python train_evaluate.py --config config.json` still compares byte-for-byte and may fail on non-reference hardware (unconfirmed, left open).
   - `checks/test_clustering.py::test_quality_results_recomputed_from_saved_assignments`
   - `checks/test_clustering.py::test_reloaded_models_reproduce_assignments`
   - `checks/test_gfreeze.py::test_verify_mode_reproduces_without_writing`
@@ -209,7 +209,7 @@ The app loads the saved models and results only; it never trains or recomputes s
 | Route an enquiry | Paste text and press Route: suggested category, confidence, automatic route or human review (saved rule), top three, all 12 calibrated probabilities, model ID, T, rule; CSV export |
 | Explore request groups | K-means / Gaussian mixture, k = 6 / 12 / 18 (saved seed-0 runs; default K-means k = 12); sizes, category counts, representatives; Group quality and the shuffled-MI histogram |
 | Compare models | Four models × fit / selection / calibration / official test: scores, per-category table, confusion matrix, mistakes; training and selection; confidence and review; TF-IDF versus encoder bootstrap |
-| Ask the analysis agent | Type a question and press Ask: answer with source IDs and run references, an expandable record of every function call, argument and result, and clear failure messages. Development data only (no official test data). Needs a Gemini API key; without one, Ask is disabled and the other screens work normally |
+| Ask the analysis agent | Choose one of the three approved free-tier Gemini models (starts at `LLM_MODEL`; kept for the browser session; changing it sends nothing), type a question and press Ask: answer shows the model that produced it, with source IDs and run references, an expandable record of every function call, argument and result, and clear failure messages. Development data only (no official test data). Needs a Gemini API key; without one, Ask is disabled and the other screens work normally |
 
 Navigation is grouped in the sidebar (Operations, Analytics, Assistant). Route is the default page at `/`; other pages are at `/overview`, `/compare`, `/groups` and `/agent`. Confidence is shown as a percentage, and undefined statistics as "Undefined" (an empty cell in CSV downloads). The theme is in `.streamlit/config.toml`.
 
@@ -258,6 +258,8 @@ The agent screen and `python agent.py` use the **Google Gemini API free tier** (
    ```
    and set `GEMINI_API_KEY=<your key>` in `.env`. If `.env` defines `GEMINI_API_KEY` (even empty), any `GEMINI_API_KEY` exported in your shell is ignored.
 4. Optional: check the free-tier limits of that project at <https://aistudio.google.com/rate-limit>.
+
+**Model:** `LLM_MODEL` in `.env` sets the initial model. On the agent screen you can switch between the approved free-tier models (`gemini-3.6-flash`, `gemini-3.8-flash`, `gemini-3.5-flash-lite`) without editing `.env` or restarting; the next question uses the selected model and each answer names the model that produced it. There is no automatic fallback: if a model fails (for example 503, 504 or 429), the screen explains the error and you choose whether to retry or switch (DEC-46).
 
 **Run:**
 ```bash

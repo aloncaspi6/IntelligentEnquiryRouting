@@ -6,13 +6,20 @@ the answer with its evidence and an expandable record of every function call, ar
 returned result. Agent tools read development data only (fit, selection, calibration);
 official test results stay on the Compare models screen (DEC-39). Each question's trace is
 appended to results/agent_traces/app_traces.jsonl (git-ignored).
+
+Model selection (DEC-46): the manager chooses one of the approved free-tier models
+(llm_client.FREE_TIER_MODELS); the selector starts at the configured LLM_MODEL. The choice is
+kept in this browser session only (.env is never written), changing it sends no request, and
+the next Ask uses it. There is no automatic fallback to another model.
 """
 
 import json
+from dataclasses import replace
 
 import streamlit as st
 
 import agent as G
+import app_guide as H
 import app_ui as U
 import llm_client as L
 import tools as X
@@ -35,8 +42,16 @@ FAILURE_TEXT = {
 }
 
 
+MODEL_KEY = "agent_model"  # the session's chosen model; survives reruns and visits to other screens
+MODEL_WIDGET = "agent_model_select"
+
+
 def _use_example(text: str) -> None:
     st.session_state["agent_question"] = text
+
+
+def _remember_model() -> None:
+    st.session_state[MODEL_KEY] = st.session_state[MODEL_WIDGET]
 
 
 @st.cache_resource(show_spinner=False)
@@ -45,13 +60,24 @@ def _access() -> X.AgentDataAccess:
 
 
 settings = L.load_llm_settings()
+configured_model_ok = settings.model in L.FREE_TIER_MODELS
+if st.session_state.get(MODEL_KEY) not in L.FREE_TIER_MODELS:  # first visit (or an unexpected value): configured model
+    st.session_state[MODEL_KEY] = settings.model if configured_model_ok else L.DEFAULT_GEMINI_MODEL
+if st.session_state.get(MODEL_WIDGET) != st.session_state[MODEL_KEY]:  # restore after visiting another screen
+    st.session_state[MODEL_WIDGET] = st.session_state[MODEL_KEY]
+
 U.page_header("Assistant", "Ask the analysis agent",
               "Ask a question about the saved development data and results. A language model chooses validated Python "
               "functions; the application runs them and shows the answer with its evidence and every function call.",
-              U.badge(f"Gemini · {settings.model}", "neutral", "lock"))
+              U.badge("Gemini API · free tier", "neutral"))
 
 left, right = st.columns([3, 2], gap="large")
 with left:
+    model = st.selectbox(
+        "Language model", L.FREE_TIER_MODELS, key=MODEL_WIDGET, on_change=_remember_model,
+        format_func=lambda m: f"{m} (default)" if m == L.DEFAULT_GEMINI_MODEL else m,
+        help="Approved free-tier Gemini models only. The next question you ask uses the selected model; changing it "
+             "sends nothing. The choice lasts for this browser session and does not change .env.")
     question = st.text_area("Analysis question", height=104, key="agent_question",
                             placeholder="e.g. Which categories are most often confused on selection data?")
     b1, b2 = st.columns([1, 4])
@@ -66,6 +92,9 @@ with right:
                   width="stretch", help=ex)
     st.caption("Examples only fill the box; press Ask to run.")
 
+if not configured_model_ok:
+    U.callout(f"LLM_MODEL in <code>.env</code> is <code>{U.esc(settings.model)}</code>, which is not an approved free-tier "
+              f"model, so the selector starts at the default <code>{U.esc(L.DEFAULT_GEMINI_MODEL)}</code>.", "warning")
 if not settings.configured:
     U.callout("The language model is not configured, so Ask is disabled. To enable it, copy <code>.env.example</code> to "
               "<code>.env</code> and set <code>GEMINI_API_KEY</code> to a free Gemini API key (see README, "
@@ -80,17 +109,18 @@ if ask:
     secrets = (settings.api_key or "",)
     with st.spinner("The agent is working: asking the model and running the requested functions…"):
         try:
-            client = L.create_client(settings)
+            client = L.create_client(replace(settings, model=model))  # the selected model, free tier only
         except L.LLMError as exc:
             client = None
             trace = {"status": "failed", "failure": {"kind": exc.kind, "message": exc.message},
-                     "calls": [], "turns": [], "question": question, "trace_file": None}
+                     "calls": [], "turns": [], "question": question, "trace_file": None, "model": model}
         if client is not None:
             try:  # run_question never raises by design; this guard keeps the screen usable regardless
                 trace = G.run_question(question, client, access=_access(), route_factory=lambda root: U.route_service())
             except Exception as exc:
                 trace = {"status": "failed", "failure": {"kind": "internal", "message": f"{type(exc).__name__}: {exc}"},
-                         "calls": [], "turns": [], "question": question, "trace_file": None}
+                         "calls": [], "turns": [], "question": question, "trace_file": None,
+                         "model": getattr(client, "model", model)}
             trace = L.redact_obj(trace, secrets)  # displayed, downloaded and saved copies are all redacted
             try:
                 trace["trace_file"] = G.save_trace(trace, secrets=secrets)
@@ -108,13 +138,22 @@ if trace is None:
     st.stop()
 
 U.section("Answer", f"Question: {trace.get('question', '')}")
+used = trace.get("model") or "unknown model"
+st.markdown(U.badge(("Answered by " if trace["status"] == "answered" else "Model: ") + used, "neutral")
+            + ("" if used == model else f" <span style='color:#66758A;font-size:12.5px'>The selector now shows "
+                                        f"<code>{U.esc(model)}</code>; your next question will use it.</span>"),
+            unsafe_allow_html=True)
 if trace["status"] == "answered":
     with st.container(border=True):
         st.markdown(trace["answer"])  # model text, rendered without HTML
 else:
     f = trace.get("failure") or {}
-    U.callout(f"<b>{U.esc(FAILURE_TEXT.get(f.get('kind'), 'The request could not be completed'))}.</b> "
-              f"{U.esc(f.get('message', ''))}<br>The answer is incomplete. Completed function calls and results are kept "
+    hint = H.provider_failure_help(f.get("kind"), f.get("message"), trace.get("model"), L.REQUEST_TIMEOUT_MS / 1000)
+    title = hint["title"] if hint else FAILURE_TEXT.get(f.get("kind"), "The request could not be completed")
+    body = (f"{U.esc(hint['what'])}<br><b>What you can do:</b> {U.esc(hint['next'])} {U.esc(H.NO_AUTO_RETRY)}<br>"
+            f"<span style='font-size:12.5px'>Details: {U.esc(f.get('message', ''))}</span>" if hint
+            else U.esc(f.get("message", "")))
+    U.callout(f"<b>{U.esc(title)}.</b> {body}<br>The answer is incomplete. Completed function calls and results are kept "
               "below.", "danger")
 
 ev = trace.get("evidence") or {}

@@ -21,6 +21,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+import crossplatform as XP
 import data as D
 import models as M
 import train_evaluate as T
@@ -270,14 +271,105 @@ def test_review_outcomes_bootstrap_and_mistakes() -> None:
 
 
 # ===================================================================== evaluation reruns (isolated)
+@pytest.fixture(scope="module")
+def unpermuted_run(tmp_path_factory):
+    """The frozen official evaluation rerun on THIS machine in an isolated copy without test
+    outputs (the genuine test subset, prepared from the raw file). It is the same-machine
+    baseline for the SW-02 label check and, outside the reference environment, the rerun
+    compared with the saved outputs within the DEC-33 tolerances (DEC-47)."""
+    if not (TESTED and RAW):
+        pytest.skip("needs the frozen state, test outputs and raw files")
+    root = _copy_frozen_project(tmp_path_factory.mktemp("rerun") / "proj", with_test_outputs=False, with_raw=True)
+    out = T.run_test_evaluation(root / "config.json", root=root, verbose=False)
+    assert out["status"] == "written"
+    return {"root": root, "out": out}
+
+
+TEST_OUTPUTS = (f"data/processed/{T.TEST_FILE}", f"data/processed/{T.TEST_MANIFEST_FILE}",
+                *(f"results/{n}" for n in T.TEST_OUTPUT_RESULT_FILES))
+STRUCTURAL_OUTPUTS = {f"data/processed/{T.TEST_FILE}", f"data/processed/{T.TEST_MANIFEST_FILE}",
+                      f"results/{T.TEST_AUDIT_FILE}"}  # no model output: byte-identical on every platform
+
+
+def _compare_test_outputs(root: Path, reference: bool) -> None:
+    """Official test outputs of a rerun in ``root`` against the saved ones (DEC-24/DEC-47).
+    Reference: every file and every appended development-file row byte-identical. Elsewhere:
+    the structural files byte-identical; result CSVs with exact discrete columns and float
+    columns within the DEC-33 tolerances."""
+    for rel in TEST_OUTPUTS:
+        a, b = (root / rel).read_bytes(), (ROOT / rel).read_bytes()
+        if rel in STRUCTURAL_OUTPUTS:
+            assert a == b, f"{rel}: not byte-identical"
+        else:
+            XP.assert_csv(a, b, reference=reference, what=rel)
+    for rel, info in _manifest()["development_result_prefixes"].items():
+        a, b = (root / rel).read_bytes(), (ROOT / rel).read_bytes()
+        assert a[: info["bytes"]] == b[: info["bytes"]], f"{rel}: frozen development prefix changed"
+        header = b.split(b"\n", 1)[0] + b"\n"
+        XP.assert_csv_rows(a[info["bytes"]:], b[info["bytes"]:], header, reference=reference, what=f"{rel} (test rows)")
+
+
 @needs_test
 @needs_raw
-def test_verify_mode_reproduces_without_writing() -> None:
+def test_verify_mode_reproduces_without_writing(unpermuted_run) -> None:
+    """DEC-24 reproduction. Reference environment: the production verify mode reproduces every
+    output byte-for-byte without writing (unchanged strict check). Elsewhere (DEC-47): the
+    canonical files are only read, and the same-machine isolated rerun matches the saved outputs
+    within the documented tolerances (production verify mode stays byte-exact)."""
     before = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in sorted(RESULTS.glob("*.csv")) + sorted(PROCESSED.glob("test*"))}
-    out = T.run_test_evaluation(CONFIG, mode="verify", verbose=False)
-    assert out["status"] == "reproduced"
+    if XP.is_reference_environment():
+        out = T.run_test_evaluation(CONFIG, mode="verify", verbose=False)
+        assert out["status"] == "reproduced"
+    else:
+        _compare_test_outputs(unpermuted_run["root"], reference=False)
     after = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in before}
     assert after == before
+
+
+@needs_test
+@needs_raw
+@pytest.mark.parametrize("reference", [True, False], ids=["reference", "non_reference"])
+def test_test_output_comparison_both_paths(unpermuted_run, reference) -> None:
+    if reference and not XP.is_reference_environment():
+        pytest.skip("strict byte-level path applies only on the reference environment")
+    _compare_test_outputs(unpermuted_run["root"], reference=reference)
+
+
+def _mutate_csv(data: bytes, column: str, row: int, fn) -> bytes:
+    df = pd.read_csv(io.BytesIO(data))
+    df.loc[row, column] = fn(df.loc[row, column])
+    return df.to_csv(index=False, lineterminator="\n").encode("utf-8")
+
+
+@needs_test
+@pytest.mark.parametrize("reference", [True, False], ids=["reference", "non_reference"])
+def test_test_output_comparison_detects_errors(reference) -> None:
+    """Negative checks on the saved outputs: probability / loss errors above the tolerance, a
+    changed predicted category, review status, rank and count are detected on both paths;
+    noise below the tolerance is accepted only on the non-reference path."""
+    pred = (RESULTS / T.PREDICTIONS_FILE).read_bytes()
+    canon = XP.assert_csv  # (actual, expected, reference=, what=)
+    cases = [
+        (pred, "p_card_arrival", 0, lambda v: v + 1e-3, "probability +1e-3"),
+        (pred, "confidence", 0, lambda v: v - 1e-4, "confidence -1e-4"),
+        (pred, "predicted_category", 0, lambda v: "pin_blocked" if v != "pin_blocked" else "change_pin", "predicted category"),
+        (pred, "review_status", 0, lambda v: "review_required" if v != "review_required" else "automatic_route", "review status"),
+        ((RESULTS / T.BOOTSTRAP_FILE).read_bytes(), "delta", 0, lambda v: v + 1e-5, "bootstrap delta +1e-5"),
+        ((RESULTS / T.REVIEW_OUTCOMES_FILE).read_bytes(), "n_review_required", 0, lambda v: v + 1, "review count"),
+        ((RESULTS / T.TEST_MISTAKES_FILE).read_bytes(), "rank", 0, lambda v: v + 1, "mistake rank"),
+    ]
+    for data, col, row, fn, label in cases:
+        bad = _mutate_csv(data, col, row, fn)
+        with pytest.raises(AssertionError):
+            canon(bad, data, reference=reference, what=label)
+    # sub-tolerance noise: accepted outside the reference environment, rejected on it
+    noisy = _mutate_csv(pred, "p_card_arrival", 0, lambda v: v + 1e-9)
+    same = _mutate_csv(pred, "p_card_arrival", 0, lambda v: v)
+    if reference:
+        with pytest.raises(AssertionError):
+            canon(noisy, same, reference=True, what="sub-tolerance noise")
+    else:
+        canon(noisy, same, reference=False, what="sub-tolerance noise")
 
 
 @needs_test
@@ -340,18 +432,27 @@ def test_changing_test_labels_changes_no_frozen_artifact_or_decision(permuted_la
 
 @needs_test
 @needs_raw
-def test_changing_test_labels_leaves_predictions_identical(permuted_label_run) -> None:
+def test_changing_test_labels_leaves_predictions_identical(permuted_label_run, unpermuted_run) -> None:
+    """SW-02 / AC-07 (DEC-47): both runs are made on THIS machine, one with the genuine and
+    one with permuted official test labels, so the predictions must be exactly identical on
+    every platform. On the reference environment they must also equal the saved predictions."""
     root = permuted_label_run["root"]
-    a = pd.read_csv(root / "results" / T.PREDICTIONS_FILE)
-    b = pd.read_csv(RESULTS / T.PREDICTIONS_FILE)
-    a, b = a[a["subset"] == "test"].reset_index(drop=True), b[b["subset"] == "test"].reset_index(drop=True)
-    pcols = [f"p_{c}" for c in ORDER]
-    assert a[["model_id", "source_id", "predicted_category", "confidence", "review_status", *pcols]].equals(
-        b[["model_id", "source_id", "predicted_category", "confidence", "review_status", *pcols]])
+    unpermuted_root = unpermuted_run["root"]
+    cols = ["model_id", "source_id", "predicted_category", "confidence", "review_status", *[f"p_{c}" for c in ORDER]]
+
+    def _test_rows(path: Path) -> pd.DataFrame:
+        df = pd.read_csv(path)
+        return df[df["subset"] == "test"].reset_index(drop=True)
+
+    a = _test_rows(root / "results" / T.PREDICTIONS_FILE)
+    b = _test_rows(unpermuted_root / "results" / T.PREDICTIONS_FILE)
+    assert len(a) == N_TEST * 4 and a[cols].equals(b[cols])  # same machine: exactly identical
     assert not a["recorded_category"].equals(b["recorded_category"])  # the labels did change
     sa = permuted_label_run["out"]["scores"]["route"]["accuracy"]
-    sb = pd.read_csv(RESULTS / T.METRICS_FILE).query("subset == 'test' and model_entry == 'route' and row_type == 'summary'")["accuracy"].iloc[0]
+    sb = unpermuted_run["out"]["scores"]["route"]["accuracy"]
     assert sa != sb  # only label-dependent scores change
+    if XP.is_reference_environment():  # reference: also identical to the saved predictions (unchanged strict check)
+        assert a[cols].equals(_test_rows(RESULTS / T.PREDICTIONS_FILE)[cols])
 
 
 # ===================================================================== documentation-only wording update

@@ -13,6 +13,7 @@ function can be checked directly.
 from __future__ import annotations
 
 import html
+import re
 
 import numpy as np
 import pandas as pd
@@ -207,3 +208,56 @@ DUPLICATE_HEADINGS = {"measure": "Measure", "meaning": "Meaning",
 
 def esc(x) -> str:
     return html.escape(str(x))
+
+
+# --------------------------------------------------------------------------- Assistant: provider failures
+_HTTP_CODE = re.compile(r"Gemini API error (\d{3})")
+_TIMEOUT = re.compile(r"timeout|timed out", re.IGNORECASE)
+NO_AUTO_RETRY = "Nothing was retried automatically and no other model was tried."
+
+
+def provider_failure_help(kind: str | None, message: str | None, model: str | None,
+                          request_timeout_s: float) -> dict | None:
+    """Plain-language explanation of a language-model failure for the Assistant screen:
+    ``{"title", "what", "next", "retry"}``, or None when the failure is not a provider or
+    time failure (the screen then keeps its generic text). ``retry`` says whether retrying
+    can help. The model never changes automatically; the manager chooses."""
+    msg = message or ""
+    m = _HTTP_CODE.search(msg)
+    code = int(m.group(1)) if m else None
+    name = model or "the selected model"
+    other = "You can retry the same question, or choose another model in the selector above and press Ask again."
+    if kind == "quota" or code == 429 or "RESOURCE_EXHAUSTED" in msg:
+        return {"title": "The free-tier request quota was exhausted",
+                "what": f"Gemini refused the request for {name} because a free-tier limit was reached (HTTP 429). "
+                        "Per-minute limits clear after about a minute; the daily limit resets at midnight Pacific time.",
+                "next": "Wait a minute and retry. If the daily limit was reached, retry after the reset. Limits are "
+                        "listed per model on your Google AI Studio rate-limit page, so another model in the selector "
+                        "may still accept requests.", "retry": True}
+    if kind == "auth":
+        return {"title": "The API key was rejected",
+                "what": "Gemini did not accept the configured API key, so retrying or changing the model will not help.",
+                "next": "Check GEMINI_API_KEY in the project's .env file, then press Ask again.", "retry": False}
+    if kind == "time_limit":
+        return {"title": "Time limit per question reached",
+                "what": "The question used up its overall time budget before the model gave a final answer.",
+                "next": "Retry, ask a simpler question, or choose another model in the selector above.", "retry": True}
+    if kind != "service":
+        return None
+    if code == 504 or "DEADLINE_EXCEEDED" in msg:
+        return {"title": "The model did not respond in time",
+                "what": f"Gemini returned 504 DEADLINE_EXCEEDED for {name}: the provider stopped waiting for the "
+                        "model. This is a delay on Google's side, not a problem with your question.",
+                "next": other, "retry": True}
+    if code == 503 or "UNAVAILABLE" in msg or "overloaded" in msg.lower():
+        return {"title": "The model is temporarily unavailable",
+                "what": f"Gemini returned 503 UNAVAILABLE for {name}: the model is overloaded or briefly down on "
+                        "Google's side.", "next": other, "retry": True}
+    if code is None and _TIMEOUT.search(msg):
+        return {"title": "No reply arrived within the request time limit",
+                "what": f"{name} did not reply within {request_timeout_s:g} s, or the network connection timed out.",
+                "next": other + " Check your internet connection if this repeats.", "retry": True}
+    if code is not None and code >= 500:
+        return {"title": "The language-model service failed",
+                "what": f"Gemini returned an internal error (HTTP {code}) for {name}.", "next": other, "retry": True}
+    return None

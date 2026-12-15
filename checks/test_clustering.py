@@ -25,6 +25,7 @@ import pytest
 from scipy.stats import entropy as scipy_entropy
 from sklearn.metrics import adjusted_rand_score, mutual_info_score
 
+import crossplatform as XP
 import data as D
 import models as M
 import train_evaluate as T
@@ -318,8 +319,12 @@ def test_clusters_file_one_valid_assignment_per_message_and_run(saved) -> None:
     assert sha == saved["registry"]["assignments_sha256"] == saved["cfg"]["determined"]["clustering"]["assignments_sha256"]
 
 
-@needs_stage4
-def test_quality_results_recomputed_from_saved_assignments(saved) -> None:
+def _check_quality(saved: dict, reference: bool) -> None:
+    """CQ-02..04 recomputed from the saved integer assignments. Reference environment: the
+    original strict comparisons (abs 1e-15, shuffled MI exactly equal). Elsewhere (DEC-47):
+    continuous values within TOLERANCE["information"]; counts, seeds, shapes and the default
+    flag stay exact on both paths."""
+    tol = 1e-15 if reference else XP.TOLERANCE["information"]
     q, c, sh, fit = saved["quality"], saved["clusters"], saved["shuffled"], saved["fit"]
     y = M.encode_labels(fit["category"], ORDER)
     assert len(q) == 6 and sorted(zip(q["method"], q["k"])) == sorted((m, k) for m in METHODS for k in KS)
@@ -329,22 +334,63 @@ def test_quality_results_recomputed_from_saved_assignments(saved) -> None:
         m, k = row["method"], int(row["k"])
         lab = {s: c.loc[c["run_id"] == M.cluster_run_id(m, k, s), "cluster_id"].to_numpy() for s in SEEDS}
         for a, b in T.SEED_PAIRS:
-            assert row[f"ari_s{a}_s{b}"] == pytest.approx(adjusted_rand_score(lab[a], lab[b]), abs=1e-15)
-        assert row["ari_mean"] == pytest.approx(np.mean([row[f"ari_s{a}_s{b}"] for a, b in T.SEED_PAIRS]), abs=1e-15)
-        assert row["entropy_y"] == pytest.approx(H, abs=1e-15) and row["n"] == N_FIT
+            assert row[f"ari_s{a}_s{b}"] == pytest.approx(adjusted_rand_score(lab[a], lab[b]), abs=tol), f"ARI {m} k={k}"
+        assert row["ari_mean"] == pytest.approx(np.mean([row[f"ari_s{a}_s{b}"] for a, b in T.SEED_PAIRS]), abs=tol)
+        assert row["entropy_y"] == pytest.approx(H, abs=tol) and row["n"] == N_FIT
         mi = T.mutual_information_nats(lab[0], y, k, 12)
-        assert row["mi_observed"] == pytest.approx(mi, abs=1e-15)
+        assert row["mi_observed"] == pytest.approx(mi, abs=tol), f"MI {m} k={k}"
         assert row["mi_observed"] == pytest.approx(mutual_info_score(y, lab[0]), abs=1e-12)
         vals = sh.loc[sh["run_id"] == M.cluster_run_id(m, k, 0)].sort_values("shuffle_index")
         assert vals["shuffle_index"].tolist() == list(range(100)) and (vals["shuffle_seed"] == 42).all()
-        np.testing.assert_array_equal(vals["mi_shuffled"].to_numpy(), T.shuffled_mutual_information(lab[0], y, k, 12, 100, 42))
+        XP.assert_arrays(vals["mi_shuffled"].to_numpy(), T.shuffled_mutual_information(lab[0], y, k, 12, 100, 42),
+                         reference=reference, atol=XP.TOLERANCE["information"], what=f"shuffled MI {m} k={k}")
         lo, hi = np.percentile(vals["mi_shuffled"], [2.5, 97.5])
-        assert row["mi_shuffled_mean"] == pytest.approx(vals["mi_shuffled"].mean(), abs=1e-15)
-        assert (row["mi_shuffled_p2_5"], row["mi_shuffled_p97_5"]) == (pytest.approx(lo, abs=1e-15), pytest.approx(hi, abs=1e-15))
-        assert row["n_shuffled_ge_observed"] == int((vals["mi_shuffled"] >= mi).sum())
+        assert row["mi_shuffled_mean"] == pytest.approx(vals["mi_shuffled"].mean(), abs=tol)
+        assert (row["mi_shuffled_p2_5"], row["mi_shuffled_p97_5"]) == (pytest.approx(lo, abs=tol), pytest.approx(hi, abs=tol))
+        assert row["n_shuffled_ge_observed"] == int((vals["mi_shuffled"] >= mi).sum())  # a count: exact on both paths
     default = saved["cfg"]["determined"]["clustering"]["default"]
     flagged = q[q["default"]]
     assert len(flagged) == 1 and (flagged["method"].iloc[0], int(flagged["k"].iloc[0])) == (default["method"], default["k"])
+
+
+def _copy_saved(saved: dict) -> dict:
+    return {k: (v.copy(deep=True) if isinstance(v, pd.DataFrame) else v) for k, v in saved.items()}
+
+
+@needs_stage4
+def test_quality_results_recomputed_from_saved_assignments(saved) -> None:
+    _check_quality(saved, reference=XP.is_reference_environment())
+
+
+@needs_stage4
+@pytest.mark.parametrize("reference", [True, False], ids=["reference", "non_reference"])
+def test_quality_check_both_comparison_paths(saved, reference) -> None:
+    """DEC-47: both comparison paths are exercised on every machine. The strict path is only
+    meaningful where the saved results were produced; it is skipped elsewhere."""
+    if reference and not XP.is_reference_environment():
+        pytest.skip("strict byte-level path applies only on the reference environment")
+    _check_quality(saved, reference=reference)
+
+
+@needs_stage4
+@pytest.mark.parametrize("reference", [True, False], ids=["reference", "non_reference"])
+@pytest.mark.parametrize("mutation", ["mi_observed", "mi_shuffled", "ari", "assignment"])
+def test_quality_check_detects_errors(saved, reference, mutation) -> None:
+    """Negative checks: a numerical error larger than the tolerance (1e-9 > 1e-12) and one
+    changed cluster assignment are detected on both paths."""
+    s = _copy_saved(saved)
+    if mutation == "mi_observed":
+        s["quality"].loc[s["quality"].index[0], "mi_observed"] += 1e-9
+    elif mutation == "mi_shuffled":
+        s["shuffled"].loc[s["shuffled"].index[5], "mi_shuffled"] += 1e-9
+    elif mutation == "ari":
+        s["quality"].loc[s["quality"].index[0], "ari_s0_s1"] += 1e-9
+    else:  # move one message of the kmeans k=6 seed-1 run to another group
+        c = s["clusters"]
+        i = c.index[c["run_id"] == M.cluster_run_id("kmeans", 6, 1)][0]
+        c.loc[i, "cluster_id"] = (int(c.loc[i, "cluster_id"]) + 1) % 6
+    with pytest.raises(AssertionError):
+        _check_quality(s, reference=reference)
 
 
 @needs_stage4
@@ -448,28 +494,71 @@ def test_stage4_uses_only_fit_data_and_no_labels_in_fitting(stage4_rerun) -> Non
     assert sum(1 for name, _, _ in fits if name == "GaussianMixture") == 9
 
 
-@needs_stage4
-def test_reloaded_models_reproduce_assignments(stage4_rerun, saved) -> None:
-    out = stage4_rerun["out"]
-    assert out["X"].shape == (N_FIT, 384) and out["Z"].shape == (N_FIT, 20)
-    M.check_unit_norm(out["X"])
+def _check_reloaded(X: np.ndarray, Z: np.ndarray, clusters: pd.DataFrame, reference: bool) -> None:
+    """The saved PCA and 18 saved clustering models, applied to freshly computed fit
+    embeddings X (and the fresh projection Z), reproduce the saved assignments. The PCA
+    projection is exact on the reference environment and within TOLERANCE["embedding"]
+    (DEC-33) elsewhere (DEC-47); cluster assignments are exact on both paths."""
+    assert X.shape == (N_FIT, 384) and Z.shape == (N_FIT, 20)
+    M.check_unit_norm(X)
     pca = joblib.load(CLUSTER_DIR / T.PCA_FILE)
     with M.single_threaded():
-        np.testing.assert_array_equal(pca.transform(out["X"]), out["Z"])
-    c = saved["clusters"]
+        XP.assert_arrays(pca.transform(X), Z, reference=reference, atol=XP.TOLERANCE["embedding"], what="PCA projection")
     for m in METHODS:
         for k in KS:
             for s in SEEDS:
                 rid = M.cluster_run_id(m, k, s)
                 model = joblib.load(CLUSTER_DIR / f"{rid}.joblib")
-                a = M.cluster_assignments(m, model, out["Z"])
-                np.testing.assert_array_equal(a["labels"], c.loc[c["run_id"] == rid, "cluster_id"].to_numpy())
+                a = M.cluster_assignments(m, model, Z)
+                np.testing.assert_array_equal(a["labels"], clusters.loc[clusters["run_id"] == rid, "cluster_id"].to_numpy(),
+                                              err_msg=f"assignments {rid}")
                 if m == "gaussian_mixture":
                     p = a["membership"]
                     assert np.all(np.isfinite(p)) and np.all(p >= 0)
                     np.testing.assert_allclose(p.sum(axis=1), 1.0, rtol=0, atol=1e-12)
                     assert model.covariance_type == "diag" and model.covariances_.shape == (k, 20)
                     assert np.all(model.covariances_ >= model.reg_covar) and model.reg_covar > 0
+
+
+@needs_stage4
+def test_reloaded_models_reproduce_assignments(stage4_rerun, saved) -> None:
+    out = stage4_rerun["out"]
+    _check_reloaded(out["X"], out["Z"], saved["clusters"], reference=XP.is_reference_environment())
+
+
+@needs_stage4
+@pytest.mark.parametrize("reference", [True, False], ids=["reference", "non_reference"])
+def test_reload_check_both_comparison_paths(stage4_rerun, saved, reference) -> None:
+    if reference and not XP.is_reference_environment():
+        pytest.skip("strict byte-level path applies only on the reference environment")
+    _check_reloaded(stage4_rerun["out"]["X"], stage4_rerun["out"]["Z"], saved["clusters"], reference=reference)
+
+
+@needs_stage4
+@pytest.mark.parametrize("reference", [True, False], ids=["reference", "non_reference"])
+def test_reload_check_detects_errors(stage4_rerun, saved, reference) -> None:
+    """Negative checks: a projection error above the tolerance (1e-4 > 1e-5) and one changed
+    saved assignment are detected on both paths; noise below the tolerance (1e-7) is
+    accepted only on the non-reference path."""
+    X, Z = stage4_rerun["out"]["X"], stage4_rerun["out"]["Z"]
+    Z_bad = Z.copy()
+    Z_bad[0, 0] += 1e-4
+    with pytest.raises(AssertionError, match="PCA projection"):
+        _check_reloaded(X, Z_bad, saved["clusters"], reference=reference)
+    c = saved["clusters"].copy(deep=True)
+    i = c.index[c["run_id"] == M.cluster_run_id("gaussian_mixture", 12, 2)][3]
+    c.loc[i, "cluster_id"] = (int(c.loc[i, "cluster_id"]) + 1) % 12
+    with pytest.raises(AssertionError, match="assignments gaussian_mixture_k12_s2"):
+        _check_reloaded(X, Z, c, reference=reference)
+    pca = joblib.load(CLUSTER_DIR / T.PCA_FILE)
+    with M.single_threaded():
+        Zp = pca.transform(X)
+    noisy = Zp + 1e-7
+    if reference:
+        with pytest.raises(AssertionError):
+            XP.assert_arrays(noisy, Zp, reference=True, atol=XP.TOLERANCE["embedding"], what="PCA projection")
+    else:
+        XP.assert_arrays(noisy, Zp, reference=False, atol=XP.TOLERANCE["embedding"], what="PCA projection")
 
 
 @needs_stage4

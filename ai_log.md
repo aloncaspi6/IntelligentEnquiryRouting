@@ -1297,3 +1297,59 @@ Documentation only (`PROJECT_STATUS.md`, `docs/HANDOFF.md`, `SPEC.md`, `ROADMAP.
 
 ### Files
 `app_ui.py`, `checks/test_app.py`, `PROJECT_STATUS.md`, `docs/HANDOFF.md`, `README.md`, `ai_log.md`.
+
+## Interaction #41 — Implementation: Assistant model selector and provider-failure messages
+- **Date:** 2026-12-15
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Implementation (agent screen)
+- **Corrected / rejected suggestion:** No.
+
+### Prompt (excerpt)
+> Replace the locked model display with a clean model selector on the Assistant screen. Allow selection only from the existing approved free-tier models … Do not implement automatic model fallback. … Inspect the Stage 7 code fingerprint mechanism. If this change invalidates any existing acceptance evidence, report exactly which verification must be repeated.
+
+The student reported, from their own direct SDK test outside the app, 504 DEADLINE_EXCEEDED for `gemini-3.6-flash` and `gemini-3.8-flash` and a successful reply from `gemini-3.5-flash-lite`. The AI did not repeat that test.
+
+### What the AI did
+- **Review before changing:** SPEC (AGT-07, AT-03, DEC-42(b)) shows the locked display is an interface choice, not a PDF requirement, and DEC-42 already approves the three models. The PDF itself could not be read in this environment (no PDF text tool installed); SPEC's page-referenced requirements were used. `create_client` already accepts the model and refuses non-free-tier models, so the fingerprinted files (`agent_evaluation.CODE_FILES`) did not need to change.
+- **`views/assistant.py`:** a selectbox over `FREE_TIER_MODELS`, starting at `LLM_MODEL`; the choice is remembered in `st.session_state` (also across screens); the next Ask creates the client with the selected model; each answer or failure names the model from its trace; failure callouts use the new explanations.
+- **`app_guide.py`:** `provider_failure_help` for 504, 503, 429, timeouts, other 5xx, authentication and the time limit.
+- **`checks/test_assistant_model.py`:** 13 offline checks (options, initial value, unapproved configured model, no request and no `.env` change on switching, the model actually used, persistence, tampered session value, four failure types without retry or fallback, the classification, fingerprint unchanged). A mutation without the selector's callback was confirmed to revert the selection, which these checks detect.
+- **Docs:** DEC-46 in SPEC, the current status in PROJECT_STATUS and HANDOFF, README, `.env.example`.
+
+### Executed verification (actual output)
+- `pytest checks` → 560 passed (macOS).
+- `train_evaluate.py --config config.json` → freeze verified; `test-06de1b2430ad` reproduced; the Stage 3 and Stage 4 reruns reproduce the frozen development results.
+- No live API request and no browser check by the AI.
+
+### Files
+`views/assistant.py`, `app_guide.py`, `checks/test_assistant_model.py` (new), `SPEC.md`, `PROJECT_STATUS.md`, `docs/HANDOFF.md`, `README.md`, `.env.example`, `ai_log.md`. Not committed.
+
+### Student verification and approval (2026-12-15)
+- The student manually verified the updated application on macOS (the model selector and the Assistant screen work correctly) and approved the implementation; DEC-46 is marked approved.
+- The student independently reviewed PDF pp. 18, 19 and 22 and found no conflict: the same-configuration restriction applies to the official agent evaluation campaign, not to interactive model selection.
+- Re-verification before hand-over: `pytest checks` → 560 passed; freeze verified and `test-06de1b2430ad` reproduced; the fingerprinted Stage 7 code is byte-identical to `agent_tests.json`; `git diff --check` clean. The student handles staging, commit and push.
+
+## Interaction #42 — Checking/debugging: cross-platform comparisons in four checks (DEC-47, proposed)
+- **Date:** 2026-12-15
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Checking/debugging (test design)
+- **Corrected / rejected suggestion:** No.
+
+### Prompt (excerpt)
+> I approve the proposed test-only cross-platform improvements in principle. … Preserve the existing strict comparisons on the reference environment. Use documented numerical tolerances only on non-reference environments. Keep discrete predictions, cluster assignments, counts and artifact integrity checks exact. For the test-label independence check, compare runs performed on the same machine. … The Windows root cause has not yet been confirmed by raw failure output.
+
+### What the AI did
+- **Investigation (previous turn, no files changed):** the four checks compare continuous values exactly or at 1e-15, while DEC-33 guarantees byte-identity only on the reference platform; `test_stage4_rerun_reproduces_saved_outputs` (not reported failing) already uses a reference-environment check and asserts equal fresh assignments, which suggests the discrete results reproduce on Windows. No raw Windows output exists; the cause remains a hypothesis. The command-line reproduction also compares byte-for-byte and may fail on Windows (unconfirmed).
+- **`checks/crossplatform.py` (new):** the reference-environment test (registry platform and library versions) and comparison helpers with the documented tolerances.
+- **`checks/test_clustering.py`:** the quality and reload checks moved into helpers taking `reference`; the original tests use the detected environment; new parametrised checks run both paths, plus negative checks (MI/ARI +1e-9, projection +1e-4, one changed assignment).
+- **`checks/test_gfreeze.py`:** a same-machine unpermuted isolated run; the verify test uses the production byte-exact verify mode on the reference environment and a tolerance comparison of the isolated rerun elsewhere; the SW-02 check compares permuted and unpermuted runs from the same machine (plus the saved predictions on the reference environment); negative checks on probabilities, confidence, bootstrap delta, predicted category, review status, rank and count.
+
+### Executed verification (actual output)
+- `pytest checks` → 578 passed (macOS; 560 + 18 new).
+- With the environment test forced to "non-reference" (a temporary pytest plugin outside the repository): the four original checks and the non-reference variants pass; the strict-only variants are skipped with their stated reason.
+- `train_evaluate.py --config config.json` → freeze verified; `test-06de1b2430ad` reproduced; Stage 3 and Stage 4 reruns reproduce.
+- Stage 7 fingerprint (code hashes in `agent_tests.json`) unchanged; `git diff --check` clean.
+- **Not done:** no run on Windows; the Windows root cause is unconfirmed; the Windows command-line reproduction is left open.
+
+### Files
+`checks/crossplatform.py` (new), `checks/test_clustering.py`, `checks/test_gfreeze.py`, `SPEC.md`, `PROJECT_STATUS.md`, `docs/HANDOFF.md`, `README.md`, `ai_log.md`. Not committed.
