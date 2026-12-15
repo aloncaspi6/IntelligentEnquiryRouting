@@ -14,11 +14,11 @@ Required by the project specification (PDF p.23, SPEC.md SW-08..SW-10).
 | Category | Required | Logged | Entries |
 |---|---|---|---|
 | Design | 2 | 3 | #1, #2, #20 |
-| Implementation | 2 | 14 | #3, #5, #7, #10, #12, #15, #17, #19, #21, #25, #29, #31, #35, #37 |
-| Checking / debugging | 2 | 22 | #4, #6, #8, #9, #11, #13, #14, #16, #18, #22, #23, #24, #26, #27, #28, #30, #32, #33, #34, #36, #38, #39 |
-| Corrected or rejected suggestion | ≥ 2 | 6 | #2 (student corrections to the AI-written spec), #6 (student corrections to AI-written tests), #9 (student corrections to the AI's Stage 2 test and missing overwrite safeguard), #24 (five independent-review corrections to the AI's Stage 6 code), #26 (student corrections to the AI's Stage 7 validators and quota guard), #27 (independent-review corrections to five validator edge cases) |
+| Implementation | 2 | 16 | #3, #5, #7, #10, #12, #15, #17, #19, #21, #25, #29, #31, #35, #37, #40, #41 |
+| Checking / debugging | 2 | 25 | #4, #6, #8, #9, #11, #13, #14, #16, #18, #22, #23, #24, #26, #27, #28, #30, #32, #33, #34, #36, #38, #39, #42, #43, #45 |
+| Corrected or rejected suggestion | ≥ 2 | 7 | #2 (student corrections to the AI-written spec), #6 (student corrections to AI-written tests), #9 (student corrections to the AI's Stage 2 test and missing overwrite safeguard), #24 (five independent-review corrections to the AI's Stage 6 code), #26 (student corrections to the AI's Stage 7 validators and quota guard), #27 (independent-review corrections to five validator edge cases), #43 (correction of the AI's DEC-47 negative check, exposed by the Windows run the student arranged and directed by the student) |
 
-_Tracker verified against the entries on 2026-12-09. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23, #25 and #28–#39 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6, #9, #24, #26 and #27 (corrections of AI output raised by the student or by the review the student arranged) are counted._
+_Tracker verified against the entries on 2026-12-15. #44 (the ChatGPT-assisted production of the demonstration video, student-reported) is recorded for transparency but not counted: no prompt or response excerpts were provided to this log. #40–#42 and #45 contain no corrected suggestion. Earlier verification: 2026-12-09. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23, #25 and #28–#39 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6, #9, #24, #26, #27 and #43 (corrections of AI output raised by the student or by the review or verification the student arranged) are counted._
 
 ## Roles and review record
 
@@ -27,6 +27,7 @@ _Tracker verified against the entries on 2026-12-09. The student's rejection of 
 | Decisions and approvals | Student | Approved each stage, chose the category set, specified the corrections in #2 and #6, and performed all git commits and pushes |
 | Generated work | Claude Code (Claude Opus 5.5) | Specification and docs, `data.py`, checks, data outputs, and the verification runs recorded below |
 | Independent review | ChatGPT, via the GitHub repository (arranged by the student) | Reported by the student: reviewed Stage 2 (classification results and model selection) and the pre-Stage-3 cleanup before approving them; the Stage 2 review led to the two cleanup items in #9, and the later review noted that test config fixtures must be adapted at G-FREEZE (deferred; see PROJECT_STATUS.md). Earlier it reviewed Stages 0, 1A, 1B and the pre-Stage-2 cleanup, including checking all 1,530 development messages against the original BANKING77 `train.csv`; the student then approved and committed. **The review's prompts and responses are not recorded here.** If the student wants it to count as a logged interaction, it should be added as its own entry with real prompt/response excerpts. |
+| Demonstration video production (Stage 8) | ChatGPT, used by the student (student-reported) | Assisted the student in developing an external Python recording and editing script (browser automation of the real Streamlit app; captions, annotations, progress indicators, opening and closing cards) and with editing and presentation; see #44. The analysis-agent run inside the video used Gemini through the application itself. The student reviewed and approved the final video. |
 
 | Approval | Evidence |
 |---|---|
@@ -56,6 +57,7 @@ _Tracker verified against the entries on 2026-12-09. The student's rejection of 
 | Stage 6 approved; Stage 7 started (2026-12-06) | Review fixes committed and pushed by the student in `856503c` ("stage 6 review fixes"). Student: "I officially approve Stage 6, including the independent review fixes committed and pushed in 856503c. ChatGPT has independently reviewed the latest commit and confirmed all five fixes. I approve starting Stage 7 — Testing and Integration." (The second review's prompts and findings are not stored here; only the student-reported outcome is recorded.) **Stage 7 is not yet reviewed or approved.** |
 | Stage 6 committed and reviewed (2026-12-06) | Commit `317edd2` ("stage 6") by the student. Student: "An independent ChatGPT review of commit 317edd2 has confirmed that the Stage 6 architecture, saved results, worked-request answers and frozen-artifact preservation are correct. Before final Stage 6 approval, investigate the following review findings". **Final approval pending.** |
 | Stage 6 live run (2026-12-06) | Student: "I have configured my Gemini API key in .env." Then: "I approve option B: use gemini-3.6-flash, provided it remains available on the free tier." **Stage 6 is awaiting independent review and approval.** |
+| Demonstration video approved (2026-12-15) | Student: "We have completed and approved the final three-minute demonstration video for Stage 8. The video and its corresponding agent trace have been added to the repository and pushed to main." Commit `e70a487` ("Final video"). Stage 8 as a whole is not complete. |
 
 ---
 
@@ -1377,3 +1379,46 @@ The student reported, from their own direct SDK test outside the app, 504 DEADLI
 
 ### Files
 `checks/test_clustering.py`, `checks/test_gfreeze.py`, `SPEC.md`, `PROJECT_STATUS.md`, `docs/HANDOFF.md`, `README.md`, `ai_log.md`. Not committed.
+
+## Interaction #44 — Implementation (external tool, student-reported): production of the three-minute demonstration video
+- **Date:** completed by 2026-12-15 (agent run recorded 2026-12-15 15:16 UTC; video committed in `e70a487`)
+- **Tool / model:** ChatGPT, used by the student; Gemini (`gemini-3.5-flash-lite`) for the analysis-agent run shown in the video, through the application itself
+- **Category:** Implementation (video automation and editing; outside the repository). **Not counted in the tracker:** the prompts and responses were not provided to this log.
+- **Corrected / rejected suggestion:** Not recorded. The student requested improvements between iterations (below); no specific AI suggestion is reported as corrected or rejected.
+
+### What happened (as reported by the student; not observed by Claude Code)
+- ChatGPT assisted the student in developing an external Python recording and editing script. The script used browser automation to operate the actual Streamlit application, recorded its real behaviour, and automatically added English explanatory captions, visual annotations, progress indicators, and the opening and closing cards.
+- Several iterations were produced and reviewed by the student. The student requested improvements to pacing, readability, screen coverage and presentation. The final iteration includes all five application screens.
+- The analysis-agent execution in the video is a genuine live Gemini run in the application. Its trace is `results/agent_traces/demonstrations/worked_request_video_9d4ec7a87b11.json`.
+- In a last editing step, only the final eight-second closing card was changed, to present the independent official test results: 480 official test enquiries, 94.4 % official test accuracy, and the 70 % frozen confidence threshold for automatic routing. The recorded agent execution did not change, so the trace remains valid. The 94.4 % is the official **test** accuracy of the frozen Route classifier (453 / 480). It is not the 93.0 % **selection** accuracy (214 / 230) in the agent's answer.
+- The student reviewed and approved the final video and committed it with the trace in `e70a487`.
+- The external recording scripts and intermediate video versions are not submission deliverables and are not in the repository.
+
+### Files
+`docs/demo.mp4`, `results/agent_traces/demonstrations/worked_request_video_9d4ec7a87b11.json` (both committed by the student in `e70a487`).
+
+## Interaction #45 — Checking/debugging: verification and documentation of the demonstration video (Stage 8)
+- **Date:** 2026-12-15
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Checking/debugging (deliverable verification, documentation consistency)
+- **Corrected / rejected suggestion:** No.
+
+### Prompt (excerpt)
+> We have completed and approved the final three-minute demonstration video for Stage 8. … Your task is to verify these deliverables, update all relevant project documentation, and ensure full consistency across the repository before we proceed to the final written report. … Do not claim to have watched or visually inspected the video unless you actually did so. … Stage 8 as a whole is NOT complete. … This is a documentation-only task.
+
+### What the AI did
+- **Video (`docs/demo.mp4`, committed in `e70a487`):** measured with macOS AVFoundation through a temporary Swift script outside the repository; `ffprobe` was not installed. Results: 180.000 s, 4,500 video frames, 25 FPS, 1920 × 1080, H.264, one video track and no audio track; 11,034,101 bytes; the git blob matches HEAD.
+- **Frame inspection:** 61 frames sampled every 3 s, plus the last frame, and inspected visually. They show the opening card, English captions with 28 numbered key moments, the five-screen progress bar, all five screens (CSV export button pressed, human review at 27.3 %, held-out test table, group G1 representatives, shuffle test, the agent run with both calls expanded) and the closing card (480 / 94.4 % / 70 %). **The full video was not watched.** The downloaded CSV file itself is not visible in the sampled frames.
+- **Assignment check:** PDF p.24 (route an enquiry, inspect a group, ask the p.20 worked request, inspect its calls/results, export a CSV, link from the README) and p.20 were read via PDFKit text extraction; no audio or narration is required.
+- **Trace (`worked_request_video_9d4ec7a87b11.json`, read only):** every expected fact confirmed. The second call (reply 2) uses exactly the pair returned by the first call's `mistake_pairs` / confusion matrix (largest off-diagonal 3, no tie). The answer's n, run ID, pair, count and three source IDs are supported by the returned results. Independently recomputed from `results/predictions.csv`: 214/230, the same three messages and confidences, all `needs_human_review`. The prompt, settings, tool-spec and freeze-payload hashes equal the current repository's.
+- **Documentation:** README (status, inventory row, new "Demonstration video (Stage 8)" section, trace list, layout, deliverable links; removed the stale "Planned directories: `prompts/`" line); PROJECT_STATUS and HANDOFF (current status, Stage 8 in progress, commit history after `87083f5`, approval record, next steps); ROADMAP and SPEC (Stage 8 status, ART-21 location, §24a); this log (tracker brought up to date for #40–#45, #44 recorded as student-reported and not counted, #43 counted as a corrected suggestion).
+
+### Executed verification (actual output, macOS)
+- `pytest checks` → 581 passed (580 earlier the same day + the existing glob-parametrised demonstration-trace check applied to the new trace).
+- Stage 7 validator `evaluate_trace(trace, tests, "Q04")`, read-only → passed, 5/5 conditions.
+- `train_evaluate.py --config config.json` → freeze verified; `test-06de1b2430ad` reproduced; Stage 3 and Stage 4 reruns reproduce.
+- Stage 7 fingerprint checks pass; video and trace SHA-256 unchanged (`96681e7a…5f5d`, `860ce04b…9d30f`); `git diff` touches only the six documentation files; all 63 relative links in them resolve; `git diff --check` clean.
+- **Not done:** the full video was not watched by the AI; the CSV export's downloaded file was not inspected; no live API request was made.
+
+### Files
+`README.md`, `PROJECT_STATUS.md`, `docs/HANDOFF.md`, `ROADMAP.md`, `SPEC.md`, `ai_log.md`. Not committed.

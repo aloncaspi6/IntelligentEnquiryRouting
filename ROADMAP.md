@@ -1,6 +1,6 @@
 # ROADMAP.md — Intelligent Enquiry Routing
 
-**Progress (2026-12-09):** Stage 0 ✅ · Stage 1 (1A + 1B) ✅ · pre-Stage-2 cleanup ✅ · Stage 2 ✅ (`3e01aa4`) · pre-Stage-3 cleanup ✅ (`76e0547`) · Stage 3 ✅ (`493c912`) · Stage 4 ✅ (`9845393`) · G-FREEZE ✅ (`45c3744`) · Stage 5 ✅ (`76723d8`) · **Stage 6 ✅** (`317edd2` + review fixes `856503c`; independently reviewed and approved) · **Stage 7 ✅** · **post-evaluation UI revision ✅** (`c5f8948`) — all committed and pushed. **Latest reported verification: 546 checks pass.** No planned code development, model training or campaign execution remains. **Stage 7: CLOSED 2026-12-09** (independent review and student approval; final commit `396c2e9`. The post-evaluation UI usability revision was independently reviewed, approved by the student after manual inspection, and committed and pushed in `c5f8948`. Live campaign complete: 20/20 executions recorded after session 3 on 2026-12-09; original 13/20, C1 15/20, C1 + C2 16/20, C1 + C2 + C3 17/20; AMB-21 → C3 and AMB-22 → E12 kept failed, 2026-12-09; final analysis done 2026-12-09; original 13/20, corrected 17/20). **Stage 8: not started** (remaining: written report, three-minute recording, README deliverable links, final fresh-clone and submission audit, release tag or commit hash, and submission).
+**Progress (2026-12-09; Stage 8 update 2026-12-15: in progress; demonstration video ✅ `e70a487`, student-approved; report and submission remain):** Stage 0 ✅ · Stage 1 (1A + 1B) ✅ · pre-Stage-2 cleanup ✅ · Stage 2 ✅ (`3e01aa4`) · pre-Stage-3 cleanup ✅ (`76e0547`) · Stage 3 ✅ (`493c912`) · Stage 4 ✅ (`9845393`) · G-FREEZE ✅ (`45c3744`) · Stage 5 ✅ (`76723d8`) · **Stage 6 ✅** (`317edd2` + review fixes `856503c`; independently reviewed and approved) · **Stage 7 ✅** · **post-evaluation UI revision ✅** (`c5f8948`) — all committed and pushed. **Latest reported verification: 546 checks pass.** No planned code development, model training or campaign execution remains. **Stage 7: CLOSED 2026-12-09** (independent review and student approval; final commit `396c2e9`. The post-evaluation UI usability revision was independently reviewed, approved by the student after manual inspection, and committed and pushed in `c5f8948`. Live campaign complete: 20/20 executions recorded after session 3 on 2026-12-09; original 13/20, C1 15/20, C1 + C2 16/20, C1 + C2 + C3 17/20; AMB-21 → C3 and AMB-22 → E12 kept failed, 2026-12-09; final analysis done 2026-12-09; original 13/20, corrected 17/20). **Stage 8: not started** (remaining: written report, three-minute recording, README deliverable links, final fresh-clone and submission audit, release tag or commit hash, and submission).
 
 Requirement IDs refer to [SPEC.md](SPEC.md). Each stage starts only after the previous stage's completion criteria are met **and the user has approved the next stage**. Every stage ends by updating `PROJECT_STATUS.md`, `SPEC.md` (new `DEC-*` / resolved `AMB-*`), `README.md` and `ai_log.md` where relevant.
 
@@ -146,10 +146,9 @@ Stage 1 is split into two approval steps.
 
 ## Stage 8 — Final Report and Submission
 
-> **Status (2026-12-09): not started; needs the student's explicit approval.** Remaining work:
+> **Status (2026-12-15): in progress, NOT complete.** Done: the three-minute demonstration recording ([`docs/demo.mp4`](docs/demo.mp4); 180 s, 1920 × 1080, 25 FPS; all five screens and the live p.20 worked request; trace `results/agent_traces/demonstrations/worked_request_video_9d4ec7a87b11.json`). The student approved it on 2026-12-15, and it was committed in `e70a487`. Remaining work:
 > - the written report;
-> - the three-minute demonstration recording;
-> - the README deliverable links;
+> - the remaining README deliverable links;
 > - a fresh-clone reproducibility verification of the final version and the submission audit (AC-01 is so far verified on macOS arm64 only, at `a0a4e3a`; Linux and Windows not yet independently verified);
 > - the final release tag or commit hash, and submission.
 
