@@ -477,6 +477,15 @@ def test_compare_screen_tables_and_fixed_panels(walkthrough, results, ctx) -> No
     assert "No question asked yet" in agent_md  # nothing runs until Ask is pressed
 
 
+def test_theme_hides_only_the_keyboard_shortcut_hint() -> None:
+    """Streamlit's "Press ⌘+Enter / Ctrl+Enter to apply" hint (its InputInstructions element) is hidden
+    by one global rule in the theme, which every screen loads; the text areas themselves are untouched."""
+    import app_ui as U
+    assert 'div[data-testid="InputInstructions"] { display: none; }' in U.CSS
+    assert U.CSS.count("InputInstructions") == 1
+    assert "U.apply_theme()" in (ROOT / "app.py").read_text(encoding="utf-8")
+
+
 def test_app_modules_never_import_training_entry_points() -> None:
     """The application modules only load artifacts and run inference."""
     for f in ("app.py", "app_data.py", "app_charts.py", "app_ui.py", "app_guide.py", *(f"views/{v}" for v in ("route.py", "overview.py", "groups.py", "compare.py", "assistant.py"))):

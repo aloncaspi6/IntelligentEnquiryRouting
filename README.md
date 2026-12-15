@@ -23,7 +23,7 @@ Final project for **Foundations of Data Science — Final Project, Option A ("Cu
 | Streamlit application (`streamlit run app.py`, approved): Data overview, Route an enquiry, Explore request groups, Compare models, Ask the analysis agent — results read from saved files only (the agent screen also calls the Gemini API free tier when asked) | |
 | Stage 7 (approved, closed 2026-12-09, `396c2e9`): 20-execution agent test campaign (`agent_evaluation.py`, `results/agent_evaluation/`), original 13/20 and corrected 17/20; AT-06 manual comparison; acceptance checklist ([docs/stage7_final_evaluation.md](docs/stage7_final_evaluation.md)). It evaluated the interface **before** the UI revision | |
 | Post-evaluation UI usability revision (approved, `c5f8948`; [docs/ui_usability_revision.md](docs/ui_usability_revision.md)): confusion-matrix legend, mistake filters, metric explanations. Not part of the Stage 7 experiment; not evaluated with users | |
-| 546 automated checks (`checks/`; latest reported run) | |
+| 547 automated checks (`checks/`; latest reported run) | |
 
 ## Purpose
 

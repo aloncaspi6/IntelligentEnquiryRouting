@@ -1275,3 +1275,25 @@ Documentation only (`PROJECT_STATUS.md`, `docs/HANDOFF.md`, `SPEC.md`, `ROADMAP.
 
 ### Files
 `README.md`, `PROJECT_STATUS.md`, `docs/HANDOFF.md`, `ROADMAP.md`, `SPEC.md`, `ai_log.md`. Not yet committed.
+
+## Interaction #40 — Implementation: hide Streamlit's keyboard-shortcut hint
+- **Date:** 2026-12-15
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Implementation (UI presentation only)
+- **Corrected / rejected suggestion:** No.
+
+### Prompt (excerpt)
+> The Streamlit application displays a built-in keyboard shortcut hint inside text input areas, such as "Press ⌘+Enter to apply" on macOS. I want this hint removed everywhere in the application, on both macOS and Windows, including any equivalent Ctrl+Enter hint.
+
+### What the AI did
+- Found that the hint is rendered by Streamlit's own frontend (`InputInstructions` element, Streamlit 1.67.0; "⌘" on macOS, "Ctrl" elsewhere), not by project code. It appears on the two text areas (`views/route.py`, `views/assistant.py`); neither uses `max_chars`, so the element holds nothing else.
+- Added one rule to the shared theme CSS in `app_ui.py` (`div[data-testid="InputInstructions"] { display: none; }`), loaded by every screen through `app.py`. Input behaviour, buttons, the shortcut itself and the agent fingerprint files are unchanged.
+- Added `test_theme_hides_only_the_keyboard_shortcut_hint` to `checks/test_app.py`.
+
+### Executed verification (actual output)
+- `pytest checks` → 547 passed (macOS).
+- `train_evaluate.py --config config.json` → freeze verified; `test-06de1b2430ad` reproduced; the Stage 3 and Stage 4 reruns reproduce the frozen development results.
+- Visual inspection was not performed by the AI; the student verified the running app manually on macOS and approved the fix. Windows was not checked.
+
+### Files
+`app_ui.py`, `checks/test_app.py`, `PROJECT_STATUS.md`, `docs/HANDOFF.md`, `README.md`, `ai_log.md`.

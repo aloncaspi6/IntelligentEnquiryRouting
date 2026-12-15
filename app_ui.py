@@ -141,6 +141,8 @@ CSS = f"""
   button[kind="primary"]:hover {{ background:#1F4673 !important; border-color:#1F4673 !important; }}
   div[data-testid="stDownloadButton"] button, div[data-testid="stButton"] button[kind="secondary"] {{ font-size:13px; }}
   .stTextArea textarea {{ font-size:15px; line-height:1.55; background:var(--surface); }}
+  /* hide Streamlit's built-in "Press ⌘/Ctrl+Enter to apply" hint; the shortcut itself still works */
+  div[data-testid="InputInstructions"] {{ display: none; }}
 </style>
 """
 
