@@ -357,6 +357,43 @@ def _copy_saved(saved: dict) -> dict:
     return {k: (v.copy(deep=True) if isinstance(v, pd.DataFrame) else v) for k, v in saved.items()}
 
 
+def _locally_recomputed_quality(saved: dict) -> dict:
+    """Controlled input (DEC-47): a copy of the saved Stage 4 results whose continuous quality
+    values (ARI, entropy, MI, shuffled MI and their summaries, and the count derived from them)
+    are recomputed on THIS machine from the saved integer assignments, with the same functions
+    and in the same order as ``_check_quality``. The strict path must accept it on every platform,
+    so the strict comparison is exercised everywhere without asserting that the saved
+    floating-point values reproduce bit-for-bit outside the reference environment."""
+    s = _copy_saved(saved)
+    q, c, sh, fit = s["quality"], s["clusters"], s["shuffled"], s["fit"]
+    y = M.encode_labels(fit["category"], ORDER)
+    H = T.entropy_nats(y, 12)
+    for i, row in q.iterrows():
+        m, k = row["method"], int(row["k"])
+        lab = {sd: c.loc[c["run_id"] == M.cluster_run_id(m, k, sd), "cluster_id"].to_numpy() for sd in SEEDS}
+        aris = [adjusted_rand_score(lab[a], lab[b]) for a, b in T.SEED_PAIRS]
+        for (a, b), v in zip(T.SEED_PAIRS, aris):
+            q.loc[i, f"ari_s{a}_s{b}"] = v
+        q.loc[i, "ari_mean"] = np.mean([q.loc[i, f"ari_s{a}_s{b}"] for a, b in T.SEED_PAIRS])
+        q.loc[i, "entropy_y"] = H
+        mi = T.mutual_information_nats(lab[0], y, k, 12)
+        q.loc[i, "mi_observed"] = mi
+        idx = sh.index[sh["run_id"] == M.cluster_run_id(m, k, 0)]
+        order = sh.loc[idx].sort_values("shuffle_index").index
+        sh.loc[order, "mi_shuffled"] = T.shuffled_mutual_information(lab[0], y, k, 12, 100, 42)
+        vals = sh.loc[order, "mi_shuffled"]
+        lo, hi = np.percentile(vals, [2.5, 97.5])
+        q.loc[i, "mi_shuffled_mean"] = vals.mean()
+        q.loc[i, "mi_shuffled_p2_5"], q.loc[i, "mi_shuffled_p97_5"] = lo, hi
+        q.loc[i, "n_shuffled_ge_observed"] = int((vals >= mi).sum())
+    return s
+
+
+@pytest.fixture(scope="module")
+def quality_baseline(saved) -> dict:
+    return _locally_recomputed_quality(saved)
+
+
 @needs_stage4
 def test_quality_results_recomputed_from_saved_assignments(saved) -> None:
     _check_quality(saved, reference=XP.is_reference_environment())
@@ -364,32 +401,45 @@ def test_quality_results_recomputed_from_saved_assignments(saved) -> None:
 
 @needs_stage4
 @pytest.mark.parametrize("reference", [True, False], ids=["reference", "non_reference"])
-def test_quality_check_both_comparison_paths(saved, reference) -> None:
-    """DEC-47: both comparison paths are exercised on every machine. The strict path is only
-    meaningful where the saved results were produced; it is skipped elsewhere."""
-    if reference and not XP.is_reference_environment():
-        pytest.skip("strict byte-level path applies only on the reference environment")
-    _check_quality(saved, reference=reference)
+def test_quality_check_both_comparison_paths(saved, quality_baseline, reference) -> None:
+    """DEC-47: both comparison paths run on every machine, with no skip. On the controlled,
+    locally recomputed input both paths must pass everywhere. The saved results themselves are
+    compared on the path that applies here (strict only on the reference environment, where the
+    controlled input must also equal the saved results exactly)."""
+    _check_quality(quality_baseline, reference=reference)
+    if reference and XP.is_reference_environment():
+        _check_quality(saved, reference=True)
+        for key in ("quality", "shuffled"):
+            pd.testing.assert_frame_equal(quality_baseline[key], saved[key], check_exact=True)
+    elif not reference:
+        _check_quality(saved, reference=False)
 
 
 @needs_stage4
 @pytest.mark.parametrize("reference", [True, False], ids=["reference", "non_reference"])
 @pytest.mark.parametrize("mutation", ["mi_observed", "mi_shuffled", "ari", "assignment"])
-def test_quality_check_detects_errors(saved, reference, mutation) -> None:
-    """Negative checks: a numerical error larger than the tolerance (1e-9 > 1e-12) and one
-    changed cluster assignment are detected on both paths."""
-    s = _copy_saved(saved)
+def test_quality_check_detects_errors(quality_baseline, reference, mutation) -> None:
+    """Negative checks on the controlled, locally recomputed input (which both paths accept on
+    every platform, asserted first): a numerical error larger than the tolerance
+    (1e-9 > 1e-12) and one changed cluster assignment are detected on both paths, by the
+    assertion that concerns the mutated value."""
+    _check_quality(quality_baseline, reference=reference)  # the unmutated input passes
+    s = _copy_saved(quality_baseline)
     if mutation == "mi_observed":
         s["quality"].loc[s["quality"].index[0], "mi_observed"] += 1e-9
+        match = r"^MI "
     elif mutation == "mi_shuffled":
         s["shuffled"].loc[s["shuffled"].index[5], "mi_shuffled"] += 1e-9
+        match = r"shuffled MI "
     elif mutation == "ari":
         s["quality"].loc[s["quality"].index[0], "ari_s0_s1"] += 1e-9
+        match = r"^ARI "
     else:  # move one message of the kmeans k=6 seed-1 run to another group
         c = s["clusters"]
         i = c.index[c["run_id"] == M.cluster_run_id("kmeans", 6, 1)][0]
         c.loc[i, "cluster_id"] = (int(c.loc[i, "cluster_id"]) + 1) % 6
-    with pytest.raises(AssertionError):
+        match = r"^ARI kmeans k=6"
+    with pytest.raises(AssertionError, match=match):
         _check_quality(s, reference=reference)
 
 
@@ -528,37 +578,74 @@ def test_reloaded_models_reproduce_assignments(stage4_rerun, saved) -> None:
 
 @needs_stage4
 @pytest.mark.parametrize("reference", [True, False], ids=["reference", "non_reference"])
-def test_reload_check_both_comparison_paths(stage4_rerun, saved, reference) -> None:
-    if reference and not XP.is_reference_environment():
-        pytest.skip("strict byte-level path applies only on the reference environment")
-    _check_reloaded(stage4_rerun["out"]["X"], stage4_rerun["out"]["Z"], saved["clusters"], reference=reference)
+def test_reload_check_both_comparison_paths(stage4_rerun, saved, reload_baseline, reference) -> None:
+    """DEC-47: both comparison paths run on every machine, with no skip. On the controlled,
+    locally computed baseline both paths must pass everywhere. The rerun projection and the
+    saved assignments are compared on the path that applies here (strict only on the reference
+    environment, where the controlled baseline must also equal them exactly)."""
+    X = stage4_rerun["out"]["X"]
+    _check_reloaded(X, reload_baseline["Z"], reload_baseline["clusters"], reference=reference)
+    if reference and XP.is_reference_environment():
+        _check_reloaded(X, stage4_rerun["out"]["Z"], saved["clusters"], reference=True)
+        np.testing.assert_array_equal(reload_baseline["Z"], stage4_rerun["out"]["Z"])
+        assert reload_baseline["clusters"].equals(saved["clusters"])
+    elif not reference:
+        _check_reloaded(X, stage4_rerun["out"]["Z"], saved["clusters"], reference=False)
+
+
+@pytest.fixture(scope="module")
+def reload_baseline(stage4_rerun, saved) -> dict:
+    """Controlled input (DEC-47): the saved PCA applied on THIS machine to the freshly computed
+    fit embeddings (the computation ``_check_reloaded`` repeats), and the saved assignments
+    table with every run's assignments replaced by the saved models' assignments of that
+    projection. ``_check_reloaded`` must accept it on both paths on every platform, so each
+    negative check below fails only because of its own controlled mutation, never because of
+    floating-point differences between platforms."""
+    pca = joblib.load(CLUSTER_DIR / T.PCA_FILE)
+    with M.single_threaded():
+        Z = pca.transform(stage4_rerun["out"]["X"])
+    clusters = saved["clusters"].copy(deep=True)
+    for m in METHODS:
+        for k in KS:
+            for s in SEEDS:
+                rid = M.cluster_run_id(m, k, s)
+                model = joblib.load(CLUSTER_DIR / f"{rid}.joblib")
+                clusters.loc[clusters["run_id"] == rid, "cluster_id"] = M.cluster_assignments(m, model, Z)["labels"]
+    return {"Z": Z, "clusters": clusters}
 
 
 @needs_stage4
 @pytest.mark.parametrize("reference", [True, False], ids=["reference", "non_reference"])
-def test_reload_check_detects_errors(stage4_rerun, saved, reference) -> None:
-    """Negative checks: a projection error above the tolerance (1e-4 > 1e-5) and one changed
-    saved assignment are detected on both paths; noise below the tolerance (1e-7) is
-    accepted only on the non-reference path."""
-    X, Z = stage4_rerun["out"]["X"], stage4_rerun["out"]["Z"]
+def test_reload_check_detects_projection_errors(stage4_rerun, reload_baseline, reference) -> None:
+    """Numerical negative check on the controlled baseline (accepted first on both paths): a
+    projection error above the tolerance (1e-4 > 1e-5) is detected on both paths; noise below
+    the tolerance (1e-7) is rejected on the strict path and accepted on the tolerant one."""
+    X, Z, c = stage4_rerun["out"]["X"], reload_baseline["Z"], reload_baseline["clusters"]
+    _check_reloaded(X, Z, c, reference=reference)  # the unmutated baseline passes
     Z_bad = Z.copy()
     Z_bad[0, 0] += 1e-4
     with pytest.raises(AssertionError, match="PCA projection"):
-        _check_reloaded(X, Z_bad, saved["clusters"], reference=reference)
-    c = saved["clusters"].copy(deep=True)
+        _check_reloaded(X, Z_bad, c, reference=reference)
+    noisy = Z + 1e-7  # every element
+    if reference:
+        with pytest.raises(AssertionError, match="PCA projection"):
+            _check_reloaded(X, noisy, c, reference=True)
+    else:
+        _check_reloaded(X, noisy, c, reference=False)
+
+
+@needs_stage4
+@pytest.mark.parametrize("reference", [True, False], ids=["reference", "non_reference"])
+def test_reload_check_detects_assignment_errors(stage4_rerun, reload_baseline, reference) -> None:
+    """Discrete negative check on the controlled baseline (accepted first on both paths): one
+    changed assignment is detected on both paths, by the assignment comparison of that run."""
+    X, Z = stage4_rerun["out"]["X"], reload_baseline["Z"]
+    _check_reloaded(X, Z, reload_baseline["clusters"], reference=reference)  # the unmutated baseline passes
+    c = reload_baseline["clusters"].copy(deep=True)
     i = c.index[c["run_id"] == M.cluster_run_id("gaussian_mixture", 12, 2)][3]
     c.loc[i, "cluster_id"] = (int(c.loc[i, "cluster_id"]) + 1) % 12
     with pytest.raises(AssertionError, match="assignments gaussian_mixture_k12_s2"):
         _check_reloaded(X, Z, c, reference=reference)
-    pca = joblib.load(CLUSTER_DIR / T.PCA_FILE)
-    with M.single_threaded():
-        Zp = pca.transform(X)
-    noisy = Zp + 1e-7
-    if reference:
-        with pytest.raises(AssertionError):
-            XP.assert_arrays(noisy, Zp, reference=True, atol=XP.TOLERANCE["embedding"], what="PCA projection")
-    else:
-        XP.assert_arrays(noisy, Zp, reference=False, atol=XP.TOLERANCE["embedding"], what="PCA projection")
 
 
 @needs_stage4

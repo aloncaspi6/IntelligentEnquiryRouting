@@ -291,20 +291,35 @@ STRUCTURAL_OUTPUTS = {f"data/processed/{T.TEST_FILE}", f"data/processed/{T.TEST_
                       f"results/{T.TEST_AUDIT_FILE}"}  # no model output: byte-identical on every platform
 
 
-def _compare_test_outputs(root: Path, reference: bool) -> None:
-    """Official test outputs of a rerun in ``root`` against the saved ones (DEC-24/DEC-47).
-    Reference: every file and every appended development-file row byte-identical. Elsewhere:
-    the structural files byte-identical; result CSVs with exact discrete columns and float
-    columns within the DEC-33 tolerances."""
+@pytest.fixture(scope="module")
+def repeat_run(tmp_path_factory):
+    """A second, independent rerun of the frozen official evaluation on THIS machine (DEC-47).
+    It is the controlled input for the strict comparison path on every platform: two runs on
+    the same machine must be byte-identical, without asserting that the saved outputs
+    reproduce bit-for-bit outside the reference environment."""
+    if not (TESTED and RAW):
+        pytest.skip("needs the frozen state, test outputs and raw files")
+    root = _copy_frozen_project(tmp_path_factory.mktemp("repeat") / "proj", with_test_outputs=False, with_raw=True)
+    out = T.run_test_evaluation(root / "config.json", root=root, verbose=False)
+    assert out["status"] == "written"
+    return {"root": root, "out": out}
+
+
+def _compare_test_outputs(root: Path, reference: bool, expected_root: Path = ROOT) -> None:
+    """Official test outputs of a rerun in ``root`` against those in ``expected_root`` (by
+    default the saved ones; DEC-24/DEC-47). Reference: every file and every appended
+    development-file row byte-identical. Elsewhere: the structural files byte-identical; result
+    CSVs with exact discrete columns and float columns within the DEC-33 tolerances."""
     for rel in TEST_OUTPUTS:
-        a, b = (root / rel).read_bytes(), (ROOT / rel).read_bytes()
+        a, b = (root / rel).read_bytes(), (expected_root / rel).read_bytes()
         if rel in STRUCTURAL_OUTPUTS:
             assert a == b, f"{rel}: not byte-identical"
         else:
             XP.assert_csv(a, b, reference=reference, what=rel)
     for rel, info in _manifest()["development_result_prefixes"].items():
-        a, b = (root / rel).read_bytes(), (ROOT / rel).read_bytes()
+        a, b = (root / rel).read_bytes(), (expected_root / rel).read_bytes()
         assert a[: info["bytes"]] == b[: info["bytes"]], f"{rel}: frozen development prefix changed"
+        assert a[: info["bytes"]] == (ROOT / rel).read_bytes()[: info["bytes"]], f"{rel}: frozen development prefix changed"
         header = b.split(b"\n", 1)[0] + b"\n"
         XP.assert_csv_rows(a[info["bytes"]:], b[info["bytes"]:], header, reference=reference, what=f"{rel} (test rows)")
 
@@ -329,10 +344,16 @@ def test_verify_mode_reproduces_without_writing(unpermuted_run) -> None:
 @needs_test
 @needs_raw
 @pytest.mark.parametrize("reference", [True, False], ids=["reference", "non_reference"])
-def test_test_output_comparison_both_paths(unpermuted_run, reference) -> None:
-    if reference and not XP.is_reference_environment():
-        pytest.skip("strict byte-level path applies only on the reference environment")
-    _compare_test_outputs(unpermuted_run["root"], reference=reference)
+def test_test_output_comparison_both_paths(unpermuted_run, repeat_run, reference) -> None:
+    """DEC-47: both comparison paths run on every machine, with no skip. Controlled input: two
+    independent reruns on THIS machine, which both paths must accept everywhere. The saved
+    outputs are compared on the path that applies here (strict only on the reference
+    environment)."""
+    _compare_test_outputs(repeat_run["root"], reference=reference, expected_root=unpermuted_run["root"])
+    if reference and XP.is_reference_environment():
+        _compare_test_outputs(unpermuted_run["root"], reference=True)
+    elif not reference:
+        _compare_test_outputs(unpermuted_run["root"], reference=False)
 
 
 def _mutate_csv(data: bytes, column: str, row: int, fn) -> bytes:
@@ -359,6 +380,7 @@ def test_test_output_comparison_detects_errors(reference) -> None:
         ((RESULTS / T.TEST_MISTAKES_FILE).read_bytes(), "rank", 0, lambda v: v + 1, "mistake rank"),
     ]
     for data, col, row, fn, label in cases:
+        canon(data, data, reference=reference, what=label)  # the unmutated input passes on both paths
         bad = _mutate_csv(data, col, row, fn)
         with pytest.raises(AssertionError):
             canon(bad, data, reference=reference, what=label)

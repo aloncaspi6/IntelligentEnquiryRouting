@@ -106,7 +106,7 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 python data.py download
 python data.py prepare --config config.json
-python -m pytest checks              # expected: 4 known floating-point failures (see "Windows" below)
+python -m pytest checks              # see "Windows" below for the latest reported result
 ```
 
 Notes:
@@ -121,11 +121,9 @@ Notes:
 
 - **Python 3.11.x** is required: `py -3.11 -m venv .venv`, then `.venv\Scripts\Activate.ps1`. The remaining setup commands are the same as on macOS / Linux.
 - **Line endings:** `.gitattributes` keeps every text file LF, even with Git for Windows' default `core.autocrlf=true`, so the frozen hashes match. `PYTHONUTF8` is not needed.
-- **Reproduction:** bit-identical reproduction of the clustering and G-FREEZE results is guaranteed only on macOS arm64 (the reference machine). On Windows these 4 checks were reported to fail, attributed to tiny floating-point differences (~1e-7 in PCA/embeddings, 1 ulp in mutual information); the root cause has not been confirmed with raw failure output. The freeze hash check itself passes. **DEC-47 (proposed, test-only):** outside the reference environment the 4 checks now compare continuous values within documented tolerances and keep discrete values exact; this has **not yet been verified on Windows**. `python train_evaluate.py --config config.json` still compares byte-for-byte and may fail on non-reference hardware (unconfirmed, left open).
-  - `checks/test_clustering.py::test_quality_results_recomputed_from_saved_assignments`
-  - `checks/test_clustering.py::test_reloaded_models_reproduce_assignments`
-  - `checks/test_gfreeze.py::test_verify_mode_reproduces_without_writing`
-  - `checks/test_gfreeze.py::test_changing_test_labels_leaves_predictions_identical`
+- **Reproduction:** bit-identical reproduction of the clustering and G-FREEZE results is guaranteed only on macOS arm64 (the reference machine). **DEC-47 (proposed, test-only):** outside the reference environment, checks compare continuous values within documented tolerances and keep discrete values and hashes exact; the strict comparison path is exercised on every platform with controlled, locally computed inputs instead of being skipped.
+  - **Windows result reported on 2026-12-15 (Windows 11), before the latest test revision:** 574 passed, 3 skipped, 1 failed. The four checks that originally failed now pass (`test_clustering.py::test_quality_results_recomputed_from_saved_assignments`, `::test_reloaded_models_reproduce_assignments`, `test_gfreeze.py::test_verify_mode_reproduces_without_writing`, `::test_changing_test_labels_leaves_predictions_identical`). The remaining failure, `test_clustering.py::test_reload_check_detects_errors[reference]`, came from a PCA projection difference of about 4e-7 between Windows and the saved results. The strict comparison failed on that difference before it reached the intentionally corrupted assignment. That check has since been revised (controlled baselines; the three skips removed). **The revised checks have not yet been run on Windows.**
+  - **Confirmed limitation:** on Windows, `python train_evaluate.py --config config.json` fails with `ReproducibilityError` because the saved official results are not reproduced byte-for-byte there. The production verify mode (DEC-24) is deliberately strict and unchanged; byte-identical reproduction is guaranteed on the reference machine only (DEC-33). The freeze hash check itself passes on Windows.
 - **`python data.py explore`:** on other hardware, `results/stage1a/train_category_summary.csv` gets the same rows, but categories with equal counts may come out in a different order.
 - **VS Code:** `.vscode/settings.json` points to `.venv/bin/python`; on Windows select `.venv\Scripts\python.exe` manually ("Python: Select Interpreter").
 

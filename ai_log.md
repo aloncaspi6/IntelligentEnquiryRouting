@@ -1353,3 +1353,27 @@ The student reported, from their own direct SDK test outside the app, 504 DEADLI
 
 ### Files
 `checks/crossplatform.py` (new), `checks/test_clustering.py`, `checks/test_gfreeze.py`, `SPEC.md`, `PROJECT_STATUS.md`, `docs/HANDOFF.md`, `README.md`, `ai_log.md`. Not committed.
+
+## Interaction #43 — Checking/debugging: controlled baselines for the cross-platform negative checks (DEC-47 revision)
+- **Date:** 2026-12-15
+- **Tool / model:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`)
+- **Category:** Checking/debugging (test design)
+- **Corrected / rejected suggestion:** Yes. The AI's own DEC-47 negative check (#42) was wrong. `test_reload_check_detects_errors[reference]` used the rerun projection as its strict baseline, so on Windows it failed on a natural ~4e-7 platform difference before reaching the deliberately corrupted assignment. It was corrected with controlled baselines; the test was not skipped.
+
+### Prompt (excerpt)
+> We received actual Windows verification results: 574 passed, 3 skipped, 1 failed. The four original failing tests now pass. … Do not fix this by simply skipping the test. … The objective is to exercise both strict and tolerant error-detection paths on every platform using controlled inputs. Also review the three existing platform-dependent skips. … Do not force byte-identical real-data reproduction on non-reference platforms. … Windows also confirmed that train_evaluate.py --config config.json fails with ReproducibilityError … Document this confirmed limitation, but do not modify production code or fingerprinted files. … Keep DEC-47 pending until the next actual Windows verification.
+
+### What the AI did
+- **`checks/test_clustering.py`:** a locally recomputed quality input: ARI, entropy, MI, shuffled MI and their summaries, recomputed on the machine from the saved integer assignments. A local reload baseline: the saved PCA applied on the machine to the fresh embeddings, with the saved models' assignments of that projection. The reload negative check is split into `test_reload_check_detects_projection_errors` and `test_reload_check_detects_assignment_errors`. Each negative check first asserts that its unmutated input passes and then matches the assertion for the mutated value. The two strict-path skips are replaced by strict checks on the controlled inputs; real data is compared strictly only on the reference environment, where the controlled inputs must also equal the saved results exactly.
+- **`checks/test_gfreeze.py`:** a second independent same-machine rerun of the official evaluation (`repeat_run`); the strict test-output comparison runs on every platform between the two same-machine reruns (and against the saved outputs only on the reference environment); this skip is removed too. The negative check also asserts that each unmutated input passes.
+- **Documentation:** README (Windows result, confirmed `ReproducibilityError` limitation), SPEC DEC-47 (e) and (g), PROJECT_STATUS, HANDOFF. Production code, fingerprinted files, frozen artifacts and Stage 7 records are unchanged.
+
+### Executed verification (actual output, macOS)
+- `pytest checks` → 580 passed, 0 skipped.
+- Simulated Windows run (temporary pytest plugin outside the repository: non-reference environment forced, 4e-7 added to the Stage 4 rerun projection): the clustering and G-FREEZE checks → 64 passed; the previous version of `test_clustering.py` under the same simulation → `test_reload_check_detects_errors[reference]` failed with "Regex pattern did not match" (the Windows failure) and one variant skipped.
+- `train_evaluate.py --config config.json` → freeze verified; `test-06de1b2430ad` reproduced; Stage 3 and Stage 4 reruns reproduce.
+- Stage 7 fingerprint checks (`test_configuration_fingerprint_matches_the_current_project`, `test_feature_leaves_the_fingerprinted_agent_code_unchanged`) pass; `git diff --check` clean.
+- **Not done:** the revised checks have not been run on Windows; DEC-47 remains pending.
+
+### Files
+`checks/test_clustering.py`, `checks/test_gfreeze.py`, `SPEC.md`, `PROJECT_STATUS.md`, `docs/HANDOFF.md`, `README.md`, `ai_log.md`. Not committed.
