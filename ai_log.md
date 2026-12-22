@@ -18,7 +18,7 @@ Required by the project specification (PDF p.23, SPEC.md SW-08..SW-10).
 | Checking / debugging | 2 | 25 | #4, #6, #8, #9, #11, #13, #14, #16, #18, #22, #23, #24, #26, #27, #28, #30, #32, #33, #34, #36, #38, #39, #42, #43, #45 |
 | Corrected or rejected suggestion | ≥ 2 | 7 | #2 (student corrections to the AI-written spec), #6 (student corrections to AI-written tests), #9 (student corrections to the AI's Stage 2 test and missing overwrite safeguard), #24 (five independent-review corrections to the AI's Stage 6 code), #26 (student corrections to the AI's Stage 7 validators and quota guard), #27 (independent-review corrections to five validator edge cases), #43 (correction of the AI's DEC-47 negative check, exposed by the Windows run the student arranged and directed by the student) |
 
-_Tracker verified against the entries on 2026-12-15. #44 (the ChatGPT-assisted production of the demonstration video, student-reported) is recorded for transparency but not counted: no prompt or response excerpts were provided to this log. #40–#42 and #45 contain no corrected suggestion. Earlier verification: 2026-12-09. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23, #25 and #28–#39 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6, #9, #24, #26, #27 and #43 (corrections of AI output raised by the student or by the review or verification the student arranged) are counted._
+_Tracker updated on 2026-12-22: #46 (ChatGPT-assisted final report, student-reported, with Claude Code's check of the calculations) is recorded for transparency but not counted, for the same reason as #44, so the counts above are unchanged and equal those cited in `report.pdf`. Tracker verified against the entries on 2026-12-15. #44 (the ChatGPT-assisted production of the demonstration video, student-reported) is recorded for transparency but not counted: no prompt or response excerpts were provided to this log. #40–#42 and #45 contain no corrected suggestion. Earlier verification: 2026-12-09. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23, #25 and #28–#39 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6, #9, #24, #26, #27 and #43 (corrections of AI output raised by the student or by the review or verification the student arranged) are counted._
 
 ## Roles and review record
 
@@ -28,6 +28,7 @@ _Tracker verified against the entries on 2026-12-15. #44 (the ChatGPT-assisted p
 | Generated work | Claude Code (Claude Opus 5.5) | Specification and docs, `data.py`, checks, data outputs, and the verification runs recorded below |
 | Independent review | ChatGPT, via the GitHub repository (arranged by the student) | Reported by the student: reviewed Stage 2 (classification results and model selection) and the pre-Stage-3 cleanup before approving them; the Stage 2 review led to the two cleanup items in #9, and the later review noted that test config fixtures must be adapted at G-FREEZE (deferred; see PROJECT_STATUS.md). Earlier it reviewed Stages 0, 1A, 1B and the pre-Stage-2 cleanup, including checking all 1,530 development messages against the original BANKING77 `train.csv`; the student then approved and committed. **The review's prompts and responses are not recorded here.** If the student wants it to count as a logged interaction, it should be added as its own entry with real prompt/response excerpts. |
 | Demonstration video production (Stage 8) | ChatGPT, used by the student (student-reported) | Assisted the student in developing an external Python recording and editing script (browser automation of the real Streamlit app; captions, annotations, progress indicators, opening and closing cards) and with editing and presentation; see #44. The analysis-agent run inside the video used Gemini through the application itself. The student reviewed and approved the final video. |
+| Final report (Stage 8) | ChatGPT, used by the student (student-reported) | Assisted the student in preparing, reviewing and revising `report.pdf`, including verification of calculations; see #46. The prompts and responses are not recorded here. |
 
 | Approval | Evidence |
 |---|---|
@@ -1422,3 +1423,30 @@ The student reported, from their own direct SDK test outside the app, 504 DEADLI
 
 ### Files
 `README.md`, `PROJECT_STATUS.md`, `docs/HANDOFF.md`, `ROADMAP.md`, `SPEC.md`, `ai_log.md`. Not committed.
+
+## Interaction #46 — Final report: preparation, review and revision (external tool, student-reported) and check of its calculations (Stage 8)
+- **Date:** report file created 2026-12-22 (PDF metadata); calculation check 2026-12-22
+- **Tool / model:** ChatGPT, used by the student (the PDF's embedded Content Credentials name ChatGPT, `gpt-6-2-chat-thinking`); Claude Code (Claude Opus 5.6, `claude-opus-5-6`) for the check under "Executed verification"
+- **Category:** Report preparation and checking. **Not counted in the tracker:** the ChatGPT prompts and responses were not provided to this log.
+- **Corrected / rejected suggestion:** Not recorded. No specific ChatGPT suggestion was reported to this log as corrected or rejected.
+
+### What happened (as reported by the student; not observed by Claude Code)
+- ChatGPT assisted the student in preparing, reviewing and revising the final report (`report.pdf`).
+- This assistance included verification of the report's calculations. Which calculations ChatGPT checked, and how, was not reported to this log.
+- The report itself discloses AI assistance with "design, implementation, debugging and report preparation" (p. 20).
+
+### Student decision
+The student added `report.pdf` to the repository root as the final report and instructed that it be marked complete and not modified.
+
+### Executed verification (by Claude Code, macOS, 2026-12-22; separate from ChatGPT's checks)
+- **Recalculation from the saved results** (temporary read-only script outside the repository): 181 reported values compared, 181 match at the reported precision. Covered:
+  - accuracy, macro-F1 and log-loss for four models on four subsets (Table 4); review coverage and error at five thresholds (Table 9);
+  - expected calibration error, the Wilson intervals and normalized mutual information, which are not stored in any results file;
+  - the ARI and mutual-information values of Table 11, and the worked entropy, mutual-information and log-loss examples;
+  - the TF-IDF versus MiniLM loss difference, and the campaign pass counts, token totals and times.
+- **Limits:** the bootstrap interval was compared with `results/bootstrap.csv`, not resampled. The shuffle ranges, the per-class and reliability-bin tables, the group descriptions, the manual-comparison figures and the literature references were not rechecked.
+- **Content:** the text of all 23 pages was extracted; the five required sections (SUB-03) are present; no API key, e-mail address or local path was found. The page layout and figures were not visually inspected.
+- **Integrity:** `report.pdf` unchanged by this work (SHA-256 `63cfc99713d57de64c61bb07950460ff772bc4cefb1531711f30f4ab6f65581a`).
+
+### Files
+`report.pdf` (new). Documentation synchronized by Claude Code: `README.md`, `PROJECT_STATUS.md`, `SPEC.md`, `ROADMAP.md`, `docs/HANDOFF.md`, `ai_log.md`. Not committed.
