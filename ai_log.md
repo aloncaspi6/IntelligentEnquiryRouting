@@ -15,10 +15,10 @@ Required by the project specification (PDF p.23, SPEC.md SW-08..SW-10).
 |---|---|---|---|
 | Design | 2 | 3 | #1, #2, #20 |
 | Implementation | 2 | 16 | #3, #5, #7, #10, #12, #15, #17, #19, #21, #25, #29, #31, #35, #37, #40, #41 |
-| Checking / debugging | 2 | 25 | #4, #6, #8, #9, #11, #13, #14, #16, #18, #22, #23, #24, #26, #27, #28, #30, #32, #33, #34, #36, #38, #39, #42, #43, #45 |
-| Corrected or rejected suggestion | ≥ 2 | 7 | #2 (student corrections to the AI-written spec), #6 (student corrections to AI-written tests), #9 (student corrections to the AI's Stage 2 test and missing overwrite safeguard), #24 (five independent-review corrections to the AI's Stage 6 code), #26 (student corrections to the AI's Stage 7 validators and quota guard), #27 (independent-review corrections to five validator edge cases), #43 (correction of the AI's DEC-47 negative check, exposed by the Windows run the student arranged and directed by the student) |
+| Checking / debugging | 2 | 29 | #4, #6, #8, #9, #11, #13, #14, #16, #18, #22, #23, #24, #26, #27, #28, #30, #32, #33, #34, #36, #38, #39, #42, #43, #45, #47, #48, #50, #51 |
+| Corrected or rejected suggestion | ≥ 2 | 8 | #2 (student corrections to the AI-written spec), #6 (student corrections to AI-written tests), #9 (student corrections to the AI's Stage 2 test and missing overwrite safeguard), #24 (five independent-review corrections to the AI's Stage 6 code), #26 (student corrections to the AI's Stage 7 validators and quota guard), #27 (independent-review corrections to five validator edge cases), #43 (correction of the AI's DEC-47 negative check, exposed by the Windows run the student arranged and directed by the student), #48 (student correction of the AI's overstated cause of the Windows differences) |
 
-_Tracker updated on 2026-12-22: #46 (ChatGPT-assisted final report, student-reported, with Claude Code's check of the calculations) is recorded for transparency but not counted, for the same reason as #44, so the counts above are unchanged and equal those cited in `report.pdf`. Tracker verified against the entries on 2026-12-15. #44 (the ChatGPT-assisted production of the demonstration video, student-reported) is recorded for transparency but not counted: no prompt or response excerpts were provided to this log. #40–#42 and #45 contain no corrected suggestion. Earlier verification: 2026-12-09. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23, #25 and #28–#39 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6, #9, #24, #26, #27 and #43 (corrections of AI output raised by the student or by the review or verification the student arranged) are counted._
+_Tracker updated on 2026-12-27: #47, #48, #50 and #51 added (checking/debugging; #50 and #51 took place on 2026-12-26 and were logged afterwards, with prompts and excerpts supplied by the student); #48 contains a student correction and is counted as corrected. #49 (report PDF reviewed and edited in a separate Claude session, student-reported) is recorded for transparency but not counted. Supplementary entries not counted: #44, #46 and #49 (3). `report.pdf` cites the earlier counts (3 / 16 / 25; 7 corrected or rejected; 1 supplementary). Earlier update, 2026-12-22: #46 (ChatGPT-assisted final report, student-reported, with Claude Code's check of the calculations) is recorded for transparency but not counted, for the same reason as #44, so the counts at that time were unchanged and equal to those cited in `report.pdf`. Tracker verified against the entries on 2026-12-15. #44 (the ChatGPT-assisted production of the demonstration video, student-reported) is recorded for transparency but not counted: no prompt or response excerpts were provided to this log. #40–#42 and #45 contain no corrected suggestion. Earlier verification: 2026-12-09. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23, #25 and #28–#39 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6, #9, #24, #26, #27, #43 and #48 (corrections of AI output raised by the student or by the review or verification the student arranged) are counted._
 
 ## Roles and review record
 
@@ -29,6 +29,7 @@ _Tracker updated on 2026-12-22: #46 (ChatGPT-assisted final report, student-repo
 | Independent review | ChatGPT, via the GitHub repository (arranged by the student) | Reported by the student: reviewed Stage 2 (classification results and model selection) and the pre-Stage-3 cleanup before approving them; the Stage 2 review led to the two cleanup items in #9, and the later review noted that test config fixtures must be adapted at G-FREEZE (deferred; see PROJECT_STATUS.md). Earlier it reviewed Stages 0, 1A, 1B and the pre-Stage-2 cleanup, including checking all 1,530 development messages against the original BANKING77 `train.csv`; the student then approved and committed. **The review's prompts and responses are not recorded here.** If the student wants it to count as a logged interaction, it should be added as its own entry with real prompt/response excerpts. |
 | Demonstration video production (Stage 8) | ChatGPT, used by the student (student-reported) | Assisted the student in developing an external Python recording and editing script (browser automation of the real Streamlit app; captions, annotations, progress indicators, opening and closing cards) and with editing and presentation; see #44. The analysis-agent run inside the video used Gemini through the application itself. The student reviewed and approved the final video. |
 | Final report (Stage 8) | ChatGPT, used by the student (student-reported) | Assisted the student in preparing, reviewing and revising `report.pdf`, including verification of calculations; see #46. The prompts and responses are not recorded here. |
+| Final report PDF (Stage 8) | Claude, in a separate session used by the student (student-reported) | Reviewed and edited the report PDF; see #49. The prompts and responses are not recorded here. |
 
 | Approval | Evidence |
 |---|---|
@@ -59,6 +60,7 @@ _Tracker updated on 2026-12-22: #46 (ChatGPT-assisted final report, student-repo
 | Stage 6 committed and reviewed (2026-12-06) | Commit `317edd2` ("stage 6") by the student. Student: "An independent ChatGPT review of commit 317edd2 has confirmed that the Stage 6 architecture, saved results, worked-request answers and frozen-artifact preservation are correct. Before final Stage 6 approval, investigate the following review findings". **Final approval pending.** |
 | Stage 6 live run (2026-12-06) | Student: "I have configured my Gemini API key in .env." Then: "I approve option B: use gemini-3.6-flash, provided it remains available on the free tier." **Stage 6 is awaiting independent review and approval.** |
 | Demonstration video approved (2026-12-15) | Student: "We have completed and approved the final three-minute demonstration video for Stage 8. The video and its corresponding agent trace have been added to the repository and pushed to main." Commit `e70a487` ("Final video"). Stage 8 as a whole is not complete. |
+| DEC-47 finally approved (2026-12-27) | Student: "I have read DEC-47 and its correction and I approve them. Record this as my final approval, dated today." |
 
 ---
 
@@ -1450,3 +1452,123 @@ The student added `report.pdf` to the repository root as the final report and in
 
 ### Files
 `report.pdf` (new). Documentation synchronized by Claude Code: `README.md`, `PROJECT_STATUS.md`, `SPEC.md`, `ROADMAP.md`, `docs/HANDOFF.md`, `ai_log.md`. Not committed.
+
+## Interaction #47 — Checking/debugging: diagnosis of the Windows `ReproducibilityError`
+- **Date:** 2026-12-27
+- **Tool / model:** Claude Code (Claude Opus 5.6, `claude-opus-5-6`), on Windows 11
+- **Category:** Checking/debugging (cross-platform reproducibility)
+- **Corrected / rejected suggestion:** No in this interaction; the wording of the cause was corrected by the student in #48.
+
+### Prompt (full text, original spelling)
+> the report says that there is an isue in the project with windows. i want you to search it and tell me exactly what the problem is, why is it there, and your reccomndetion to how fix it
+
+### What the AI did (response excerpt)
+> The app, models and predictions work correctly on Windows. The problem is one command, the freeze verification. … Even with identical numbers, the command could never pass on Windows. … Don't change `train_evaluate.py`, and don't regenerate the results on Windows.
+
+- Read the report's Windows statement (p. 20), DEC-47, the verification code and the student's log of the failed run (2026-12-26).
+- Reran the verification steps with a temporary script outside the repository; outputs went to a temporary folder and no project file was written.
+- Recommended leaving the code unchanged and updating DEC-47 with the measurements. As an option, it described a separate read-only script with tolerances (`verify_crossplatform.py`).
+
+### Student decision
+Update DEC-47 only; leave all code unchanged; do not create `verify_crossplatform.py` (see #48).
+
+### Executed verification (actual output, Windows 11, Python 3.11.9, torch 2.15.0+cpu, at `8a5b6e5`)
+- Official test evaluation: predicted categories, review statuses and review outcomes identical. Largest differences: probabilities 2.2e-6, mean log-loss 1.3e-8, bootstrap resample differences 8.2e-8.
+- By model: frequency baseline 0; TF-IDF 4.4e-16; MiniLM 1.5e-6; Route 2.2e-6.
+- Stage 3 rerun: temperature 0.7651892301 against the saved 0.7651891597. Stage 4 rerun: all assignments identical; distance to centre 3.6e-7, membership probability 1.8e-4.
+- Fit embeddings: the hash differs from the reference and repeats exactly on this machine. One thread instead of four changes the embeddings by up to 1.7e-7; AVX2 instead of AVX-512 by up to 2.3e-7.
+- **Not done:** the checks were not run in this interaction (see #48); nothing was measured on macOS or Linux.
+
+### Files
+None changed. The measurements are recorded in `SPEC.md` ("DEC-47 correction (2026-12-27)").
+
+## Interaction #48 — Checking/debugging: DEC-47 correction, final approval and documentation synchronization
+- **Date:** 2026-12-27
+- **Tool / model:** Claude Code (Claude Opus 5.6, `claude-opus-5-6`), on Windows 11
+- **Category:** Checking/debugging (documentation consistency)
+- **Corrected / rejected suggestion:** Yes. In #47 the AI presented the numerical cause as established ("Main cause: the MiniLM encoder. PyTorch uses different low-level math …") and offered to record "the confirmed cause". The measurements do not prove this. The student required the wording "consistent with processor-dependent floating-point math in the MiniLM encoder", not as proven; only the platform and version comparison is stated as certain.
+
+### Prompts (excerpts)
+> Yes, update DEC-47 in SPEC.md and leave all code unchanged. Do not create verify_crossplatform.py. … Keep the original DEC-47 text and add a dated correction below it with the measurements. … State as certain that the command cannot pass on Windows, because it compares the platform and the Python and torch versions. … Describe the numerical cause as "consistent with processor-dependent floating-point math in the MiniLM encoder", not as proven. … First confirm that SPEC.md and ROADMAP.md are not in models/freeze_manifest.json or in any other fingerprint.
+
+> Yes, update PROJECT_STATUS.md and ai_log.md. … I have read DEC-47 and its correction and I approve them. Record this as my final approval, dated today. … Don't touch code, config.json, models/, data/, results/ or report.pdf.
+
+### What the AI did
+- Confirmed that `SPEC.md` and `ROADMAP.md` are not in the freeze manifest, `agent_evaluation.CODE_FILES` or `config_fingerprint`.
+- `SPEC.md`: added the "DEC-47 correction (2026-12-27)" row below the unchanged DEC-47 row; updated the decision summary; recorded the final approval.
+- `ROADMAP.md`, `PROJECT_STATUS.md`, `docs/HANDOFF.md`, `README.md`: matched the Windows statement and the DEC-47 approval, and corrected the statements that `report.pdf` was uncommitted.
+- `ai_log.md`: #47 to #51 and the tracker.
+
+### Student decision
+DEC-47 and its correction finally approved on 2026-12-27.
+
+### Executed verification (actual output, Windows 11)
+- `pytest checks` after the `SPEC.md` and `ROADMAP.md` changes, run as three parallel groups covering every check file → 180 + 223 + 178 = 581 passed.
+- `pytest checks` after the changes to the other four files (before #50 and #51 were added), run as four parallel groups → 237 + 176 + 71 + 97 = 581 passed.
+- `git diff --check` clean; only documentation files changed.
+
+### Files
+`SPEC.md`, `ROADMAP.md`, `PROJECT_STATUS.md`, `docs/HANDOFF.md`, `README.md`, `ai_log.md`.
+
+## Interaction #49 — Final report: review and editing of the PDF in a separate Claude session (student-reported; Stage 8)
+- **Date:** not reported to this log. The latest committed revision of `report.pdf` is `8a5b6e5` (2026-12-26).
+- **Tool / model:** Claude, in a session separate from this one, used by the student; the model was not reported
+- **Category:** Report preparation. **Not counted in the tracker:** the prompts and responses were not provided to this log.
+- **Corrected / rejected suggestion:** Not recorded.
+
+### What happened (as reported by the student; not observed in this session)
+- The report PDF was reviewed and edited with a separate Claude session. Which changes that session made was not reported to this log.
+
+### Executed verification (this session, read-only)
+- The current `report.pdf` has 23 pages and SHA-256 `d9213c6c84cd267149c9e5db7c0886b1d3d991326469409235f496217418276f`. It differs from the version checked in #46 (`63cfc997…581a`). The 181-value recalculation in #46 was **not** repeated on the current version.
+
+### Files
+`report.pdf` (committed by the student in `8a5b6e5`; not modified in #47 or #48).
+
+## Interaction #50 — Checking/debugging: review of the project and the final report
+- **Date:** 2026-12-26 (logged on 2026-12-27, after #47 to #49)
+- **Tool / model:** Claude Code, in a local session separate from #47 to #49; the model was not reported to this log
+- **Category:** Checking/debugging (project and report review)
+- **Corrected / rejected suggestion:** No.
+
+### Prompt (exact text, original spelling; supplied by the student)
+> i want you to review, read, and understand the project. after you finished to search for everything to make it perfect please read the report pdf file. this is our report on this project. check if its has anything wrong or even inaccurate. dont change or write just tell my about your conclutions
+
+### What the AI did (response excerpt, supplied by the student)
+> The Windows claim failed here (p. 20, p. 22). The report says a team member ran the freeze-verification command successfully on Windows on 21 Dec.
+
+The rest of the response is not recorded here.
+
+### Student decision
+The Windows claim was corrected in `README.md`, `PROJECT_STATUS.md` and `docs/HANDOFF.md` (#51). The current `report.pdf` also states that the strict command stops with `ReproducibilityError` on Windows (pp. 20 and 22).
+
+### Executed verification
+- The git-ignored local log `windows_verify.log` (2026-12-26) shows `train_evaluate.py --config config.json` ending with `ReproducibilityError` on this Windows machine, with nothing overwritten. `PROJECT_STATUS.md` records the run at commit `c25b52f`.
+- The failure was reproduced and measured on 2026-12-27 (#47).
+
+### Files
+None changed by the review (the prompt asked for conclusions only).
+
+## Interaction #51 — Checking/debugging: correction of the 21 December Windows claim in the documentation
+- **Date:** 2026-12-26 (logged on 2026-12-27)
+- **Tool / model:** Claude Code; the model was not reported to this log
+- **Category:** Checking/debugging (documentation consistency)
+- **Corrected / rejected suggestion:** No. The corrected claim was a team member's report, not an AI suggestion.
+
+### Prompt (beginning of the prompt, exact text; supplied by the student)
+> Correct the 21 Dec Windows claim in README.md, PROJECT_STATUS.md and docs/HANDOFF.md. State that on Windows 11 all 581 checks pass, but train_evaluate.py ends with ReproducibilityError because of small floating-point and recorded-version differences, while predictions, review decisions and group assignments are identical.
+
+This prompt requested the documentation correction. It is not the prompt for the Windows check itself, which is not recorded in this log.
+
+### What the AI did (response excerpt, supplied by the student)
+> Only those three files changed, and nothing is staged or committed.
+
+### Student decision
+The student committed the three corrected files, together with the revised `report.pdf`, in `8a5b6e5`.
+
+### Executed verification
+- Checked in Git on 2026-12-27: `8a5b6e5` changes `README.md`, `PROJECT_STATUS.md`, `docs/HANDOFF.md` and `report.pdf` only, and the three documents contain the requested statement.
+- `SPEC.md` and `ROADMAP.md` still carried the earlier claim; they were corrected in #48.
+
+### Files
+`README.md`, `PROJECT_STATUS.md`, `docs/HANDOFF.md` (committed by the student in `8a5b6e5`).
