@@ -71,14 +71,14 @@ app.py (Streamlit) ──loads saved artifacts──► screens 1–4
 checks/  (pytest: splits, leakage, probabilities, scores, tool validation, agent limits)
 ```
 
-| Module | Responsibility |
-|---|---|
-| `app.py` | Five screens, controls, plots, source views, CSV downloads |
+| Module | Responsibility                                                                     |
+|---|------------------------------------------------------------------------------------|
+| `app.py` | Five screens, controls, plots, source views, CSV downloads.                        |
 | `data.py` / `models.py` | Development subsets, representations, classifiers, temperature scaling, clustering |
-| `train_evaluate.py` | Comparisons and frozen test evaluation; saves models/results |
-| `tools.py` | Agent tool functions, schemas, registry, validation, JSON results |
-| `agent.py` / `llm_client.py` | Bounded agent loop, provider adapter, trace saving |
-| `checks/` | Automated checks |
+| `train_evaluate.py` | Comparisons and frozen test evaluation; saves models/results                       |
+| `tools.py` | Agent tool functions, schemas, registry, validation, JSON results                  |
+| `agent.py` / `llm_client.py` | Bounded agent loop, provider adapter, trace saving                                 |
+| `checks/` | Automated checks                                                                   |
 
 Methods (from the specification): category-frequency baseline; TF-IDF (unigrams + bigrams) + multinomial logistic regression; frozen `sentence-transformers/all-MiniLM-L6-v2` embeddings + logistic regression; C ∈ {0.1, 1, 10} chosen by selection log-loss; temperature scaling on a calibration subset; review threshold from {0.5,…,0.9}; PCA(20) + K-means / diagonal GMM clustering. Full requirements: [SPEC.md](SPEC.md). Stage plan: [ROADMAP.md](ROADMAP.md).
 
