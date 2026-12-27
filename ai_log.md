@@ -18,7 +18,7 @@ Required by the project specification (PDF p.23, SPEC.md SW-08..SW-10).
 | Checking / debugging | 2 | 29 | #4, #6, #8, #9, #11, #13, #14, #16, #18, #22, #23, #24, #26, #27, #28, #30, #32, #33, #34, #36, #38, #39, #42, #43, #45, #47, #48, #50, #51 |
 | Corrected or rejected suggestion | ≥ 2 | 8 | #2 (student corrections to the AI-written spec), #6 (student corrections to AI-written tests), #9 (student corrections to the AI's Stage 2 test and missing overwrite safeguard), #24 (five independent-review corrections to the AI's Stage 6 code), #26 (student corrections to the AI's Stage 7 validators and quota guard), #27 (independent-review corrections to five validator edge cases), #43 (correction of the AI's DEC-47 negative check, exposed by the Windows run the student arranged and directed by the student), #48 (student correction of the AI's overstated cause of the Windows differences) |
 
-_Tracker updated on 2026-12-27: #47, #48, #50 and #51 added (checking/debugging; #50 and #51 took place on 2026-12-26 and were logged afterwards, with prompts and excerpts supplied by the student); #48 contains a student correction and is counted as corrected. #49 (report PDF reviewed and edited in a separate Claude session, student-reported) is recorded for transparency but not counted. Supplementary entries not counted: #44, #46 and #49 (3). `report.pdf` cites the earlier counts (3 / 16 / 25; 7 corrected or rejected; 1 supplementary). Earlier update, 2026-12-22: #46 (ChatGPT-assisted final report, student-reported, with Claude Code's check of the calculations) is recorded for transparency but not counted, for the same reason as #44, so the counts at that time were unchanged and equal to those cited in `report.pdf`. Tracker verified against the entries on 2026-12-15. #44 (the ChatGPT-assisted production of the demonstration video, student-reported) is recorded for transparency but not counted: no prompt or response excerpts were provided to this log. #40–#42 and #45 contain no corrected suggestion. Earlier verification: 2026-12-09. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23, #25 and #28–#39 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6, #9, #24, #26, #27, #43 and #48 (corrections of AI output raised by the student or by the review or verification the student arranged) are counted._
+_Tracker updated on 2026-12-27 (second update): #52 (final editorial revision of `report.pdf`) is supplementary and not counted, so the counted totals are unchanged (3 design / 16 implementation / 29 checking; 8 corrected or rejected) and equal those cited in the final `report.pdf` (p. 22). Supplementary entries are now #44, #46, #49 and #52 (4); the report cites 3 because #52 records the revision of the report itself and was logged afterwards. First update on 2026-12-27: #47, #48, #50 and #51 added (checking/debugging; #50 and #51 took place on 2026-12-26 and were logged afterwards, with prompts and excerpts supplied by the student); #48 contains a student correction and is counted as corrected. #49 (report PDF reviewed and edited in a separate Claude session, student-reported) is recorded for transparency but not counted. Supplementary entries not counted at that time: #44, #46 and #49 (3). The `report.pdf` committed in `8a5b6e5` cited the earlier counts (3 / 16 / 25; 7 corrected or rejected; 1 supplementary). Earlier update, 2026-12-22: #46 (ChatGPT-assisted final report, student-reported, with Claude Code's check of the calculations) is recorded for transparency but not counted, for the same reason as #44, so the counts at that time were unchanged and equal to those cited in `report.pdf`. Tracker verified against the entries on 2026-12-15. #44 (the ChatGPT-assisted production of the demonstration video, student-reported) is recorded for transparency but not counted: no prompt or response excerpts were provided to this log. #40–#42 and #45 contain no corrected suggestion. Earlier verification: 2026-12-09. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23, #25 and #28–#39 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6, #9, #24, #26, #27, #43 and #48 (corrections of AI output raised by the student or by the review or verification the student arranged) are counted._
 
 ## Roles and review record
 
@@ -30,6 +30,7 @@ _Tracker updated on 2026-12-27: #47, #48, #50 and #51 added (checking/debugging;
 | Demonstration video production (Stage 8) | ChatGPT, used by the student (student-reported) | Assisted the student in developing an external Python recording and editing script (browser automation of the real Streamlit app; captions, annotations, progress indicators, opening and closing cards) and with editing and presentation; see #44. The analysis-agent run inside the video used Gemini through the application itself. The student reviewed and approved the final video. |
 | Final report (Stage 8) | ChatGPT, used by the student (student-reported) | Assisted the student in preparing, reviewing and revising `report.pdf`, including verification of calculations; see #46. The prompts and responses are not recorded here. |
 | Final report PDF (Stage 8) | Claude, in a separate session used by the student (student-reported) | Reviewed and edited the report PDF; see #49. The prompts and responses are not recorded here. |
+| Final editorial report revision (Stage 8) | Claude Code (Claude Opus 5.6) | Reworded the reproducibility statements on pp. 20 and 22 of `report.pdf` at the student's request; see #52 (supplementary, not counted). |
 
 | Approval | Evidence |
 |---|---|
@@ -1572,3 +1573,38 @@ The student committed the three corrected files, together with the revised `repo
 
 ### Files
 `README.md`, `PROJECT_STATUS.md`, `docs/HANDOFF.md` (committed by the student in `8a5b6e5`).
+
+## Interaction #52 — SUPPLEMENTARY (not counted): final editorial revision of the report (Stage 8)
+- **Date:** 2026-12-27
+- **Tool / model:** Claude Code (Claude Opus 5.6, `claude-opus-5-6`)
+- **Category:** Supplementary: report editing. **Not counted in the tracker** as design, implementation or checking/debugging: it changed only the wording of the report, not code, models or results.
+- **Corrected / rejected suggestion:** No.
+
+### Prompt (excerpts, exact text)
+> Perform the final revisions to `report.pdf` before submission.
+
+> Revise the reproducibility wording on pages 20 and 22. Use positive, accurate wording that clearly distinguishes application functionality from strict byte-identical reproduction
+
+> Modify only `report.pdf`. Do not modify any other file, retrain models, change frozen artifacts, stage, commit or push anything.
+
+### What the AI did
+- **p. 20:** replaced the text after the first sentence of the software-checks paragraph. It now gives the 2026-12-27 fresh-clone verification of `d2aded8`, names the reference environment, and says that the strict command reports a mismatch elsewhere. The measured Windows differences are kept.
+- **p. 22:** labelled `python train_evaluate.py --config config.json` as strict reproduction for the reference environment, and replaced the opening sentences of the paragraph below the commands.
+- The mentions of Linux and of `ReproducibilityError` were removed from the report. The Windows and Linux limits remain documented in `README.md`.
+
+### Response excerpt (new text, p. 20)
+> All 581 automated tests pass on both macOS and Windows 11. Exact byte-identical reproducibility was verified on the reference environment: macOS arm64, Python 3.11.5, with pinned dependency versions.
+
+These two sentences were supplied by the student in the prompt.
+
+### Student decision
+> I approve the updated report.pdf.
+
+### Executed verification
+- **Basis for the new date:** before the revision, Claude Code audited a fresh clone of `d2aded8` on macOS arm64 (2026-12-27): 581 checks passed and the strict command reproduced the frozen results (exit code 0). The Windows figures come from the earlier runs (#47, #50) and were not re-measured.
+- **Comparison with the version in `d2aded8`:** 23 pages; 21 pages pixel-identical at 150 dpi; pp. 20 and 22 differ only in the edited passages; all 124 links unchanged. Both edited pages were inspected visually.
+- **After the revision:** 581 checks passed and the freeze was verified on the working tree.
+- **SHA-256:** before `cecbe7652f8ce0dca427bf2fe481654892aa4da71b5cd60779ddfe4cdd783c92`; after `fae2415ad6f6c388c24ce116900a332829edcbd6dba3cd90782a27bb7aceafa6`.
+
+### Files
+`report.pdf`; then, on the student's separate request, `README.md`, `PROJECT_STATUS.md`, `SPEC.md`, `ROADMAP.md`, `docs/HANDOFF.md` and `ai_log.md`. Not committed when this entry was written.
