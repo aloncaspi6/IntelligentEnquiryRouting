@@ -1,0 +1,17 @@
+{"utc": "2026-12-28T17:13:52Z", "event": "session", "execution_id": "-", "already_used_today": 0, "daily_budget": 18, "reserve": 6, "hard_cap": 20, "max_executions": null, "requested": null, "used_at_start": 0}
+{"utc": "2026-12-28T17:13:52Z", "event": "start", "execution_id": "P01"}
+{"utc": "2026-12-28T17:13:59Z", "event": "done", "execution_id": "P01", "api_requests": 1}
+{"utc": "2026-12-28T17:14:00Z", "event": "start", "execution_id": "P02"}
+{"utc": "2026-12-28T17:14:17Z", "event": "done", "execution_id": "P02", "api_requests": 1}
+{"utc": "2026-12-28T17:14:17Z", "event": "start", "execution_id": "P03"}
+{"utc": "2026-12-28T17:14:44Z", "event": "done", "execution_id": "P03", "api_requests": 1}
+{"utc": "2026-12-28T17:14:44Z", "event": "start", "execution_id": "P04"}
+{"utc": "2026-12-28T17:18:06Z", "event": "done", "execution_id": "P04", "api_requests": 2}
+{"utc": "2026-12-28T17:18:06Z", "event": "start", "execution_id": "P05"}
+{"utc": "2026-12-28T17:21:20Z", "event": "done", "execution_id": "P05", "api_requests": 3}
+{"utc": "2026-12-28T17:21:20Z", "event": "start", "execution_id": "P06"}
+{"utc": "2026-12-28T17:21:21Z", "event": "done", "execution_id": "P06", "api_requests": 1}
+{"utc": "2026-12-28T17:21:21Z", "event": "start", "execution_id": "P07"}
+{"utc": "2026-12-28T17:22:02Z", "event": "done", "execution_id": "P07", "api_requests": 1}
+{"utc": "2026-12-28T17:22:03Z", "event": "start", "execution_id": "P08"}
+{"utc": "2026-12-28T17:23:39Z", "event": "done", "execution_id": "P08", "api_requests": 1}
