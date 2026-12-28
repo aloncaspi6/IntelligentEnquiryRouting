@@ -1,6 +1,6 @@
 # ROADMAP.md — Intelligent Enquiry Routing
 
-**Update (2026-12-28):** post-assessment revision ✅ (`b85a4d5`, `3eee6d1`); live re-test ✅ recorded, 6/8 passed (`2a7b7c8`); 664 checks pass on Windows 11. Details at the end of this file.
+**Update (2026-12-28):** post-assessment revision ✅ (`b85a4d5`, `3eee6d1`); live re-test ✅ recorded, 6/8 passed (`2a7b7c8`); 664 checks pass on Windows 11 and macOS; final 24-page `report.pdf` ✅. Remaining: the tag `resubmission-1` and resubmission. Details at the end of this file.
 
 **Progress (2026-12-27; Stage 8 in progress: final report ✅ `report.pdf`; fresh-clone audit ✅ `d2aded8`; demonstration video ✅ `e70a487`, student-approved; README deliverable links ✅; submission steps remain):** Stage 0 ✅ · Stage 1 (1A + 1B) ✅ · pre-Stage-2 cleanup ✅ · Stage 2 ✅ (`3e01aa4`) · pre-Stage-3 cleanup ✅ (`76e0547`) · Stage 3 ✅ (`493c912`) · Stage 4 ✅ (`9845393`) · G-FREEZE ✅ (`45c3744`) · Stage 5 ✅ (`76723d8`) · **Stage 6 ✅** (`317edd2` + review fixes `856503c`; independently reviewed and approved) · **Stage 7 ✅** · **post-evaluation UI revision ✅** (`c5f8948`) — all committed and pushed. **Latest verification: 581 checks pass and the frozen results are reproduced (2026-12-27, macOS arm64, fresh clone of `d2aded8`); all 581 also pass on Windows 11 (2026-12-27), where the strict freeze verification cannot pass (DEC-47 correction in SPEC.md).** No planned code development, model training or campaign execution remains. **Stage 7: CLOSED 2026-12-09** (independent review and student approval; final commit `396c2e9`. The post-evaluation UI usability revision was independently reviewed, approved by the student after manual inspection, and committed and pushed in `c5f8948`. Live campaign complete: 20/20 executions recorded after session 3 on 2026-12-09; original 13/20, C1 15/20, C1 + C2 16/20, C1 + C2 + C3 17/20; AMB-21 → C3 and AMB-22 → E12 kept failed, 2026-12-09; final analysis done 2026-12-09; original 13/20, corrected 17/20). **Stage 8: in progress** (done: final report, three-minute recording, README deliverable links, final fresh-clone and submission audit; remaining: commit and push of the approved `report.pdf` and the documentation (student); the final commit hash or release tag; assessor access to the private repository; submission).
 
@@ -148,14 +148,14 @@ Stage 1 is split into two approval steps.
 
 ## Stage 8 — Final Report and Submission
 
-> **Update (2026-12-28):** the repository is public, so no assessor access is needed. The report was revised after the assessment (24 pages, student-reported); see "Post-assessment revision" below. The status that follows is from before the assessment.
+> **Update (2026-12-28):** the repository is public, so no assessor access is needed. The report was revised after the assessment (24 pages); see "Post-assessment revision" below. The status that follows is from before the assessment.
 
 > **Status (2026-12-27): in progress, NOT complete.** Done: the final report (`report.pdf`, 23 pages, five required sections; ai_log #46, #49, #52; committed in `c25b52f`, revised in `8a5b6e5` and `d2aded8`; final version approved by the student 2026-12-27, uncommitted); the fresh-clone and submission audit of `d2aded8` (2026-12-27, macOS arm64: 581 checks pass, frozen results reproduced); the README deliverable links; and the three-minute demonstration recording ([`docs/demo.mp4`](docs/demo.mp4); 180 s, 1920 × 1080, 25 FPS; all five screens and the live p.20 worked request; trace `results/agent_traces/demonstrations/worked_request_video_9d4ec7a87b11.json`). The student approved it on 2026-12-15, and it was committed in `e70a487`. Remaining work:
 > - commit and push of the approved final report and the documentation (student);
 > - the final commit hash or release tag;
 > - assessor access to the private repository, and submission.
 >
-> The strict freeze verification is specific to the macOS arm64 reference environment. It cannot pass on Windows, because it compares the platform and the Python and torch versions; the success reported on 2026-12-21 was not reproduced (DEC-47 correction in SPEC.md). Linux is untested.
+> The strict freeze verification is specific to the macOS arm64 reference environment. It cannot pass on Windows, because it compares the platform and the Python and torch versions; the success reported on 2026-12-21 was not reproduced (DEC-47 correction in SPEC.md). Linux (note of 2026-12-28): the assessor's run of the original submission passed 580 of 581 checks; the one failure was the torch `+cpu` version suffix, which `checks/test_environment.py` now ignores. The full revised suite has not been recorded on Linux.
 
 - **Objectives:** written report, recording, final README, submission.
 - **Dependencies:** Stage 7.
@@ -166,9 +166,9 @@ Stage 1 is split into two approval steps.
 
 ## Post-assessment revision — approved 2026-12-28; implemented; live re-test run (6/8 passed)
 
-> **Result (2026-12-28, `gemini-3.6-flash`):** 8 executions, 11 API requests, 51,929 tokens, 6/8 passed. E12 passed 3/3; the follow-up, Q04 and Q10 passed. P06 failed with a Gemini 503, and P08 failed because the number check rejected the 11 in "`0` through `11`". Both stay official results (DEC-48(h)); the conditions were not changed after the results. Stage 7 stays 13/20 and 17/20. 664 checks pass on Windows 11.
+> **Result (2026-12-28, `gemini-3.6-flash`):** 8 executions, 11 API requests, 51,929 tokens, 6/8 passed. E12 passed 3/3; the follow-up, Q04 and Q10 passed. P06 failed with a Gemini 503, and P08 failed because the number check rejected the 11 in "`0` through `11`". Both stay official results (DEC-48(h)); the conditions were not changed after the results. Stage 7 stays 13/20 and 17/20. 664 checks pass on Windows 11. All 664 checks also pass on macOS (run by Alon on 2026-12-28, student-reported).
 >
-> The repository is public. The revised report has 24 pages; the new p. 22 is "Corrections after the assessment" (student-reported, ai_log #56). The `report.pdf` in the repository at `2a7b7c8` is still the earlier 23-page version, so the revised file must be committed before resubmission.
+> The repository is public. The final `report.pdf` has 24 pages, with the new p. 22 "Corrections after the assessment" (SHA-256 `da5b8463…8600`; evidence snapshot `0c6ae80`; ai_log #56). The resubmission tag will be `resubmission-1`, created by the student; the original tag `final-submission` stays unchanged.
 
 - **Objectives:** the lecturer's three improvements (unsaved-model requests, over-long messages, group count) and one environment-check fix, without changing any frozen artifact or Stage 7 record (DEC-48).
 - **Deliverables:** revised prompt, tools and Route screen; `checks/test_post_assessment.py`; `post_assessment.py` with the prepared plan in `results/post_assessment/run_plan.json`.
