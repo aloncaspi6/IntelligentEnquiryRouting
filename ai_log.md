@@ -15,10 +15,10 @@ Required by the project specification (PDF p.23, SPEC.md SW-08..SW-10).
 |---|---|---|---|
 | Design | 2 | 3 | #1, #2, #20 |
 | Implementation | 2 | 17 | #3, #5, #7, #10, #12, #15, #17, #19, #21, #25, #29, #31, #35, #37, #40, #41, #53 |
-| Checking / debugging | 2 | 30 | #4, #6, #8, #9, #11, #13, #14, #16, #18, #22, #23, #24, #26, #27, #28, #30, #32, #33, #34, #36, #38, #39, #42, #43, #45, #47, #48, #50, #51, #54 |
+| Checking / debugging | 2 | 31 | #4, #6, #8, #9, #11, #13, #14, #16, #18, #22, #23, #24, #26, #27, #28, #30, #32, #33, #34, #36, #38, #39, #42, #43, #45, #47, #48, #50, #51, #54, #55 |
 | Corrected or rejected suggestion | ≥ 2 | 8 | #2 (student corrections to the AI-written spec), #6 (student corrections to AI-written tests), #9 (student corrections to the AI's Stage 2 test and missing overwrite safeguard), #24 (five independent-review corrections to the AI's Stage 6 code), #26 (student corrections to the AI's Stage 7 validators and quota guard), #27 (independent-review corrections to five validator edge cases), #43 (correction of the AI's DEC-47 negative check, exposed by the Windows run the student arranged and directed by the student), #48 (student correction of the AI's overstated cause of the Windows differences) |
 
-_Tracker updated on 2026-12-28: #53 (post-assessment revision) added as implementation and #54 (E12 check fix) as checking; the counts cited in `report.pdf` (16 implementation, 29 checking) are from before them. Earlier: updated on 2026-12-27 (second update): #52 (final editorial revision of `report.pdf`) is supplementary and not counted, so the counted totals are unchanged (3 design / 16 implementation / 29 checking; 8 corrected or rejected) and equal those cited in the final `report.pdf` (p. 22). Supplementary entries are now #44, #46, #49 and #52 (4); the report cites 3 because #52 records the revision of the report itself and was logged afterwards. First update on 2026-12-27: #47, #48, #50 and #51 added (checking/debugging; #50 and #51 took place on 2026-12-26 and were logged afterwards, with prompts and excerpts supplied by the student); #48 contains a student correction and is counted as corrected. #49 (report PDF reviewed and edited in a separate Claude session, student-reported) is recorded for transparency but not counted. Supplementary entries not counted at that time: #44, #46 and #49 (3). The `report.pdf` committed in `8a5b6e5` cited the earlier counts (3 / 16 / 25; 7 corrected or rejected; 1 supplementary). Earlier update, 2026-12-22: #46 (ChatGPT-assisted final report, student-reported, with Claude Code's check of the calculations) is recorded for transparency but not counted, for the same reason as #44, so the counts at that time were unchanged and equal to those cited in `report.pdf`. Tracker verified against the entries on 2026-12-15. #44 (the ChatGPT-assisted production of the demonstration video, student-reported) is recorded for transparency but not counted: no prompt or response excerpts were provided to this log. #40–#42 and #45 contain no corrected suggestion. Earlier verification: 2026-12-09. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23, #25 and #28–#39 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6, #9, #24, #26, #27, #43 and #48 (corrections of AI output raised by the student or by the review or verification the student arranged) are counted._
+_Tracker updated on 2026-12-28 (second update): #55 (live re-test and documentation) added as checking; #56 (report revision, student-reported) is supplementary and not counted. Totals: 3 design / 17 implementation / 31 checking; 8 corrected or rejected; 5 supplementary (#44, #46, #49, #52, #56). First update on 2026-12-28: #53 (post-assessment revision) added as implementation and #54 (E12 check fix) as checking; the counts cited in `report.pdf` (16 implementation, 29 checking) are from before them. Earlier: updated on 2026-12-27 (second update): #52 (final editorial revision of `report.pdf`) is supplementary and not counted, so the counted totals are unchanged (3 design / 16 implementation / 29 checking; 8 corrected or rejected) and equal those cited in the final `report.pdf` (p. 22). Supplementary entries are now #44, #46, #49 and #52 (4); the report cites 3 because #52 records the revision of the report itself and was logged afterwards. First update on 2026-12-27: #47, #48, #50 and #51 added (checking/debugging; #50 and #51 took place on 2026-12-26 and were logged afterwards, with prompts and excerpts supplied by the student); #48 contains a student correction and is counted as corrected. #49 (report PDF reviewed and edited in a separate Claude session, student-reported) is recorded for transparency but not counted. Supplementary entries not counted at that time: #44, #46 and #49 (3). The `report.pdf` committed in `8a5b6e5` cited the earlier counts (3 / 16 / 25; 7 corrected or rejected; 1 supplementary). Earlier update, 2026-12-22: #46 (ChatGPT-assisted final report, student-reported, with Claude Code's check of the calculations) is recorded for transparency but not counted, for the same reason as #44, so the counts at that time were unchanged and equal to those cited in `report.pdf`. Tracker verified against the entries on 2026-12-15. #44 (the ChatGPT-assisted production of the demonstration video, student-reported) is recorded for transparency but not counted: no prompt or response excerpts were provided to this log. #40–#42 and #45 contain no corrected suggestion. Earlier verification: 2026-12-09. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23, #25 and #28–#39 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6, #9, #24, #26, #27, #43 and #48 (corrections of AI output raised by the student or by the review or verification the student arranged) are counted._
 
 ## Roles and review record
 
@@ -1697,3 +1697,69 @@ Pending: approval of the live re-test.
 
 ### Files
 `post_assessment.py`, `checks/test_post_assessment.py`, `results/post_assessment/run_plan.json`, `SPEC.md`, `PROJECT_STATUS.md`, `README.md`, `docs/HANDOFF.md`, `ai_log.md`. The agent, tools and prompt are unchanged. Not committed.
+
+## Interaction #55 — Checking/debugging: live post-assessment re-test and documentation
+- **Date:** 2026-12-28
+- **Tool / model:** live run: `python post_assessment.py run`, Gemini `gemini-3.6-flash`; documentation: Claude Code (Claude Opus 5.6, `claude-opus-5-6`)
+- **Category:** Checking/debugging
+- **Corrected / rejected suggestion:** No.
+
+### Live run
+Run by Alon on macOS (platform and operator student-reported; committed by Alon in `2a7b7c8`), with 0 requests reported as already used that day. Claude Code did not run it. The figures below were read from `results/post_assessment/`.
+
+| Execution | Question | Result | Requests | Tokens |
+|---|---|---|---|---|
+| P01 | E12 | passed | 1 | 4,215 |
+| P02 | E12 | passed | 1 | 3,946 |
+| P03 | E12 | passed | 1 | 4,037 |
+| P04 | F01 (follow-up) | passed | 2 | 11,888 |
+| P05 | Q04 | passed | 3 | 20,190 |
+| P06 | Q05 | **failed** (service) | 1 | 0 |
+| P07 | Q10 | passed | 1 | 3,810 |
+| P08 | Q11 | **failed** (`clarification_required`) | 1 | 3,843 |
+| **Total** | | **6/8** | **11** | **51,929** |
+
+- P06 (Q05): the only request returned a Gemini 503 (high demand). There is no retry by design, so no answer was given. This is a service failure and says nothing about the answer the agent would have given.
+- P08 (Q11, "Show me that group."): the agent asked for the method, k and group number, as intended, and described no group. It explained that the ID runs from "`0` through `11`" for k = 12. The number check rejects every number that no tool result, setting or question contains; 11 follows from k = 12 but is not stored, so the check rejected it.
+- Both failures stay official results. The conditions were not changed after the results.
+
+### Prompt for the documentation update (exact text)
+> The live post-assessment re-test is finished and committed in 2a7b7c8: 6/8 passed. E12 passed 3/3, F01, Q04 and Q10 passed, P06 failed with a Gemini 503, and P08 failed because the validator rejected the 11 in "0 through 11". Read results/post_assessment/ and update the documentation only. Do not change code, checks, results, models, data, config.json or report.pdf. Do not commit, push or call Gemini.
+>
+> 1. Update README.md, SPEC.md (DEC-48), PROJECT_STATUS.md, ROADMAP.md and docs/HANDOFF.md: the re-test was run on 2026-12-28 with gemini-3.6-flash, 11 API requests, 51,929 tokens, 6/8 passed. Keep both failures as official results and explain them. The conditions were not changed after the results. Keep 13/20 and 17/20 unchanged.
+> 2. Current-status text must say that the repository is public, 664 checks pass on Windows 11, and the report has 24 pages (new p. 22: "Corrections after the assessment"). Do not rewrite historical records.
+> 3. In ai_log.md add #55 (checking/debugging): the live re-test, run by Alon on macOS, and this documentation update. Add #56 (supplementary, not counted): the report was revised in a separate Claude session, student-reported. Update the tracker to exactly 3 design / 17 implementation / 31 checking, 8 corrected or rejected, 5 supplementary. If these counts do not match the entries, stop and tell me.
+>
+> Run all checks, show me the diff and stop.
+
+### What the AI did
+- Read the records and updated `README.md`, `SPEC.md`, `PROJECT_STATUS.md`, `ROADMAP.md`, `docs/HANDOFF.md` and this log. No code, check, result, model or data file was changed.
+- Checked the tracker against the entries before updating it; the requested totals match.
+- Found that `report.pdf` in the repository still has 23 pages and no "Corrections after the assessment" page, and recorded this next to the 24-page statement.
+
+### Response excerpt (agent's answer in P01)
+> The model `encoder_C1` is not available. […] Please choose one of these saved model IDs and ask your question again with that ID.
+
+### Student decision
+The student decided to keep both failures as official results and not to change the conditions. Review of this documentation update: pending.
+
+### Executed verification (Windows 11, offline)
+- `run_plan.json` is unchanged since `3eee6d1`, before the run; its hashes of the agent and of the checking code equal the current files.
+- The request and token totals were recomputed from `api_requests.csv` and `agent_results.csv`.
+- `pytest checks`, run as parallel groups covering every check file → 664 passed.
+- The repository URL answers without a login (HTTP 200).
+
+### Files
+`README.md`, `SPEC.md`, `PROJECT_STATUS.md`, `ROADMAP.md`, `docs/HANDOFF.md`, `ai_log.md`. Not committed when this entry was written.
+
+## Interaction #56 — SUPPLEMENTARY (not counted): report revision after the assessment (student-reported)
+- **Date:** reported on 2026-12-28
+- **Tool / model:** a separate Claude session (model not reported)
+- **Category:** Supplementary: report editing. **Not counted in the tracker:** the prompts and responses were not provided to this log.
+- **Corrected / rejected suggestion:** Not recorded.
+
+### What was reported
+The report was revised in a separate Claude session. It now has 24 pages, with a new p. 22, "Corrections after the assessment".
+
+### Verification
+None of the revised file: it was not in the repository at `2a7b7c8`, where `report.pdf` is the earlier version (23 pages, SHA-256 `fae2415a…afa6`).
