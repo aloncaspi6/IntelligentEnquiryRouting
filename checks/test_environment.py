@@ -42,6 +42,11 @@ def _pinned_requirements() -> dict[str, str]:
     return pins
 
 
+def _public_version(installed: str) -> str:
+    """The version without its local build suffix (PEP 440), e.g. ``2.15.0+cpu`` -> ``2.15.0``."""
+    return installed.split("+", 1)[0]
+
+
 def test_python_version_is_311() -> None:
     assert sys.version_info[:2] == (3, 11), sys.version
 
@@ -61,4 +66,9 @@ def test_every_preferred_library_is_pinned() -> None:
 @pytest.mark.parametrize("dist_name", sorted(IMPORT_NAMES))
 def test_library_imports_and_matches_pin(dist_name: str) -> None:
     importlib.import_module(IMPORT_NAMES[dist_name])
-    assert version(dist_name) == _pinned_requirements()[dist_name]
+    assert _public_version(version(dist_name)) == _pinned_requirements()[dist_name]
+
+
+def test_only_the_local_version_suffix_is_ignored() -> None:
+    assert _public_version("2.15.0+cpu") == _public_version("2.15.0") == "2.15.0"
+    assert _public_version("2.15.1+cpu") != "2.15.0" and _public_version("2.15.0rc1") != "2.15.0"

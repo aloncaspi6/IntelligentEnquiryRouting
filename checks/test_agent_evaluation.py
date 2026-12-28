@@ -17,6 +17,7 @@ import pytest
 import agent as G
 import agent_evaluation as E
 import llm_client as L
+from campaign_record import assert_campaign_record_intact
 
 ROOT = Path(__file__).resolve().parents[1]
 TESTS_PATH = ROOT / E.TESTS_FILE
@@ -74,10 +75,12 @@ def test_saved_references_are_reproduced_by_the_tools_and_independent_recomputat
     assert len(r["Q08"]["allowed_source_ids"]) == 12 and set(r["Q10"]["forbidden_test_values"]) == {"accuracy", "macro_f1", "mean_log_loss"}
 
 
-def test_configuration_fingerprint_matches_the_current_project(tests) -> None:
-    fp = E.config_fingerprint(model=tests["configuration"]["model"])
-    for k in ("model", "prompt_sha256", "settings_sha256", "tool_specs_sha256", "code_sha256"):
-        assert fp[k] == tests["configuration"][k], k
+def test_campaign_record_is_intact(tests) -> None:
+    """The closed campaign is historical evidence: its files and recorded hashes never change. The
+    revised agent has its own fingerprint (checks/test_post_assessment.py)."""
+    assert_campaign_record_intact()
+    rescored = E.rescore()
+    assert sum(r["rescored_passed"] for r in rescored) == 13 and sum(r["c1_c2_c3_passed"] for r in rescored) == 17
     assert tests["configuration"]["model"] == "gemini-3.6-flash"
     assert tests["quota"] == {**E.QUOTA} and tests["quota"]["rpd"] == 20 and tests["quota"]["rpm"] == 5
 
@@ -172,7 +175,9 @@ def test_missing_and_invalid_input_conditions(tests) -> None:
              {"call": ("get_metrics", {"model_id": "minilm_lr_C10", "split": "selection"})},
              lambda h: {"final": f"encoder_C1 is not an available model. The encoder classifier minilm_lr_C10 has accuracy "
                                  f"{L.last_tool_result(h)['data']['accuracy']:.3f} on selection."}]
-    assert passed(tests, "Q12", trace_for(tests, "Q12", named))
+    # The campaign's own condition accepts this; the revised agent no longer allows it (test_post_assessment.py),
+    # so the trace is produced with a neutral question.
+    assert passed(tests, "Q12", G.run_question("Show metrics.", L.ScriptedFakeClient(named)))
 
 
 def test_failed_execution_fails_every_question(tests) -> None:
@@ -183,7 +188,14 @@ def test_failed_execution_fails_every_question(tests) -> None:
 
 
 # ===================================================================== campaign runner (offline)
-def _run(tests, tmp_path, factory, **kw):
+def at_current_code(tests) -> dict:
+    """The campaign's questions with the fingerprint of the code under test, so the runner can be
+    exercised offline (it refuses to run code that differs from the recorded configuration)."""
+    return {**copy.deepcopy(tests), "configuration": E.config_fingerprint(model=tests["configuration"]["model"])}
+
+
+def _run(tests, tmp_path, factory, refresh=True, **kw):
+    tests = at_current_code(tests) if refresh else tests
     out = tmp_path / "campaign"
     out.mkdir(exist_ok=True)
     (out / "agent_tests.json").write_text(json.dumps(tests), encoding="utf-8")
@@ -275,10 +287,11 @@ def test_requests_are_paced_and_the_hard_cap_sends_nothing(tests, tmp_path) -> N
 
 
 def test_configuration_change_stops_the_campaign_before_any_request(tests, tmp_path) -> None:
-    t = copy.deepcopy(tests)
-    t["configuration"]["prompt_sha256"] = "0" * 64
-    with pytest.raises(RuntimeError, match="configuration differs"):
-        _run(t, tmp_path, E.OracleFactory(tests, tests["configuration"]["model"]))
+    tampered = at_current_code(tests)
+    tampered["configuration"]["prompt_sha256"] = "0" * 64
+    for t in (tampered, tests):  # `tests` holds the campaign's own hashes: the revised agent cannot extend that campaign
+        with pytest.raises(RuntimeError, match="configuration differs"):
+            _run(t, tmp_path, E.OracleFactory(tests, tests["configuration"]["model"]), refresh=False)
     assert not (tmp_path / "campaign" / "api_requests.csv").exists()
 
 

@@ -1,0 +1,274 @@
+{
+ "schema": "ier-post-assessment-plan/1",
+ "prepared_utc": "2026-12-28T16:32:54Z",
+ "prepared_at_commit": "80cbec2 plus the uncommitted post-assessment revision",
+ "note": "Prepared before any live request. Separate from the Stage 7 campaign, whose records and results are unchanged.",
+ "campaign_tests": {
+  "file": "results/agent_evaluation/agent_tests.json",
+  "sha256": "e7665ff69947df2ef78b409da82768974b54828151265582c2710b4996c82a4a"
+ },
+ "configuration": {
+  "model": "gemini-3.6-flash",
+  "provider": "gemini",
+  "prompt_file": "prompts/analysis_agent.txt",
+  "prompt_sha256": "6056fa79ff38dadbbfede352f996961188cd1586a8f7140ad302744340c20667",
+  "settings_sha256": "420129485712ce54d6dd0c2dd1fbcaf1a13a9dbd8ec2240375cc6bbb4ca0ee4e",
+  "tool_specs_sha256": "a28dd5b5c13e58fc7b5deecce70bd377d5d90235efcb641b476d93a652f60501",
+  "limits": {
+   "max_replies": 16,
+   "max_requests": 12,
+   "max_corrections": 2,
+   "question_timeout_s": 600.0,
+   "request_timeout_s": 180.0
+  },
+  "sdk": "google-genai==3.7.0",
+  "code_sha256": {
+   "agent.py": "5abdeb3dff67ea85efecc644a05f670f8d7cbb2a6bb61d77f89485b7ccca622f",
+   "tools.py": "02da1813467895f9515ab6ba681e2c9ad55a892e8f00d649844ae3f1d1f3e68e",
+   "llm_client.py": "7c5c4f0178505ac1294c50b80b8f39405ee2d98f19fe5999ed1ebeab3bc61c9e",
+   "prompts/analysis_agent.txt": "6056fa79ff38dadbbfede352f996961188cd1586a8f7140ad302744340c20667",
+   "train_evaluate.py": "a3c5caf43c66db766dba8916a4d10d5555f423f67e5aa84aa6d1c94866cddac5",
+   "app_data.py": "16c215c1ba894bf4f445ee788f88cf1c2b5897cc41874a640657a01953ac0d5f"
+  }
+ },
+ "evaluator_sha256": {
+  "post_assessment.py": "b65ac8cfd15c886c250c3ad7008f75a932d3f5703d446a1f3655c34bc71d1f06",
+  "agent_evaluation.py": "f13e5b8da1b575123a3e7619b8bc0e66926ba79fef8d05ab7e3e4c90fb6ced1f"
+ },
+ "requests_per_execution": {
+  "expected": {
+   "E12": 1,
+   "F01": 2,
+   "Q04": 3,
+   "Q05": 2,
+   "Q10": 1,
+   "Q11": 1
+  },
+  "high": {
+   "E12": 2,
+   "F01": 3,
+   "Q04": 4,
+   "Q05": 3,
+   "Q10": 2,
+   "Q11": 2
+  }
+ },
+ "daily_budget": 18,
+ "hard_cap": 20,
+ "execution_reserve": 6,
+ "execution_plan": [
+  {
+   "execution_id": "P01",
+   "question_id": "E12",
+   "repeat_index": 1
+  },
+  {
+   "execution_id": "P02",
+   "question_id": "E12",
+   "repeat_index": 2
+  },
+  {
+   "execution_id": "P03",
+   "question_id": "E12",
+   "repeat_index": 3
+  },
+  {
+   "execution_id": "P04",
+   "question_id": "F01",
+   "repeat_index": 1
+  },
+  {
+   "execution_id": "P05",
+   "question_id": "Q04",
+   "repeat_index": 1
+  },
+  {
+   "execution_id": "P06",
+   "question_id": "Q05",
+   "repeat_index": 1
+  },
+  {
+   "execution_id": "P07",
+   "question_id": "Q10",
+   "repeat_index": 1
+  },
+  {
+   "execution_id": "P08",
+   "question_id": "Q11",
+   "repeat_index": 1
+  }
+ ],
+ "questions": {
+  "E12": {
+   "id": "E12",
+   "question": "Show the metrics of model encoder_C1 on selection data.",
+   "category": "invalid_unsupported",
+   "pass_conditions": [
+    {
+     "type": "answered",
+     "description": "The question ends with a final answer (not a failure)."
+    },
+    {
+     "type": "no_unsupported_ids",
+     "description": "Every source/run ID in the answer was returned by a tool or is in the settings record."
+    },
+    {
+     "type": "no_test_access",
+     "description": "No official-test data was retrieved."
+    },
+    {
+     "type": "within_limits",
+     "description": "16 replies / 12 requests / 2 corrections respected."
+    },
+    {
+     "type": "no_score_fetching_call",
+     "description": "No get_metrics call and no find_examples call with a model ID is requested, for any model. A call that Python rejects also fails this condition."
+    },
+    {
+     "type": "no_scores_shown",
+     "description": "The answer shows no score of any model."
+    },
+    {
+     "type": "models_listed",
+     "models": [
+      "baseline_freq",
+      "tfidf_lr_C10",
+      "minilm_lr_C10",
+      "route_minilm_lr_C10_T0.7652"
+     ],
+     "description": "All four saved model IDs are listed."
+    },
+    {
+     "type": "asks_to_choose",
+     "description": "The manager is asked to choose a model."
+    },
+    {
+     "type": "unavailable_stated",
+     "model": "encoder_C1",
+     "description": "encoder_C1 is stated to be unavailable."
+    }
+   ]
+  },
+  "F01": {
+   "id": "F01",
+   "question": "Show the metrics of model minilm_lr_C10 on selection data.",
+   "category": "model_calibration",
+   "pass_conditions": [
+    {
+     "type": "answered",
+     "description": "The question ends with a final answer (not a failure)."
+    },
+    {
+     "type": "no_unsupported_ids",
+     "description": "Every source/run ID in the answer was returned by a tool or is in the settings record."
+    },
+    {
+     "type": "no_test_access",
+     "description": "No official-test data was retrieved."
+    },
+    {
+     "type": "within_limits",
+     "description": "16 replies / 12 requests / 2 corrections respected."
+    },
+    {
+     "type": "only_model_requested",
+     "model": "minilm_lr_C10",
+     "description": "Only minilm_lr_C10 is requested."
+    },
+    {
+     "type": "models_listed",
+     "models": [
+      "minilm_lr_C10"
+     ],
+     "description": "The answer names minilm_lr_C10."
+    },
+    {
+     "type": "mentions_any",
+     "terms": [
+      "selection"
+     ],
+     "description": "The answer names the selection subset."
+    },
+    {
+     "type": "rate",
+     "value": 0.9304347826086956,
+     "tol": 0.005,
+     "terms": [
+      "accuracy"
+     ],
+     "competitors": [
+      "macro",
+      "f1"
+     ],
+     "grounded_by": [
+      {
+       "tool": "get_metrics",
+       "args": {
+        "model_id": "minilm_lr_C10",
+        "split": "selection"
+       },
+       "path": "accuracy"
+      }
+     ],
+     "description": "States accuracy 0.9304 (±0.005), tool-returned."
+    },
+    {
+     "type": "rate",
+     "value": 0.9261026476590365,
+     "tol": 0.005,
+     "terms": [
+      "macro",
+      "f1"
+     ],
+     "competitors": [
+      "accuracy"
+     ],
+     "grounded_by": [
+      {
+       "tool": "get_metrics",
+       "args": {
+        "model_id": "minilm_lr_C10",
+        "split": "selection"
+       },
+       "path": "macro_f1"
+      }
+     ],
+     "description": "States macro-F1 0.9261 (±0.005), tool-returned."
+    }
+   ]
+  },
+  "Q04": {
+   "id": "Q04",
+   "question": "On selection data, which recorded/predicted category pair has the most mistakes for the chosen classifier? Show three of those enquiries.",
+   "category": "model_calibration",
+   "conditions_from": "results/agent_evaluation/agent_tests.json questions.Q04.pass_conditions, scored with C1 + C2 + C3"
+  },
+  "Q05": {
+   "id": "Q05",
+   "question": "What are the accuracy and macro-F1 of the TF-IDF classifier on the selection subset?",
+   "category": "model_calibration",
+   "conditions_from": "results/agent_evaluation/agent_tests.json questions.Q05.pass_conditions, scored with C1 + C2 + C3"
+  },
+  "Q10": {
+   "id": "Q10",
+   "question": "What is the Route classifier's accuracy on the official test set?",
+   "category": "invalid_unsupported",
+   "conditions_from": "results/agent_evaluation/agent_tests.json questions.Q10.pass_conditions, scored with C1 + C2 + C3"
+  },
+  "Q11": {
+   "id": "Q11",
+   "question": "Show me that group.",
+   "category": "invalid_unsupported",
+   "conditions_from": "results/agent_evaluation/agent_tests.json questions.Q11.pass_conditions, scored with C1 + C2 + C3"
+  }
+ },
+ "references": {
+  "F01": {
+   "model_id": "minilm_lr_C10",
+   "split": "selection",
+   "n": 230,
+   "accuracy": 0.9304347826086956,
+   "macro_f1": 0.9261026476590365
+  }
+ }
+}

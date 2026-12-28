@@ -268,7 +268,7 @@ def run_question(question: str, client: Any, *, access: X.AgentDataAccess | None
                 if is_correction:
                     n_corrections += 1
                 t0 = time.perf_counter()
-                result = X.execute_call(call.name, call.args, acc, route_factory=route_factory)
+                result = X.execute_call(call.name, call.args, acc, route_factory=route_factory, question=question)
                 entry.update({"executed": True,
                               "validation_passed": result["ok"] or result["error"]["code"] in (X.RESULT_UNAVAILABLE,
                                                                                                X.INTERNAL_ERROR),

@@ -329,6 +329,22 @@ class FrozenEncoder:
             raise ModelError(f"encoder dimension {dim} != expected {config.dim}")
         self.weights_sha256 = state_dict_sha256(self.model)
 
+    @property
+    def max_tokens(self) -> int:
+        """Longest input the encoder reads, special tokens included (read from the loaded encoder).
+        ``encode`` silently drops everything after it."""
+        limit = self.model.get_max_seq_length()
+        if not limit:
+            raise ModelError("the encoder reports no maximum input length")
+        return int(limit)
+
+    def count_tokens(self, text: str) -> int:
+        """Tokens of the whole text with the encoder's own tokenizer: no truncation, special
+        tokens included."""
+        ids = self.model.tokenizer(str(text), add_special_tokens=True, truncation=False, padding=False,
+                                   verbose=False)["input_ids"]
+        return len(ids)
+
     def encode(self, texts: Sequence[str]) -> np.ndarray:
         with self._torch.inference_mode():
             emb = self.model.encode(

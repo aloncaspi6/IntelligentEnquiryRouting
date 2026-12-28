@@ -2,12 +2,11 @@
 
 The real ``create_client`` is replaced by a recorder that returns a scripted fake client, so
 every check proves which model the screen asked for and that nothing is sent unless Ask is
-pressed. The fingerprinted agent files are unchanged by this feature (checked below).
+pressed. This feature is outside the fingerprinted agent files (checked below).
 """
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -18,6 +17,7 @@ import agent as G
 import agent_evaluation as E
 import app_guide as H
 import llm_client as L
+from campaign_record import assert_campaign_record_intact
 
 ROOT = Path(__file__).resolve().parents[1]
 FINAL = {"final": "There are 230 selection messages."}
@@ -173,9 +173,7 @@ def test_failure_help_classification() -> None:
     assert h("service", "ConnectionError: refused") is None
 
 
-def test_feature_leaves_the_fingerprinted_agent_code_unchanged() -> None:
-    """Stage 7 evidence stays valid: the code hashed in agent_tests.json is byte-identical."""
-    tests = json.loads((ROOT / "results" / "agent_evaluation" / "agent_tests.json").read_text(encoding="utf-8"))
-    for f in E.CODE_FILES:
-        assert hashlib.sha256((ROOT / f).read_bytes()).hexdigest() == tests["configuration"]["code_sha256"][f], f
+def test_feature_is_outside_the_fingerprinted_agent_code() -> None:
+    """Stage 7 evidence stays valid: the campaign record is intact and does not cover this screen."""
+    assert_campaign_record_intact()
     assert "views/assistant.py" not in E.CODE_FILES and "app_guide.py" not in E.CODE_FILES

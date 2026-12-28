@@ -88,7 +88,9 @@ with explore:
                 U.download(reps, "Download representatives", f"representatives_{method}_k{k}_g{gid}.csv", "dl_grp_reps")
 
     with st.expander("Why K-means with k = 12 is the default, and its limitations", icon=":material/info:"):
-        st.write(default["justification"])
+        # computed from the saved group table on every display; the frozen decision text miscounts the groups
+        st.markdown(G.default_setting_reasons(default, cl["quality"], A.dominant_groups(cl["groups"], default["method"],
+                                                                                         default["k"], order), names))
         st.markdown("**Limitations:** the 12 groups do not map one-to-one to the 12 categories; some groups are mixed (card security; "
                     "delivery; 'where is my card'); one group partly splits between seeds; the 20-dimensional PCA keeps about 69 % of "
                     "the embedding variance.")

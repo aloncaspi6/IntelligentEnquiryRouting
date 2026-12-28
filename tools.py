@@ -33,6 +33,7 @@ import hashlib
 import io
 import json
 import math
+import re
 from pathlib import Path, PurePosixPath
 from typing import Any, Callable
 
@@ -64,11 +65,13 @@ INVALID_CLUSTER = "INVALID_CLUSTER"
 INVALID_FILTER = "INVALID_FILTER"
 INVALID_LIMIT = "INVALID_LIMIT"
 EMPTY_TEXT = "EMPTY_TEXT"
+ENQUIRY_TOO_LONG = "ENQUIRY_TOO_LONG"            # more tokens than the encoder reads: not classified
+MODEL_CHOICE_REQUIRED = "MODEL_CHOICE_REQUIRED"  # the question names an unsaved model: the manager must choose
 RESULT_UNAVAILABLE = "RESULT_UNAVAILABLE"
 ACCESS_DENIED = "ACCESS_DENIED"
 INTERNAL_ERROR = "INTERNAL_ERROR"
 ERROR_CODES = (INVALID_SPLIT, UNKNOWN_TOOL, INVALID_ARGUMENTS, UNKNOWN_MODEL, INVALID_CLUSTER, INVALID_FILTER,
-               INVALID_LIMIT, EMPTY_TEXT, RESULT_UNAVAILABLE, ACCESS_DENIED, INTERNAL_ERROR)
+               INVALID_LIMIT, EMPTY_TEXT, ENQUIRY_TOO_LONG, MODEL_CHOICE_REQUIRED, RESULT_UNAVAILABLE, ACCESS_DENIED, INTERNAL_ERROR)
 
 PROCESSED_SUBSETS = {s: f"data/processed/{s}.csv" for s in ALLOWED_SPLITS}
 SHARED_RESULT_FILES = tuple(f"results/{n}" for n in T.DEV_RESULT_FILES)  # metrics / predictions / calibration
@@ -314,6 +317,80 @@ def _check_model(acc: AgentDataAccess, model_id: Any) -> str:
     return model_id
 
 
+# --------------------------------------------------------------------------- model named in the question
+# An ID-like word: letters/digits joined by "_" or "-" (a "." only between digits, as in T0.7652 or C0.1).
+_ID_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9])[A-Za-z][A-Za-z0-9]*(?:(?:[_-]|(?<=[0-9])\.(?=[0-9]))[A-Za-z0-9]+)+")
+_SETTING_PART_RE = re.compile(r"[_-][CT]\d+(?:\.\d+)?(?=$|[_-])", re.I)  # "_C1", "-C10", "_T0.7652"
+_RUN_REF_RE = re.compile(r"(?:dev|test)-[0-9a-f]{12}", re.I)
+_RESULT_WORDS = ("confusion_matrix", "mistake_pairs", "per_category", "reliability_bins", "review_rule", "review_threshold",
+                 "log_loss", "top_3", "top_three", "route_model_id", "base_model_id")
+_MODEL_WORD_BEFORE_RE = re.compile(r"\b(?:model|classifier)s?(?:[ _]?ids?)?\s*(?:named|called|:|=)?\s*[`'\"*(]*$", re.I)
+_MODEL_WORD_AFTER_RE = re.compile(r"^[`'\"*)]*\s+(?:model|classifier)\b", re.I)
+
+
+def _project_words(acc: AgentDataAccess) -> frozenset[str]:
+    """Underscore names of this project that are not model IDs (category labels, clustering
+    methods, filter fields, tool names and saved result columns), lower case."""
+    ctx = _context(acc)
+    if "project_words" not in ctx:
+        columns = {c for name in T.DEV_RESULT_FILES for c in acc.dev_results(name).columns}
+        ctx["project_words"] = frozenset(w.casefold() for w in (
+            *ctx["order"], *ctx["methods"], *FILTER_FIELDS, *TOOL_NAMES, *columns, *_RESULT_WORDS))
+    return ctx["project_words"]
+
+
+def model_ids_in_question(question: Any, access: AgentDataAccess | None = None) -> tuple[set[str], list[str]]:
+    """(saved model IDs, model-like IDs that are not saved) that the question names. Whole IDs are
+    compared, ignoring case, so the Route ID does not also name the encoder ID inside it.
+
+    A word is a model-like ID when it (a) carries a C or T setting (``encoder_C1``, ``svm-C10``),
+    (b) is an underscore name starting with a model family of this project (``tfidf_large``), or
+    (c) is an underscore name directly next to "model" / "classifier" (``model bert_large``).
+    Project names that are not models, and plain phrases such as "the chosen classifier" or
+    "TF-IDF classifier", are not model-like IDs."""
+    if not isinstance(question, str) or not question:
+        return set(), []
+    acc = access or AgentDataAccess()
+    saved = {m.casefold(): m for m in _context(acc)["model_ids"]}
+    families = {m.split("_")[0] for m in saved} | set(A.ENTRY_ORDER)
+    named: set[str] = set()
+    unsaved: dict[str, None] = {}
+    for match in _ID_TOKEN_RE.finditer(question):
+        token = match.group(0)
+        low = token.casefold()
+        if low in saved:
+            named.add(saved[low])
+            continue
+        if low in _project_words(acc) or _RUN_REF_RE.fullmatch(token):
+            continue
+        by_word = "_" in token and (_MODEL_WORD_BEFORE_RE.search(question[:match.start()])
+                                    or _MODEL_WORD_AFTER_RE.search(question[match.end():]))
+        if _SETTING_PART_RE.search(token) or ("_" in token and low.split("_")[0] in families) or by_word:
+            unsaved[token] = None
+    return named, list(unsaved)
+
+
+def check_model_choice(question: Any, name: str, args: dict, access: AgentDataAccess | None = None) -> None:
+    """If the question names a model that is not saved, only a model ID the question itself names
+    may be read: the agent never picks a substitute. Applies to get_metrics and find_examples."""
+    if name == "get_metrics":
+        model_id = args.get("model_id")
+    elif name == "find_examples":
+        model_id = args["filters"].get("model_id")
+    else:
+        return
+    if model_id is None:
+        return
+    acc = access or AgentDataAccess()
+    named, unsaved = model_ids_in_question(question, acc)
+    if unsaved and model_id not in named:
+        raise ToolError(MODEL_CHOICE_REQUIRED,
+                        f"The question names {', '.join(unsaved)}, which is not a saved model, and does not name {model_id}. "
+                        "No other model is used in its place. Tell the manager that the named model is not available, list "
+                        f"the saved models ({', '.join(_context(acc)['model_ids'])}) and ask them to choose one and ask "
+                        "again with that ID.", {"model_id": model_id})
+
+
 def _is_int(v: Any) -> bool:
     return isinstance(v, (int, np.integer)) and not isinstance(v, (bool, np.bool_))
 
@@ -402,7 +479,10 @@ def predict_enquiry(text: str, *, access: AgentDataAccess | None = None,
         raise ToolError(INVALID_ARGUMENTS, f"text is longer than {MAX_ENQUIRY_CHARS} characters.")
     route_meta = acc.json(f"models/{T.ROUTE_FILE}")  # integrity-checked before the model is used
     service = (route_factory or _route_service)(acc.root)
-    res = service.route(text)
+    try:
+        res = service.route(text)
+    except A.EnquiryTooLongError as exc:  # nothing was classified: no category, no probabilities
+        raise ToolError(ENQUIRY_TOO_LONG, str(exc)) from None
     if res["model_id"] != route_meta["route_model_id"]:
         raise ToolError(INTERNAL_ERROR, "the loaded Route model does not match route_classifier.json")
     order = _context(acc)["order"]
@@ -733,10 +813,10 @@ _PARAMS = {  # name -> (required parameters, allowed parameters)
 }
 
 
-def validate_call(name: Any, args: Any, access: AgentDataAccess | None = None) -> dict:
+def validate_call(name: Any, args: Any, access: AgentDataAccess | None = None, question: str | None = None) -> dict:
     """Controller-side re-validation (TOOL-13, AGT-09): tool name in the registry, argument
-    object, required / unexpected parameters, types, allowed values and availability of the
-    saved results. Raises ToolError; returns the validated arguments."""
+    object, required / unexpected parameters, types, allowed values, availability of the saved
+    results and, given the manager's question, no substitute for an unsaved model. Raises ToolError; returns the validated arguments."""
     acc = access or AgentDataAccess()
     if not isinstance(name, str) or name not in TOOL_REGISTRY:
         raise ToolError(UNKNOWN_TOOL, f"Unknown function {name!r}. Available: {', '.join(TOOL_NAMES)}.")
@@ -783,6 +863,7 @@ def validate_call(name: Any, args: Any, access: AgentDataAccess | None = None) -
             if args["split"] != "fit":
                 raise ToolError(INVALID_FILTER, "Group filters use fit rows; use split='fit'.", {"subset": args["split"]})
             _check_group(acc, f["method"], f["k"], f["cluster_id"])
+    check_model_choice(question, name, args, acc)
     return dict(args)
 
 
@@ -800,14 +881,14 @@ def _references_from_args(args: Any) -> dict:
 
 
 def execute_call(name: Any, args: Any, access: AgentDataAccess | None = None,
-                 route_factory: Callable[[Path], Any] | None = None) -> dict:
+                 route_factory: Callable[[Path], Any] | None = None, question: str | None = None) -> dict:
     """Validate, then run the registered function; ALWAYS returns a structured result
     (ERR-01): {"ok": true, "tool", "data", "references"} or {"ok": false, "tool", "error":
     {"code", "message"}, "references"}. Never executes a name outside the registry."""
     acc = access or AgentDataAccess()
     refs = _references_from_args(args)
     try:
-        clean = validate_call(name, args, acc)
+        clean = validate_call(name, args, acc, question)
         fn = TOOL_REGISTRY[name]
         kwargs: dict[str, Any] = {"access": acc}
         if name == "predict_enquiry" and route_factory is not None:

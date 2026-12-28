@@ -206,6 +206,29 @@ DUPLICATE_HEADINGS = {"measure": "Measure", "meaning": "Meaning",
                       "selected_12_categories": "Selected 12 categories"}
 
 
+def default_setting_reasons(default: dict, quality: pd.DataFrame, dominant: dict, names: dict) -> str:
+    """Why the default clustering setting was chosen, as Markdown. Every figure comes from the saved
+    quality table and from ``app_data.dominant_groups`` (the group count is recomputed on display).
+    ``default["justification"]`` is deliberately not shown: that frozen text miscounts the groups."""
+    is_default = (quality["method"] == default["method"]) & (quality["k"] == default["k"])
+    d = quality[is_default].iloc[0]
+    other = quality[~is_default].sort_values("ari_mean", ascending=False).iloc[0]
+    themes = ", ".join(f"{names[g['category']]} (G{g['group']}, {100 * g['share']:.0f} %)" for g in dominant["groups"])
+    empty = "no empty groups" if dominant["n_empty"] == 0 else f"{dominant['n_empty']} empty group(s)"
+    label = A.METHOD_LABELS[default["method"]]
+    return (
+        f"- **Most stable setting:** {label}, k = {default['k']}, has ARI {d['ari_s0_s1']:.3f} / {d['ari_s0_s2']:.3f} / "
+        f"{d['ari_s1_s2']:.3f} between seeds (mean {d['ari_mean']:.3f}). The next best is {A.METHOD_LABELS[other['method']]}, "
+        f"k = {int(other['k'])} (mean {other['ari_mean']:.3f}).\n"
+        f"- **Group sizes:** {dominant['min_size']}\u2013{dominant['max_size']} messages, {empty}.\n"
+        f"- **Readable themes:** {dominant['count']} of {dominant['k']} groups have one recorded category for at least "
+        f"{100 * dominant['min_share']:.0f} % of their members: {themes}.\n"
+        f"- **Association with the categories:** observed MI {d['mi_observed']:.3f} nats, far above the shuffled mean "
+        f"{d['mi_shuffled_mean']:.3f} (97.5th percentile {d['mi_shuffled_p97_5']:.3f}). MI tends to grow with k, so it was "
+        "not the deciding criterion.\n"
+        "- **Other sizes:** k = 18 splits themes and k = 6 merges distinct ones; both are less stable.")
+
+
 def esc(x) -> str:
     return html.escape(str(x))
 

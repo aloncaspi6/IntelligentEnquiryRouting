@@ -14,11 +14,11 @@ Required by the project specification (PDF p.23, SPEC.md SW-08..SW-10).
 | Category | Required | Logged | Entries |
 |---|---|---|---|
 | Design | 2 | 3 | #1, #2, #20 |
-| Implementation | 2 | 16 | #3, #5, #7, #10, #12, #15, #17, #19, #21, #25, #29, #31, #35, #37, #40, #41 |
+| Implementation | 2 | 17 | #3, #5, #7, #10, #12, #15, #17, #19, #21, #25, #29, #31, #35, #37, #40, #41, #53 |
 | Checking / debugging | 2 | 29 | #4, #6, #8, #9, #11, #13, #14, #16, #18, #22, #23, #24, #26, #27, #28, #30, #32, #33, #34, #36, #38, #39, #42, #43, #45, #47, #48, #50, #51 |
 | Corrected or rejected suggestion | ≥ 2 | 8 | #2 (student corrections to the AI-written spec), #6 (student corrections to AI-written tests), #9 (student corrections to the AI's Stage 2 test and missing overwrite safeguard), #24 (five independent-review corrections to the AI's Stage 6 code), #26 (student corrections to the AI's Stage 7 validators and quota guard), #27 (independent-review corrections to five validator edge cases), #43 (correction of the AI's DEC-47 negative check, exposed by the Windows run the student arranged and directed by the student), #48 (student correction of the AI's overstated cause of the Windows differences) |
 
-_Tracker updated on 2026-12-27 (second update): #52 (final editorial revision of `report.pdf`) is supplementary and not counted, so the counted totals are unchanged (3 design / 16 implementation / 29 checking; 8 corrected or rejected) and equal those cited in the final `report.pdf` (p. 22). Supplementary entries are now #44, #46, #49 and #52 (4); the report cites 3 because #52 records the revision of the report itself and was logged afterwards. First update on 2026-12-27: #47, #48, #50 and #51 added (checking/debugging; #50 and #51 took place on 2026-12-26 and were logged afterwards, with prompts and excerpts supplied by the student); #48 contains a student correction and is counted as corrected. #49 (report PDF reviewed and edited in a separate Claude session, student-reported) is recorded for transparency but not counted. Supplementary entries not counted at that time: #44, #46 and #49 (3). The `report.pdf` committed in `8a5b6e5` cited the earlier counts (3 / 16 / 25; 7 corrected or rejected; 1 supplementary). Earlier update, 2026-12-22: #46 (ChatGPT-assisted final report, student-reported, with Claude Code's check of the calculations) is recorded for transparency but not counted, for the same reason as #44, so the counts at that time were unchanged and equal to those cited in `report.pdf`. Tracker verified against the entries on 2026-12-15. #44 (the ChatGPT-assisted production of the demonstration video, student-reported) is recorded for transparency but not counted: no prompt or response excerpts were provided to this log. #40–#42 and #45 contain no corrected suggestion. Earlier verification: 2026-12-09. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23, #25 and #28–#39 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6, #9, #24, #26, #27, #43 and #48 (corrections of AI output raised by the student or by the review or verification the student arranged) are counted._
+_Tracker updated on 2026-12-28: #53 (post-assessment revision) added as implementation; the count cited in `report.pdf` (16 implementation) is from before it. Earlier: updated on 2026-12-27 (second update): #52 (final editorial revision of `report.pdf`) is supplementary and not counted, so the counted totals are unchanged (3 design / 16 implementation / 29 checking; 8 corrected or rejected) and equal those cited in the final `report.pdf` (p. 22). Supplementary entries are now #44, #46, #49 and #52 (4); the report cites 3 because #52 records the revision of the report itself and was logged afterwards. First update on 2026-12-27: #47, #48, #50 and #51 added (checking/debugging; #50 and #51 took place on 2026-12-26 and were logged afterwards, with prompts and excerpts supplied by the student); #48 contains a student correction and is counted as corrected. #49 (report PDF reviewed and edited in a separate Claude session, student-reported) is recorded for transparency but not counted. Supplementary entries not counted at that time: #44, #46 and #49 (3). The `report.pdf` committed in `8a5b6e5` cited the earlier counts (3 / 16 / 25; 7 corrected or rejected; 1 supplementary). Earlier update, 2026-12-22: #46 (ChatGPT-assisted final report, student-reported, with Claude Code's check of the calculations) is recorded for transparency but not counted, for the same reason as #44, so the counts at that time were unchanged and equal to those cited in `report.pdf`. Tracker verified against the entries on 2026-12-15. #44 (the ChatGPT-assisted production of the demonstration video, student-reported) is recorded for transparency but not counted: no prompt or response excerpts were provided to this log. #40–#42 and #45 contain no corrected suggestion. Earlier verification: 2026-12-09. The student's rejection of the paid-provider recommendation in #20 is a cost decision and is not counted; the AI's self-revisions in #20–#23, #25 and #28–#39 are not counted. Process or tooling preferences (e.g. declining GitHub automation) are not counted as corrected/rejected suggestions. Following the student's instruction not to count routine setup failures, #4 (TLS certificate failure) and the AI's self-revisions in #3, #5, #6, #8, #10–#19 are **not** counted. Only #2, #6, #9, #24, #26, #27, #43 and #48 (corrections of AI output raised by the student or by the review or verification the student arranged) are counted._
 
 ## Roles and review record
 
@@ -1608,3 +1608,58 @@ These two sentences were supplied by the student in the prompt.
 
 ### Files
 `report.pdf`; then, on the student's separate request, `README.md`, `PROJECT_STATUS.md`, `SPEC.md`, `ROADMAP.md`, `docs/HANDOFF.md` and `ai_log.md`. Not committed when this entry was written.
+
+## Interaction #53 — Implementation: post-assessment revision
+- **Date:** 2026-12-28
+- **Tool / model:** Claude Code (Claude Opus 5.6, `claude-opus-5-6`)
+- **Category:** Implementation
+- **Corrected / rejected suggestion:** The lecturer's assessment corrected AI-written work, including the miscounted "9 of 12" groups (8 are correct). Not added to the tracker's corrected count; the student decides whether it should be.
+
+### Prompt (exact text)
+> The lecturer assessed our project (98/100) and asked for three improvements for resubmission. I approve this as a new stage: "Post-assessment revision". Read CLAUDE.md first. Do not commit or push, and do not make live Gemini calls until I approve them.
+>
+> 1. Ask before switching models (E12)
+> - In prompts/analysis_agent.txt: if the requested model is unavailable, say so, list the saved models, ask the manager to choose one and re-ask with that ID (each question starts a fresh history). Never fetch or show another model's scores.
+> - Also enforce it in Python: if the question names a model-like ID that is not saved, reject get_metrics and find_examples calls for any model ID the question does not name itself. Return a clear error code.
+> - Test: unknown model, valid model, unknown plus an explicitly chosen valid model, and normal questions such as "the chosen classifier".
+>
+> 2. Check the full message before routing
+> - In RouteService.route, count tokens with the encoder's own tokenizer, without truncation and including special tokens. Read the limit from the encoder (256); do not hard-code it.
+> - Over the limit: do not classify. Raise a dedicated error asking for the latest request on its own. Show it on the Route screen, clear any old result, and return a clear tool error from predict_enquiry.
+> - Test exactly 256 and 257 tokens, two long messages with different endings, the short request alone, and that no message in our four subsets exceeds the limit.
+>
+> 3. Correct the group count
+> - In Explore request groups, compute the number of default groups with share >= 85% from the saved sizes and category counts on every display. The screen must say "8 of 12" and must not show the frozen "9 of 12" text.
+> - Do not edit config.json or clustering_registry.json. Correct docs/stage4_clustering_notes.md and current status text, with a dated note.
+>
+> 4. In checks/test_environment.py, ignore a local version suffix such as "+cpu".
+>
+> Evidence rules
+> - Keep agent_tests.json, all campaign traces and the 13/20 and 17/20 results unchanged. Do not overwrite the recorded hashes. Replace the "current code equals campaign code" checks with checks that the historical record is intact plus a separate fingerprint for the revised agent.
+> - Prepare a separate post-assessment run in a new folder: E12 three times, one follow-up that names minilm_lr_C10, and Q04, Q05, Q10 and Q11 once each as regression. Fix the pass conditions before running. E12 passes only with no score-fetching call, no scores shown, all four models listed and a request to choose. Record every result, including failures.
+> - Do not change models/, data/ or existing results/.
+>
+> Run all checks, update SPEC.md, PROJECT_STATUS.md, README.md and ai_log.md, and show me the diff and the planned number of Gemini requests. Then stop.
+
+### What the AI did
+- **E12:** new rule in `prompts/analysis_agent.txt`; `tools.check_model_choice` with the error code `MODEL_CHOICE_REQUIRED`; `agent.py` passes the question to the validation.
+- **Routing:** token count and limit from the loaded encoder (`models.py`); `EnquiryTooLongError` in `app_data.py`; `ENQUIRY_TOO_LONG` in `tools.py`; Route screen.
+- **Group count:** `app_data.dominant_groups` and `app_guide.default_setting_reasons`, used by `views/groups.py`; dated corrections in the documentation. No frozen file was edited.
+- **Evidence:** `checks/campaign_record.py` fixes the hashes of the 15 campaign files; the three "current code equals campaign code" checks now use it. `post_assessment.py` and `results/post_assessment/run_plan.json` hold the separate run and the fingerprint of the revised agent.
+- **Changes during the work:** the plan file was first named `post_assessment_tests.json`. The existing check of test-derived files failed on that name, so the file was renamed; the check was not relaxed. The word rule for model IDs was extended with result names such as `confusion_matrix` after a review of possible false matches.
+
+### Response excerpt (the new error message)
+> No other model is used in its place. Tell the manager that the named model is not available, list the saved models […] and ask them to choose one and ask again with that ID.
+
+### Student decision
+Pending: review of the diff and approval of the live re-test.
+
+### Executed verification (actual output, Windows 11, offline)
+- Before the changes: `pytest checks` → 581 passed. After them, run as parallel groups covering every check file → 647 passed.
+- `python post_assessment.py dry-run` → 8/8 passed (scripted model, no API call).
+- `python train_evaluate.py --config config.json` → `ReproducibilityError`, exit code 1, nothing overwritten: the documented Windows behaviour.
+- The current code matched all six recorded campaign code hashes before the first edit.
+- **Not run:** any live Gemini request; any check on macOS.
+
+### Files
+`prompts/analysis_agent.txt`, `tools.py`, `agent.py`, `models.py`, `app_data.py`, `app_guide.py`, `views/route.py`, `views/groups.py`, `agent_evaluation.py`, `post_assessment.py`, `results/post_assessment/run_plan.json`, `checks/` (`campaign_record.py`, `test_post_assessment.py`, `test_agent_evaluation.py`, `test_assistant_model.py`, `test_ui_usability.py`, `test_environment.py`), `SPEC.md`, `ROADMAP.md`, `PROJECT_STATUS.md`, `README.md`, `docs/HANDOFF.md`, `docs/stage4_clustering_notes.md`, `ai_log.md`. Not committed.

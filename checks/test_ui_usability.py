@@ -17,8 +17,6 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 
 import pandas as pd
 import pytest
@@ -29,6 +27,7 @@ import app_guide as G
 import data as D
 import tools as X
 import train_evaluate as T
+from campaign_record import assert_campaign_record_intact
 
 ROOT = D.REPO_ROOT
 FROZEN = T.FREEZE_KEY in D.load_config(ROOT / "config.json")["determined"]
@@ -183,11 +182,9 @@ def test_data_roles_name_all_four_subsets_and_headings_are_plain_words() -> None
 
 
 # ===================================================================== integrity of the revision
-def test_revision_changes_no_evaluated_agent_code() -> None:
-    """``app_data.py``, the agent, its tools and prompt keep the exact bytes the Stage 7 campaign ran with."""
-    tests = json.loads((ROOT / "results" / "agent_evaluation" / "agent_tests.json").read_text(encoding="utf-8"))
-    for f in E.CODE_FILES:
-        assert hashlib.sha256((ROOT / f).read_bytes()).hexdigest() == tests["configuration"]["code_sha256"][f], f
+def test_revision_is_outside_the_evaluated_agent_code() -> None:
+    """The Stage 7 record is intact, and the help texts are not part of the fingerprinted agent."""
+    assert_campaign_record_intact()
     assert "app_guide.py" not in E.CODE_FILES
 
 

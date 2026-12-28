@@ -47,7 +47,7 @@ if clicked:  # routing happens only on an explicit Route action (never from the 
         with st.spinner("Computing calibrated probabilities…"):
             st.session_state["route_result"] = U.route_service().route(text)
         st.session_state.pop("route_error", None)
-    except A.EmptyEnquiryError as exc:
+    except (A.EmptyEnquiryError, A.EnquiryTooLongError) as exc:  # also clears the previous result
         st.session_state.pop("route_result", None)
         st.session_state["route_error"] = str(exc)
 

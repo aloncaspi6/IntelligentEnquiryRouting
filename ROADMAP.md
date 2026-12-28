@@ -160,6 +160,12 @@ Stage 1 is split into two approval steps.
 - **Tests:** README link check; fresh-clone run; secret scan (no keys in history); checklist of every ART-* file present.
 - **Completion criteria:** every acceptance criterion (AC-01..AC-16) satisfied and verified.
 
+## Post-assessment revision — approved 2026-12-28; implemented; live re-test awaits approval
+
+- **Objectives:** the lecturer's three improvements (unsaved-model requests, over-long messages, group count) and one environment-check fix, without changing any frozen artifact or Stage 7 record (DEC-48).
+- **Deliverables:** revised prompt, tools and Route screen; `checks/test_post_assessment.py`; `post_assessment.py` with the prepared plan in `results/post_assessment/run_plan.json`.
+- **Completion criteria:** all checks pass; the 8 live executions are approved, run and recorded, including failures.
+
 ---
 
 ## Traceability: requirement → stage

@@ -4,6 +4,8 @@ A Python/Streamlit application that classifies banking customer enquiries into 1
 
 Final project for **Foundations of Data Science — Final Project, Option A ("Customer-Enquiry Routing App")**.
 
+> **Post-assessment revision (2026-12-28):** the agent asks the manager to choose when a requested model is not saved; messages longer than the encoder's 256-token limit are not classified; the default grouping is correctly described as 8 of 12 single-theme groups. The live re-test of the revised agent is prepared but **not yet run** (see [below](#post-assessment-re-test-prepared-not-run)). The Stage 7 results describe the agent before this revision.
+>
 > **Status (2026-12-27):** Stages 0–7 and G-FREEZE are complete and approved (Stage 6: `317edd2` plus independent-review fixes `856503c`; **Stage 7 closed on 2026-12-09** after independent review and student approval, final commit `396c2e9`). A **post-evaluation UI usability revision** (2026-12-09; [docs/ui_usability_revision.md](docs/ui_usability_revision.md)) adds legends, explanations and a misclassified-message filter; it was independently reviewed, approved by the student and committed in `c5f8948`. The Stage 7 results describe the interface before that revision. Latest verification: 581 checks pass and the frozen results are reproduced in a fresh clone of `d2aded8` (macOS arm64, 2026-12-27). No planned code development, model training or campaign execution remains. The LLM analysis agent answered the worked request live (Gemini API free tier, `gemini-3.6-flash`). **Stage 7 (testing and integration): the 20-execution agent test campaign started on 2026-12-06 (all 20 executions recorded by 2026-12-09; 13 pass under the original conditions, 15 with the documented correction C1, 16 with C1 and C2, 17 with C1, C2 and C3; of the three remaining failures, two are Gemini service errors and one (E12) is kept as a failure by the student's decision; the final analysis and the manual-versus-agent comparison are in [docs/stage7_final_evaluation.md](docs/stage7_final_evaluation.md)). A manual evaluation session for AT-06 took place on 2026-12-07; the final AT-06 comparison is in the same document. The full fresh-clone check (AC-01) was verified on macOS arm64. On Windows 11, all 581 checks pass (2026-12-26), but the strict freeze verification (`train_evaluate.py`) ends with `ReproducibilityError` because of small floating-point and recorded-version differences; predictions, review decisions and group assignments are identical (see [Windows](#windows)); Linux is untested. Stage 8 is in progress and not complete: the three-minute demonstration video ([docs/demo.mp4](docs/demo.mp4), see [Demonstration video](#demonstration-video-stage-8)) is complete and was approved by the student on 2026-12-15 (commit `e70a487`); the final report ([report.pdf](report.pdf)) is complete and approved; the final fresh-clone and submission audit passed. Outstanding: the final commit hash or release tag, assessor access to this private repository, and submission.** The three classifiers are trained on the fit subset; C and the Route classifier were chosen on selection; T and the review threshold were fitted on calibration; the message groups are fitted on the fit subset only. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## Implemented vs planned
@@ -25,7 +27,8 @@ Final project for **Foundations of Data Science — Final Project, Option A ("Cu
 | Post-evaluation UI usability revision (approved, `c5f8948`; [docs/ui_usability_revision.md](docs/ui_usability_revision.md)): confusion-matrix legend, mistake filters, metric explanations. Not part of the Stage 7 experiment; not evaluated with users | |
 | Three-minute demonstration video ([docs/demo.mp4](docs/demo.mp4); Stage 8, student-approved 2026-12-15, `e70a487`) and its worked-request trace ([`worked_request_video_9d4ec7a87b11.json`](results/agent_traces/demonstrations/worked_request_video_9d4ec7a87b11.json)) | |
 | Final report ([report.pdf](report.pdf); Stage 8) and links to all [deliverables](#deliverables) | |
-| 581 automated checks (`checks/`; latest run on macOS, 2026-12-27: 581 passed; the existing demonstration-trace check also covers the video trace). All 581 also pass on Windows 11 (2026-12-26) | |
+| Post-assessment revision (2026-12-28, DEC-48): model-choice rule, message-length check, recomputed group count | Live re-test of the revised agent (`post_assessment.py`; needs approval) |
+| 647 automated checks (`checks/`; latest run on Windows 11, 2026-12-28: 647 passed; before this revision, on macOS, 2026-12-27: 581 passed; the existing demonstration-trace check also covers the video trace). All 581 also pass on Windows 11 (2026-12-26) | |
 
 ## Purpose
 
@@ -136,7 +139,8 @@ Notes:
 
 ### Windows
 
-- **Latest result (2026-12-26, Windows 11, Python 3.11.9, commit `c25b52f`):**
+- **After the post-assessment revision (2026-12-28, Windows 11, Python 3.11.9):** all 647 checks pass; the strict command below still ends with `ReproducibilityError`, as expected.
+- **Earlier result (2026-12-26, Windows 11, Python 3.11.9, commit `c25b52f`):**
   - **All 581 checks pass** (`python -m pytest checks`).
   - **`python train_evaluate.py --config config.json` ends with `ReproducibilityError`** (exit code 1; nothing is overwritten). The freeze hash check passes, but the byte-for-byte comparison does not, because of small floating-point differences and different recorded versions (Python `3.11.9` and torch `2.15.0+cpu` instead of `3.11.5` and `2.15.0`). It also compares the platform, so it cannot pass on Windows.
   - **The predictions, review decisions and group assignments are identical.** The largest numerical difference is about 2e-6 in the official test results, about 1e-6 in the Stage 3 results and about 2e-4 in the per-message clustering scores. The command stops at the official test results; Stages 3 and 4 were compared separately.
@@ -291,6 +295,20 @@ python agent.py --question "How many selection messages concern Card delivery?"
 ```
 
 **Data use:** on the free tier, Google may use prompts and responses to improve its products, and human reviewers may read them (Gemini API terms, "Unpaid Services"). The agent sends only questions and the project's public BANKING77 results; do not type personal or confidential information. The terms also require Paid Services when offering API clients to users in the EEA, Switzerland or the UK.
+
+**A model that is not saved:** the agent says so, lists the four saved models and asks you to choose. Ask again with the chosen ID in the question, because every question starts a fresh history. Python also rejects scores and predictions of any model you did not name (`MODEL_CHOICE_REQUIRED`).
+
+**Long messages:** the classifier reads at most 256 tokens. A longer message is not classified, on the Route screen or through the agent (`ENQUIRY_TOO_LONG`); enter only the customer's latest request.
+
+### Post-assessment re-test (prepared, not run)
+
+A separate run of the revised agent: 8 executions, 12 Gemini requests expected and up to 20. The pass conditions and the agent's fingerprint are fixed in [results/post_assessment/run_plan.json](results/post_assessment/run_plan.json). It does not change the Stage 7 records.
+
+```bash
+python post_assessment.py plan       # offline: the executions and planned requests
+python post_assessment.py dry-run    # offline rehearsal with a scripted model
+python post_assessment.py run --already-used-today N   # LIVE: only with the student's approval
+```
 
 **Traces:** each question's trace (calls, arguments, results, answer, token usage, time) is appended to `results/agent_traces/app_traces.jsonl` (git-ignored). Demonstration traces are saved under `results/agent_traces/demonstrations/` and committed: the worked request via the CLI (`worked_request_a2c3cd7a5a2d.json`) and via the app (`worked_request_app_bf75fbc98da1.json`), both with `gemini-3.6-flash` in Stage 6; the worked request recorded in the demonstration video ([`worked_request_video_9d4ec7a87b11.json`](results/agent_traces/demonstrations/worked_request_video_9d4ec7a87b11.json), `gemini-3.5-flash-lite`, 2026-12-15); and genuine 503 failures (`service_failure_503_*.json`). Traces never contain the API key.
 

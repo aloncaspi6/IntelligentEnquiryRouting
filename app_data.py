@@ -61,6 +61,18 @@ class EmptyEnquiryError(ValueError):
     """The pasted enquiry is empty or whitespace only."""
 
 
+class EnquiryTooLongError(ValueError):
+    """The enquiry has more tokens than the encoder reads, so it was not classified."""
+
+    def __init__(self, n_tokens: int, max_tokens: int):
+        self.n_tokens, self.max_tokens = int(n_tokens), int(max_tokens)
+        super().__init__(
+            f"This message is too long to classify: it has {self.n_tokens} tokens and the classifier reads at most "
+            f"{self.max_tokens}, so the end of the message would be ignored. Nothing was classified. Please enter only "
+            "the customer's latest request, on its own.")
+
+
+DOMINANT_SHARE = 0.85  # a group "reads as one theme" when one recorded category has at least this share
 UNDEFINED = "Undefined"  # display text for undefined statistics (DEC-25); data and CSV keep missing values
 
 
@@ -247,9 +259,19 @@ class RouteService:
             return "Review every enquiry (no threshold qualified on calibration)"
         return f"Automatic route if the largest adjusted probability is at least {self.rule['threshold']:g}; otherwise human review"
 
+    def check_length(self, text: str) -> None:
+        """Refuse a message the encoder could read only in part. TF-IDF has no input limit."""
+        if self.method != M.METHOD_MINILM:
+            return
+        encoder = self.classifier.encoder
+        n_tokens, limit = encoder.count_tokens(text), encoder.max_tokens
+        if n_tokens > limit:
+            raise EnquiryTooLongError(n_tokens, limit)
+
     def route(self, text: str) -> dict:
         if text is None or not str(text).strip():
             raise EmptyEnquiryError("Please enter an enquiry to route.")
+        self.check_length(text)  # before any inference: the encoder would silently ignore the end of the message
         logits = self.classifier.logits([text])
         probs = M.temperature_softmax(logits, self.temperature)[0]
         out = route_decision(probs, self.rule, self.order, self.names)
@@ -299,6 +321,23 @@ def group_list(groups: pd.DataFrame, method: str, k: int, names: dict) -> pd.Dat
         "largest_recorded_category": [names.get(c, "—") if isinstance(c, str) else "— (empty group)" for c in g["top_category"]],
         "share_of_group": g["top_category_share"].to_numpy(),
     })
+
+
+def dominant_groups(groups: pd.DataFrame, method: str, k: int, order: list[str], min_share: float = DOMINANT_SHARE) -> dict:
+    """How many saved seed-0 groups have one recorded category for at least ``min_share`` of their
+    members, computed from the saved group sizes and category counts (never from a stored text)."""
+    g = groups[(groups["row_type"] == "group") & (groups["method"] == method) & (groups["k"] == k) & (groups["seed"] == 0)]
+    if len(g) != k:
+        raise AppDataError(f"saved seed-0 run for {method}, k={k} not found")
+    counts = g[[f"n_{c}" for c in order]].to_numpy(dtype=float)
+    size = g["size"].to_numpy(dtype=float)
+    if not np.array_equal(counts.sum(axis=1), size):
+        raise AppDataError(f"saved category counts and group sizes disagree for {method}, k={k}")
+    share = np.divide(counts.max(axis=1), size, out=np.zeros(len(g)), where=size > 0)  # an empty group is never dominated
+    rows = [{"group": int(cid), "category": order[int(j)], "share": float(s)}
+            for cid, j, s in zip(g["cluster_id"], counts.argmax(axis=1), share) if s >= min_share]
+    return {"count": len(rows), "k": int(k), "min_share": min_share, "groups": rows,
+            "min_size": int(size.min()), "max_size": int(size.max()), "n_empty": int((size == 0).sum())}
 
 
 def group_detail(groups: pd.DataFrame, fit_text: pd.Series, method: str, k: int, cluster_id: int,

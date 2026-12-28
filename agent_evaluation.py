@@ -960,6 +960,9 @@ def _git_head(root: Path) -> str | None:
 
 
 def prepare(root: Path = REPO_ROOT, out: Path | None = None, model: str | None = None) -> dict:
+    if (out or root / TESTS_FILE).exists():
+        raise RuntimeError(f"{out or TESTS_FILE} already exists: the campaign's questions, conditions and recorded hashes "
+                           "are historical evidence and are never overwritten")
     acc = X.AgentDataAccess(root)
     ref = compute_references(acc, root)
     conds = build_conditions(ref)
@@ -1128,7 +1131,8 @@ def _recorded_ids(results_path: Path) -> set[str]:
         return {row["execution_id"] for row in csv.DictReader(fh)}
 
 
-def _result_row(item: dict, q: dict, trace: dict, ev: dict, started: str, trace_line: int) -> dict:
+def _result_row(item: dict, q: dict, trace: dict, ev: dict, started: str, trace_line: int,
+                traces_ref: str = TRACES_FILE) -> dict:
     u = trace.get("usage_totals") or {}
     k = trace.get("counters") or {}
     f = trace.get("failure") or {}
@@ -1147,7 +1151,7 @@ def _result_row(item: dict, q: dict, trace: dict, ev: dict, started: str, trace_
         "thought_tokens": u.get("thoughts_token_count", 0), "total_tokens": u.get("total_token_count", 0),
         "elapsed_s": trace.get("elapsed_s"), "model": trace.get("model"), "prompt_sha256": trace.get("prompt_sha256"),
         "settings_sha256": trace.get("settings_sha256"), "tool_specs_sha256": trace.get("tool_specs_sha256"),
-        "trace_id": trace.get("trace_id"), "trace_ref": f"{TRACES_FILE}#L{trace_line}",
+        "trace_id": trace.get("trace_id"), "trace_ref": f"{traces_ref}#L{trace_line}",
         "api_requests": trace.get("api_requests", k.get("llm_replies", 0)),
         "outcome_class": ev.get("outcome_class", ""),
     }
@@ -1159,13 +1163,16 @@ def run_campaign(client_factory: Callable[[], Any], *, root: Path = REPO_ROOT, o
                  log: Callable[[str], None] = print, daily_budget: int = DAILY_BUDGET,
                  reserve: int = EXECUTION_RESERVE, min_interval_s: float = MIN_REQUEST_INTERVAL_S,
                  hard_cap: int = HARD_CAP, already_used_today: int | None = None,
-                 max_executions: int | None = None,
+                 max_executions: int | None = None, evaluate: Callable[[dict, dict, str], dict] | None = None,
+                 traces_ref: str = TRACES_FILE, corrected_results: bool = True,
                  clock: Callable[[], float] = time.monotonic, now: Callable[[], datetime] | None = None) -> list[dict]:
     """Run planned executions in order. Already-recorded executions are skipped (never re-run).
     Every attempted execution is recorded; a stop-on failure (quota/auth) is recorded and ends
     this session so the remaining executions can run later. The session also stops (before
     starting an execution) when fewer than ``reserve`` requests of today's budget remain, and it
-    refuses to start while an interrupted execution is unresolved."""
+    refuses to start while an interrupted execution is unresolved. A separate run with its own
+    conditions passes ``evaluate``, ``traces_ref`` and ``corrected_results=False`` (post_assessment.py)."""
+    evaluate = evaluate or evaluate_trace
     out = Path(out_dir) if out_dir else root / OUT_DIR
     out.mkdir(parents=True, exist_ok=True)
     tests = tests or load_tests(root, out / "agent_tests.json" if (out / "agent_tests.json").exists() else None)
@@ -1211,7 +1218,7 @@ def run_campaign(client_factory: Callable[[], Any], *, root: Path = REPO_ROOT, o
         _log_event(events, "start", item["execution_id"])
         trace = G.run_question(q["question"], client, access=acc, root=root)  # fresh history every time
         trace["api_requests"] = client.n
-        ev = evaluate_trace(trace, tests, q["id"])
+        ev = evaluate(trace, tests, q["id"])
         n_lines = sum(1 for _ in open(traces_path, encoding="utf-8")) if traces_path.exists() else 0
         record = {"execution_id": item["execution_id"], "question_id": q["id"], "repeat_index": item["repeat_index"],
                   "category": q["category"], "question": q["question"], "started_utc": started,
@@ -1221,7 +1228,7 @@ def run_campaign(client_factory: Callable[[], Any], *, root: Path = REPO_ROOT, o
         line = G._serialise(record, ())  # refuses credentials
         with open(traces_path, "a", encoding="utf-8", newline="\n") as fh:
             fh.write(line + "\n")
-        row = _result_row(item, q, trace, ev, started, n_lines + 1)
+        row = _result_row(item, q, trace, ev, started, n_lines + 1, traces_ref)
         new = not results_path.exists()
         with open(results_path, "a", encoding="utf-8", newline="") as fh:
             w = csv.DictWriter(fh, fieldnames=RESULT_COLUMNS, lineterminator="\n")
@@ -1237,17 +1244,19 @@ def run_campaign(client_factory: Callable[[], Any], *, root: Path = REPO_ROOT, o
             break
         if pause_s:
             sleep(pause_s)
-    write_corrected_results(root, out)  # corrected scores for all recorded executions (originals untouched)
+    if corrected_results:
+        write_corrected_results(root, out)  # corrected scores for all recorded executions (originals untouched)
     return rows
 
 
-def record_interrupted(execution_id: str, root: Path = REPO_ROOT, out_dir: Path | None = None) -> dict:
+def record_interrupted(execution_id: str, root: Path = REPO_ROOT, out_dir: Path | None = None, tests: dict | None = None,
+                       evaluate: Callable[[dict, dict, str], dict] | None = None, traces_ref: str = TRACES_FILE) -> dict:
     """Record an interrupted execution as a failed execution (its partial trace was lost with the
     process; the requests it made are in the ledger). It is never re-run."""
     out = Path(out_dir) if out_dir else root / OUT_DIR
     if execution_id not in interrupted_executions(out):
         raise RuntimeError(f"{execution_id} is not an interrupted execution")
-    tests = load_tests(root, out / "agent_tests.json")
+    tests = tests or load_tests(root, out / "agent_tests.json")
     item = next(i for i in tests["execution_plan"] if i["execution_id"] == execution_id)
     q = tests["questions"][item["question_id"]]
     n_req = 0
@@ -1257,13 +1266,13 @@ def record_interrupted(execution_id: str, root: Path = REPO_ROOT, out_dir: Path 
     trace = {"status": "failed", "failure": {"kind": "interrupted", "message": "The process stopped during this execution; "
              "its partial trace was not saved. Requests it made are in api_requests.csv."}, "calls": [], "turns": [],
              "counters": {}, "usage_totals": {}, "api_requests": n_req, "evidence": {}, "answer": None}
-    ev = evaluate_trace(trace, tests, q["id"])
+    ev = (evaluate or evaluate_trace)(trace, tests, q["id"])
     traces_path, results_path = out / "agent_traces.jsonl", out / "agent_results.csv"
     n_lines = sum(1 for _ in open(traces_path, encoding="utf-8")) if traces_path.exists() else 0
     with open(traces_path, "a", encoding="utf-8", newline="\n") as fh:
         fh.write(json.dumps({"execution_id": execution_id, "question_id": q["id"], "repeat_index": item["repeat_index"],
                              "category": q["category"], "question": q["question"], "evaluation": ev, "trace": trace}) + "\n")
-    row = _result_row(item, q, trace, ev, "", n_lines + 1)
+    row = _result_row(item, q, trace, ev, "", n_lines + 1, traces_ref)
     new = not results_path.exists()
     with open(results_path, "a", encoding="utf-8", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=RESULT_COLUMNS, lineterminator="\n")
@@ -2031,6 +2040,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if a.cmd == "dry-run":
         t = load_tests()
+        t["configuration"] = config_fingerprint(model=t["configuration"]["model"])  # rehearsal of the CURRENT agent
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "agent_tests.json").write_text(json.dumps(t), encoding="utf-8")
             rows = run_campaign(OracleFactory(t, t["configuration"]["model"]), out_dir=Path(d), tests=t,
@@ -2070,6 +2080,9 @@ def main(argv: list[str] | None = None) -> int:
               f"wrote {path.relative_to(REPO_ROOT).as_posix() if path else None}")
         return 0
     if a.cmd == "run":
+        if not campaign_status()["remaining"]:
+            print("[campaign] all planned executions are recorded and the campaign is closed; nothing was run or written")
+            return 2
         s = L.load_llm_settings()
         if s.model != load_tests()["configuration"]["model"]:
             print("[campaign] configured model differs from agent_tests.json; refusing"); return 2
