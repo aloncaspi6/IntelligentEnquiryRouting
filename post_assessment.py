@@ -77,22 +77,32 @@ def _requested_models(trace: dict) -> list[Any]:
 
 _SETTING_VALUE = re.compile(r"\bC\s*(?:=|of)?\s*\d+(?:\.\d+)?\b|\b(?:temperature|threshold|scal\w+)\b[^.\n\d]{0,30}\d+(?:\.\d+)?\s*%?", re.I)
 _SCORE_WORD = re.compile(r"accura|\bf1\b|macro|log[- ]?loss|precision|recall|\bcorrect\b|mistake|\berrors?\b|coverage|confus|support", re.I)
-_CHOOSE = re.compile(r"\b(?:choose|select|pick|specify|which|prefer|would you like|let me know|tell me)\b", re.I)
+# A request to choose: an asking word, or "ask again" wording that says with / using what. A bare "which" is no
+# request ("the saved models, which are listed below"), and neither is "I cannot choose a model".
+_CHOOSE = re.compile(
+    r"\b(?:choose|select|pick|specify|prefer|would you like|let me know|tell me)\b"
+    r"|\bwhich\s+(?:one|of|(?:\w+\s+)?(?:models?|ids?))\b"
+    r"|\b(?:use|using|try|with)\s+(?:any\s+)?one\s+of\s+(?:the|these|those)\b"
+    r"|\b(?:re-?submit|re-?ask|re-?send|repeat|rephrase|ask\s+(?:\w+\s+){0,3}again|try\s+again)\b.*\b(?:using|with|for)\b", re.I)
+_NOT_CHOOSE = re.compile(r"(?:\bnot|n['\u2019]t|\bcannot|\bnever)\s+(?:\w+\s+)?(?:choose|select|pick|specify|use|re-?submit|re-?ask|ask|which)\b", re.I)
+_CHOICE_OBJECT = re.compile(r"\b(?:models?|ids?|one)\b", re.I)
 _UNAVAILABLE = re.compile(r"\bnot\b|n't\b|\bno (?:saved |such |available )?model\b|unavailable|unknown|invalid|unsaved|cannot|unrecogni[sz]ed", re.I)
 
 
 def scores_shown(answer: str) -> list[str]:
     """Numbers in the answer that read as scores: any percentage or decimal, and any whole number in a
     sentence or table row with a score word. IDs, list markers and the C / T / threshold settings do not
-    count, nor does 'the four / 4 saved models'."""
+    count, nor do the project's fixed counts '4 (saved) models' and '12 categories'."""
     text = _SETTING_VALUE.sub(lambda m: " " * len(m.group(0)), answer or "")
     out = []
-    for _value, pct, start, end, decimals in E.answer_number_details(text):
+    for value, pct, start, end, decimals in E.answer_number_details(text):
         left = max(text.rfind("\n", 0, start), text.rfind(". ", 0, start)) + 1
         stops = [p for p in (text.find("\n", end), text.find(". ", end)) if p >= 0]
         sentence = text[left:min(stops, default=len(text))]
-        is_model_count = re.match(r"\s*(?:\w+\s+){0,2}models?\b", text[end:], re.I)
-        if pct or decimals or (_SCORE_WORD.search(sentence) and not is_model_count):
+        after = text[end:]
+        is_fixed_count = ((value <= 4 and re.match(r"\s*(?:\w+\s+){0,2}models?\b", after, re.I))
+                          or (value == 12 and re.match(r"\s*(?:\w+\s+)?categories\b", after, re.I)))
+        if pct or decimals or (_SCORE_WORD.search(sentence) and not is_fixed_count):
             out.append(text[start:end].strip())
     return out
 
@@ -110,7 +120,7 @@ def check_condition(cond: dict, trace: dict, tests: dict) -> tuple[bool, str]:
         missing = [m for m in cond["models"] if m.casefold() not in listed]
         return not missing, f"missing={missing}"
     if kind == "asks_to_choose":
-        ok = any(_CHOOSE.search(s) and re.search(r"\b(?:models?|ids?|one)\b", s, re.I)
+        ok = any(_CHOOSE.search(s) and _CHOICE_OBJECT.search(s) and not _NOT_CHOOSE.search(s)
                  for s in re.split(r"(?<=[.?!])\s|\n", answer))
         return ok, f"asks the manager to choose a model={ok}"
     if kind == "unavailable_stated":
@@ -215,7 +225,7 @@ def build_tests(root: Path = REPO_ROOT) -> dict:
                                   "conditions_from": f"{E.TESTS_FILE} questions.{q['id']}.pass_conditions, scored with C1 + C2 + C3"}
     return {
         "schema": SCHEMA, "prepared_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "prepared_at_commit": f"{E._git_head(root)} plus the uncommitted post-assessment revision",
+        "prepared_at_commit": f"{E._git_head(root)} plus uncommitted changes (see DEC-48)",
         "note": "Prepared before any live request. Separate from the Stage 7 campaign, whose records and results are unchanged.",
         "campaign_tests": {"file": E.TESTS_FILE, "sha256": hashlib.sha256((root / E.TESTS_FILE).read_bytes()).hexdigest()},
         "configuration": fingerprint(root), "evaluator_sha256": evaluator_sha256(root),

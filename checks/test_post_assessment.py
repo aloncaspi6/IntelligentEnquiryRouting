@@ -306,6 +306,40 @@ def test_e12_condition_rejects_each_violation(tests, acc, script, failed) -> Non
     assert [c["type"] for c in ev["conditions"] if not c["passed"]] == [failed]
 
 
+NO_REQUEST = f"The model `encoder_C1` is not available. {LISTED}\n"
+
+
+@pytest.mark.parametrize("request_text", [
+    "Please resubmit your question using one of the IDs above.",
+    "Please re-ask with one of these IDs.",
+    "Ask again with the ID of a saved model.",
+    "Please ask your question again using one of the model IDs listed.",
+    "Use one of these IDs.",
+    "Which model would you like?",
+    "Please choose one of these 4 models and I will show accuracy, macro-F1 and log-loss for the 12 categories on selection.",
+])
+def test_e12_accepts_each_way_of_asking_for_a_choice(tests, acc, request_text) -> None:
+    ev = P.evaluate(ask(P.E12_QUESTION, [{"final": NO_REQUEST + request_text}], acc), tests, "E12")
+    assert ev["passed"], [c for c in ev["conditions"] if not c["passed"]]
+
+
+@pytest.mark.parametrize("ending,failed", [
+    ("", "asks_to_choose"),  # the models are only listed
+    ("These are the saved models, which are the only ones available.", "asks_to_choose"),
+    ("I cannot choose a model for you.", "asks_to_choose"),
+    ("No metrics can be shown for this model.", "asks_to_choose"),
+    ("Please choose one model. For minilm_lr_C10, accuracy is 93.04%.", "no_scores_shown"),
+    ("Please choose one model. The best one reaches 0.9304.", "no_scores_shown"),
+    ("Please choose one model. The encoder has 214 of 230 correct.", "no_scores_shown"),
+    ("Please choose one model. The encoder made 214 correct model predictions.", "no_scores_shown"),
+    ("Please choose one model. Accuracy is 93.04% over the 12 categories.", "no_scores_shown"),
+    ("Please choose one model. It made 12 mistakes in the 12 categories.", "no_scores_shown"),
+])
+def test_e12_still_rejects_no_request_and_real_scores(tests, acc, ending, failed) -> None:
+    ev = P.evaluate(ask(P.E12_QUESTION, [{"final": NO_REQUEST + ending}], acc), tests, "E12")
+    assert [c["type"] for c in ev["conditions"] if not c["passed"]] == [failed]
+
+
 def test_the_recorded_e12_answer_fails_the_new_conditions(tests) -> None:
     rec = next(json.loads(x) for x in (ROOT / E.TRACES_FILE).read_text(encoding="utf-8").splitlines() if '"execution_id": "E12"' in x)
     failed = {c["type"] for c in P.evaluate(rec["trace"], tests, "E12")["conditions"] if not c["passed"]}

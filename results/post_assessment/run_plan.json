@@ -1,7 +1,7 @@
 {
  "schema": "ier-post-assessment-plan/1",
- "prepared_utc": "2026-12-28T16:32:54Z",
- "prepared_at_commit": "80cbec2 plus the uncommitted post-assessment revision",
+ "prepared_utc": "2026-12-28T16:53:19Z",
+ "prepared_at_commit": "b85a4d5 plus uncommitted changes (see DEC-48)",
  "note": "Prepared before any live request. Separate from the Stage 7 campaign, whose records and results are unchanged.",
  "campaign_tests": {
   "file": "results/agent_evaluation/agent_tests.json",
@@ -32,7 +32,7 @@
   }
  },
  "evaluator_sha256": {
-  "post_assessment.py": "b65ac8cfd15c886c250c3ad7008f75a932d3f5703d446a1f3655c34bc71d1f06",
+  "post_assessment.py": "0644717a1e48e989b815eefb1c281a47a7e7bd7422e26cf271870494c100960c",
   "agent_evaluation.py": "f13e5b8da1b575123a3e7619b8bc0e66926ba79fef8d05ab7e3e4c90fb6ced1f"
  },
  "requests_per_execution": {

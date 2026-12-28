@@ -28,7 +28,7 @@ Final project for **Foundations of Data Science — Final Project, Option A ("Cu
 | Three-minute demonstration video ([docs/demo.mp4](docs/demo.mp4); Stage 8, student-approved 2026-12-15, `e70a487`) and its worked-request trace ([`worked_request_video_9d4ec7a87b11.json`](results/agent_traces/demonstrations/worked_request_video_9d4ec7a87b11.json)) | |
 | Final report ([report.pdf](report.pdf); Stage 8) and links to all [deliverables](#deliverables) | |
 | Post-assessment revision (2026-12-28, DEC-48): model-choice rule, message-length check, recomputed group count | Live re-test of the revised agent (`post_assessment.py`; needs approval) |
-| 647 automated checks (`checks/`; latest run on Windows 11, 2026-12-28: 647 passed; before this revision, on macOS, 2026-12-27: 581 passed; the existing demonstration-trace check also covers the video trace). All 581 also pass on Windows 11 (2026-12-26) | |
+| 664 automated checks (`checks/`; latest run on Windows 11, 2026-12-28: 664 passed; before this revision, on macOS, 2026-12-27: 581 passed; the existing demonstration-trace check also covers the video trace). All 581 also pass on Windows 11 (2026-12-26) | |
 
 ## Purpose
 
@@ -139,7 +139,7 @@ Notes:
 
 ### Windows
 
-- **After the post-assessment revision (2026-12-28, Windows 11, Python 3.11.9):** all 647 checks pass; the strict command below still ends with `ReproducibilityError`, as expected.
+- **After the post-assessment revision (2026-12-28, Windows 11, Python 3.11.9):** all 664 checks pass; the strict command below still ends with `ReproducibilityError`, as expected.
 - **Earlier result (2026-12-26, Windows 11, Python 3.11.9, commit `c25b52f`):**
   - **All 581 checks pass** (`python -m pytest checks`).
   - **`python train_evaluate.py --config config.json` ends with `ReproducibilityError`** (exit code 1; nothing is overwritten). The freeze hash check passes, but the byte-for-byte comparison does not, because of small floating-point differences and different recorded versions (Python `3.11.9` and torch `2.15.0+cpu` instead of `3.11.5` and `2.15.0`). It also compares the platform, so it cannot pass on Windows.
